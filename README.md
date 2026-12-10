@@ -41,7 +41,7 @@ V1.0 must follow the approved blueprint exactly.
 
 - `docs/blueprint/` — approved product and technical blueprint.
 - `docs/decisions/` — approved Phase 2 decision log.
-- `docs/planning/` — approved implementation readiness plan and FRIDAY execution instructions.
+- `docs/planning/` — approved implementation readiness plan and execution guidelines.
 - `docs/reports/` — project understanding and review reports.
 - `docs/DEVELOPMENT_LOG.md` — ongoing development log of completed work, pending stages, and known issues.
 
