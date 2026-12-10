@@ -40,6 +40,36 @@ V1.0 must follow the approved blueprint exactly.
 ## Documentation
 
 - `docs/blueprint/` — approved product and technical blueprint.
+- `docs/decisions/` — approved Phase 2 decision log.
+- `docs/planning/` — approved implementation readiness plan and FRIDAY execution instructions.
 - `docs/reports/` — project understanding and review reports.
+- `docs/DEVELOPMENT_LOG.md` — ongoing development log of completed work, pending stages, and known issues.
 
 The blueprint remains authoritative; reports and other notes must not override it.
+
+## Local Development, Build, and Testing
+
+Requires Node.js `>=22.22.2` (verified on Node.js `v24.19.0` and npm `11.17.0`).
+
+```bash
+# Install dependencies
+npm install
+
+# Start local development server
+npm run dev
+
+# Type-check, lint, format check, unit/integration tests, and production build
+npm run check
+
+# Individual scripts
+npm run typecheck
+npm run lint
+npm run format:check
+npm run test
+npm run build
+npm run preview
+
+# Playwright E2E smoke test (Chromium)
+npx playwright install chromium
+npm run test:e2e:chromium
+```
