@@ -1,0 +1,884 @@
+COOKING BUDDY
+MASTER PRODUCT & TECHNICAL BLUEPRINT
+“Your friendly companion in the kitchen.”
+Version 1.0  |  Phase 0 Approved  |  December 2026
+Single source of truth for Cooking Buddy V1.0 planning
+
+Document Control
+Property
+Value
+Product
+Cooking Buddy
+Document
+Master Product & Technical Blueprint
+Version
+1.0 — Phase 0 approved specification
+Status
+Planning baseline; implementation has not begun under this blueprint
+Platform
+Responsive web app; desktop-first, mobile-responsive
+Stack
+React, TypeScript, Vite, Tailwind, React Router, IndexedDB/Dexie
+Hosting target
+Netlify
+Scope
+V1.0 deterministic, local-first application; no AI/ML dependency
+
+How to Read This Blueprint
+Label
+Meaning
+LOCKED / APPROVED
+A decision approved in Phase 0. Preserve unless formally revised.
+IMPLEMENTATION GUIDANCE
+Recommended engineering approach; may be refined without changing product behaviour.
+DEFERRED
+Explicitly outside V1.0. Do not implement as active V1 functionality.
+VERIFY
+Browser, platform or dataset behaviour that must be tested.
+OPEN DETAIL
+Not fully settled. Ask or verify; do not invent a product requirement.
+
+This document is intended to stand independently for product owners, developers, QA engineers and AI coding tools. It consolidates the Phase 0 decisions and identifies unresolved implementation details rather than concealing them.
+Contents
+1. Product Foundation
+2. Scope and Version Strategy
+3. Information Architecture
+4. Global UX and Design System
+5. Feature Specifications
+6. Recipe Catalogue and Data Processing
+7. Ingredient Intelligence
+8. Cooking Studio
+9. Cookbook and Meal Planner
+10. Technical Architecture
+11. Database Schema — 16 Tables
+12. Relationships, Indexes and Integrity
+13. Transactions, Deletion and Recovery
+14. Security and Privacy
+15. Testing, Quality and Performance
+16. Development Roadmap and Milestones
+17. V1.0 Release Criteria
+18. Deferred Scope and Guardrails
+19. Glossary and Open Clarifications
+Appendices
+1. Product Foundation
+1.1 Identity and Vision
+Name: Cooking Buddy. Tagline: “Your friendly companion in the kitchen.”
+Vision: A friendly, intelligent cooking platform that helps everyone discover recipes, make the most of available ingredients, prepare meals and confidently cook dishes through clear, practical guidance.
+1.2 Audience
+Cooking Buddy serves students, bachelors, beginners, everyday home cooks, families and experienced home cooks. It is Indian-first while supporting international recipes.
+1.3 Product Principles
+Recipe discovery and complete cooking guidance are equally important.
+Keep the experience friendly, practical, approachable and dependable.
+Never invent recipe facts, quantities, timings, substitutions, ratings, popularity or allergen assurances.
+Keep the user in control of cooking. A task may be skipped after a warning; the app must not force a sequence.
+Preserve personal data when catalogue content changes or becomes unavailable.
+V1.0 uses deterministic rule-based logic and does not depend on AI/ML.
+Build accessibility, responsiveness, privacy and recovery into the product.
+2. Scope and Version Strategy
+Version
+Scope
+V1.0
+Responsive web app; Explore/Search; What Can I Cook?; Recipe Details; Cooking Studio; My Cookbook; Meal Planner; Settings; local IndexedDB; manual JSON backup/restore; Shopping List Coming Soon.
+V1.5
+PWA capabilities. Full offline reopening is not guaranteed in V1.0.
+V2
+AI/ML capabilities, Pantry Management, functional Smart Shopping List and advanced intelligent features. Detailed AI architecture is deferred.
+
+2.1 Explicit V1.0 Non-Goals
+No AI, LLM, ML inference, external AI API or chatbot dependency.
+No mandatory account, authentication, backend database, cloud sync or cross-device sync.
+No Pantry Management; no functional Shopping List (Coming Soon screen only).
+No public reviews, public ratings, social features or custom recipe editor.
+No equipment/utensil tracking, equipment schema, checklist or UI.
+No nutrition section in Recipe Details; no dark mode (light mode only).
+No external transmission of personal data during normal V1.0 operation.
+Scope guardrail: Claude Code is a development tool, not an application dependency. Do not add runtime AI functionality to V1.0.
+3. Information Architecture
+Navigation
+V1.0 behaviour
+Explore
+Default landing page and recipe discovery.
+What Can I Cook?
+Ingredient-based recipe discovery.
+Meal Planner
+Fixed seven-day planner with four meal slots per day.
+My Cookbook
+Favourites, collections, notes, ratings and cooking history.
+Shopping List
+Coming Soon page only; no functional list or integration.
+
+Desktop uses horizontal top navigation; mobile uses fixed bottom navigation. Profile icon at top-right opens Settings. There is no separate Home tab.
+Settings subpages: Cooking Preferences; Allergies & Ingredients to Avoid; Notifications & Timers; Data Management & Backup; About App. Each subpage has a back action and per-setting save behaviour.
+4. Global UX and Design System
+4.1 Visual Direction
+Warm editorial food-brand aesthetic.
+Cream/ivory gradients for main backgrounds; golden-yellow gradients for hero/highlight sections; soft beige card gradients; terracotta accents; deep-brown typography; natural-green accents.
+Yellow should not dominate; prefer gradients over flat colour blocks.
+Elegant serif headings with clean sans-serif body. Playfair Display + Inter were proposed but exact fonts were not locked.
+Soft rounded cards, buttons and inputs; subtle shadows/borders; organic transitions.
+Realistic food photography with natural lighting and familiar serving style; occasional illustrations.
+Viewport
+Width
+Mobile
+Below 640 px
+Tablet
+640–1023 px
+Laptop
+1024–1439 px
+Desktop
+1440 px and above
+
+Shared content max-width: 1280 px. Suggested page margins: mobile 16 px, tablet 24 px, laptop 32 px. Cooking Studio receives mobile-first attention.
+Component
+Variants / rules
+Recipe cards
+Standard and Compact.
+Buttons
+Large, Medium, Small.
+Search
+Global and Compact.
+Ingredient chips
+Text-first; quantity and state support.
+Modals/panels
+Responsive modal, side panel and bottom sheet.
+Navigation
+Desktop top nav; mobile fixed bottom nav.
+Forms
+Consistent labels, validation and focus.
+Icons
+Consistent Lucide-like outline icons.
+
+Design tokens: spacing 4–64 px; radii 8–24 px; recipe card images 4:3; flexible/16:9 hero; square collection images. Exact palette values and fonts may be finalized while preserving the approved direction.
+4.2 Shared States and Feedback
+Skeleton loading; contextual empty states; friendly errors with retry and preserved input; Not Found; offline indicator; unsaved-change warning.
+Dialogs: red destructive, yellow caution/edit, green positive, neutral cancel. Reset data requires two confirmations.
+Toasts: small, bottom-positioned, stack safely, auto-dismiss where appropriate; success/warning/error; Undo for eligible actions.
+Accessibility: keyboard navigation, visible focus, labels, contrast, touch targets and reduced-motion support.
+5. Feature Specifications
+5.1 Explore Homepage
+Section order: (1) Hero + Search; (2) Browse by Cuisine; (3) Featured Collections; (4) Quick & Easy Recipes.
+Cuisine groups are Indian, Continental and Other, derived from actual CSV Cuisine values. Preserve original values; inspect all 82 source values before mapping. Featured Collections use hybrid manual + rule-based automatic selection, vertical grid (not carousel), typically 4–6 where available; cards show photo, title, short description and verified count. Quick & Easy groups by total time: Under 15, 15–30 and 30–45 minutes.
+Popular Recipes and Regional & Seasonal Discoveries were removed because reliable popularity/seasonal evidence is unavailable. Do not invent popularity.
+5.2 Search and Results
+Search recipe names, ingredients and cuisine; live grouped suggestions; Enter opens full results.
+Support aliases/synonyms, Hindi/English terms and fuzzy spelling.
+Filters: multi-select; OR within category, AND across categories; active chips and Clear All.
+Sort: Most Relevant, Quickest to Cook, Highest Rated only if a reliable rating basis exists, A–Z. No Popular or Newest.
+Cards show image, name, total time, difficulty, favourite action and verified labels; ratings only if reliable.
+No-results suggestions use actual catalogue alternatives; never fabricate cards.
+Data caveat: The source has a Diet column, but dietary classification/filtering was deferred pending validation. Personal ratings are private, not public ratings. Resolve the basis for Highest Rated before enabling it.
+5.3 What Can I Cook?
+Input methods: search/select from database, browse categories, and manual typing including unknown ingredients. Categories may include vegetables, fruits, dairy, grains, spices, oils, meat/seafood and baking ingredients.
+Mode
+Behaviour
+Quick Mode (default)
+Presence-only matching; ignores quantities.
+Detailed Mode
+Optional quantities/units; compare amounts and identify partial shortages where reliable.
+
+Switching modes preserves selected ingredients and quantities.
+Unknown manual entries remain selected; suggestions never silently replace them.
+Duplicate detection and synonym normalization must preserve distinct ingredient identities.
+Never assume salt, oil or spices are available unless selected.
+Quick Mode is default on initial opening; ingredient changes refresh results.
+Browse categories stay open while selections are preserved; selected chips and expandable list remain available.
+Group
+Rule
+Ready to Cook
+All essential ingredients available.
+Almost Ready
+1–3 essential ingredients missing or short.
+Explore More
+4+ essential ingredients missing or short.
+
+A recipe appears in only one group, with priority Ready → Almost → Explore. Optional/garnish ingredients do not count. Empty groups are hidden; groups are collapsible with See All. Approved recipe-specific substitutions count as covered. In Detailed Mode, if units cannot be reliably converted, show “Unable to verify quantity”.
+Ingredient states: Available, Missing, Substituted, Partial. Recipe cards show counts. Alias examples: Aloo/Potato, Dhaniya/Coriander, Shimla mirch/Capsicum, Baingan/Eggplant, Bhindi/Okra, Dahi/Curd/Yogurt. Distinguish coriander leaves/seeds, fresh ginger/powder, green chilli/red chilli.
+5.4 Recipe Details
+Single scrolling page with sticky section navigation: Overview | Ingredients | Allergy Information | Instructions. Desktop image and overview side-by-side; mobile image first. Overview: name, short description, cuisine, total/prep/cook time, difficulty, rating only if reliable, servings +/- and Save to Cookbook.
+Ingredient Analysis immediately follows overview and shows available, missing, substituted and quantity-shortage states. Nutrition and equipment sections are excluded. Preserve original and translated instructions. Structured steps, ingredient references, tips/warnings and durations are shown only where available. Start Cooking opens Cooking Studio. Personal Notes accessible here and globally.
+5.5 My Cookbook
+Collections: create, rename, delete; same names allowed; one recipe can belong to multiple collections; prevent duplicate active pair within one collection.
+Collection cover: auto 2×2 collage from first four recipe images; updates until custom cover selected; custom cover remains.
+Collection cards: 3:1 horizontal layout, image left, title/count right; two columns desktop, one mobile.
+Favourites and Cooking History use compact list rows, not tiles.
+History newest first; show date, rating, servings, duration, notes and original recipe link. Every completed attempt is separate.
+Multiple plain-text personal notes per recipe, timestamps, create/edit/delete and global access. Separate from session notes.
+Private personal rating 1–5; one active overall rating per recipe, updateable. Session-specific rating remains in history.
+Original recipes immutable; no custom recipe editor V1.
+5.6 Meal Planner
+Fixed Monday–Sunday; four optional slots: Breakfast, Lunch, Evening Snacks, Dinner. No dates displayed. Multiple recipes per slot; each has independent servings. Custom meals are separate user-entered definitions.
+Opening auto-selects actual current weekday using device local day; user can select another; reopening selects current weekday without resetting data.
+No automatic week reset; entries persist until edited or cleared. No copy-between-days.
+Day selector across top; selected day shows four slots; mobile day selector scrolls horizontally and slots stack.
+Empty slot: “Nothing planned yet” and Add Meal.
+Add Meal: Add a Recipe (search catalogue; one/multiple; individual servings) or Add Custom Meal (type name).
+Custom meals can be edited/reused; removing planner entry does not automatically delete definition.
+New recipe entries use global default servings; each entry can change independently.
+Prevent duplicate official recipe in same day + meal slot. Same recipe allowed elsewhere.
+Clear planner requires confirmation; soft-delete active entries for 30 days; custom meal definitions remain; weekday structure remains.
+No Shopping List integration.
+Meal Planner invariant: Each mealPlanEntries record references exactly one target: recipe_id OR custom_meal_id, never both/neither. Duplicate prevention for custom meals was not approved; do not invent it.
+5.7 Shopping List
+Visible in navigation but only a Coming Soon page in V1.0. No list creation, aggregation, pantry integration, recipe-to-list action or functional workflow.
+6. Recipe Catalogue and Data Processing
+6.1 Source Dataset
+Planning baseline: user-provided IndianFoodDatasetCSV.csv, reported as CC0 1.0 public domain (retain attribution as good practice). Initial inspection reported 6,871 records and 15 columns:
+Srno, RecipeName, TranslatedRecipeName, Ingredients, TranslatedIngredients, PrepTimeInMins, CookTimeInMins, TotalTimeInMins, Servings, Cuisine, Course, Diet, Instructions, TranslatedInstructions, URL.
+Initial inspection found no exact duplicate recipe names/URLs; six missing ingredient cells; no missing instructions/cuisine/course/diet; no inconsistent total time. Unusual values require validation: prep up to 2,880 minutes, cook up to 900 minutes and one serving value of 1,000. Re-run validation against the actual CSV before generating the catalogue.
+6.2 Qualification and Curation
+Select up to 3,000 quality-approved recipes from 6,871. If fewer qualify, launch fewer; do not lower standards.
+Classify Approved, Needs Review or Rejected.
+Strict qualification requires name, ingredients, instructions, cuisine, course, diet, valid prep/cook/total times, valid servings and identifiable ingredients.
+Quantities and individual step durations may be unspecified only if source does not provide them; mark explicitly and never invent.
+Missing image may use Cooking Buddy placeholder; description is optional.
+Original source fields are immutable; extensions are separate.
+6.3 Source Taxonomies
+Cuisine: group actual source values into Indian, Continental and Other; preserve original values. Inspect all 82 distinct values. Course and Diet remain separate and preserve source values; do not conflate diet-like Course values with Diet.
+Observed Course counts: Lunch 1,765; Side Dish 992; Snack 876; Dinner 782; Dessert 659; Appetizer 639; Main Course 315; South Indian Breakfast 260; World Breakfast 260; North Indian Breakfast 123; Indian Breakfast 101; Vegetarian 47; One Pot Dish 33; High Protein Vegetarian 7; Brunch 4; Vegan 3; Non Vegeterian 2; Eggetarian 1; No Onion No Garlic (Sattvic) 1; Sugar Free Diet 1.
+Observed Diet counts: Vegetarian 4,712; High Protein Vegetarian 705; Non Vegeterian 427; Eggetarian 344; Diabetic Friendly 260; High Protein Non Vegetarian 225; No Onion No Garlic (Sattvic) 73; Vegan 61; Gluten Free 50; Sugar Free Diet 14.
+Total time
+Difficulty
+Under 20 minutes
+Easy
+20–45 minutes inclusive
+Medium
+Over 45 minutes
+Hard
+
+No public rating exists in the source. Personal ratings are private and recorded after cooking.
+6.4 Data Layers and Structure
+Layer
+Purpose
+Source
+Original CSV values and provenance; immutable.
+Cooking Buddy extensions
+Normalized ingredients, classifications, allergen mappings, substitutions, structured steps/tasks.
+Personal data
+Favourites, collections, notes, ratings, history, planner entries and sessions; stored separately.
+
+Ingredient records preserve ingredient_id, original_text, display_name, normalized_name, numeric quantity when known, unit, quantity_type and prep note. quantity_type: exact, approximate, range, to taste, as required, unspecified, unknown. Essential/Optional/Substitutable is per recipe-ingredient relationship.
+Central ingredient dictionary: stable ID, canonical name, aliases, language and category. Preserve distinct identities. Recipe-specific substitutions include original/substitute IDs, ratio, notes and approval status; only approved alternatives count.
+Allergen catalogue and ingredient mappings carry verification status. Peanuts and tree nuts are distinct. Cross-contamination cannot be ruled out.
+Preserve original and translated instructions. Recipe Steps are separate from Cooking Tasks; tasks form a dependency DAG. No equipment fields.
+Use original source image only if usable; otherwise Cooking Buddy placeholder. No stock, third-party or AI-generated recipe images in V1.0.
+Catalogue layout: recipe-data/manifest.json; recipe-data/recipes/recipes-001.json and chunks; ingredient JSON; allergen JSON; metadata for cuisines/courses. Version catalogue; keep personal data stable.
+Processing scripts under scripts/recipe-processing/: clean_data.py, validate_data.py, structure_recipes.py, generate_catalogue.py. Generate quality reports. Original CSV immutable.
+7. Ingredient Intelligence
+7.1 Recognition and Identity
+Support English, Hindi and regional aliases, synonyms, fuzzy spelling, singular/plural and duplicate detection.
+Unknown manual ingredients remain selected; suggestions never silently replace.
+Synonym normalization must not merge distinct identities.
+Examples: Aloo/Potato; Dhaniya/Coriander; Shimla mirch/Capsicum; Baingan/Eggplant; Bhindi/Okra; Dahi/Curd/Yogurt.
+Keep coriander leaves/seeds, fresh ginger/powder and green chilli/red chilli distinct.
+7.2 Quantity Matching and Scaling
+Quick Mode is presence-only. Detailed Mode compares optional quantity/unit. Preserve source quantities and units; normalize compatible units; use ingredient-specific conversion only when reliable. Otherwise display “Unable to verify quantity”. Never invent conversion. Presence and quantity verification are separate.
+Scaling: exact quantities scale mathematically; approximate quantities scale while retaining status; ranges scale both ends; non-linear ingredients (salt/spices etc.) retain recipe-specific guidance; to taste/as required/unspecified do not scale. Preserve original quantities. Recipe Details and Cooking Studio stay synchronized. Changing recipe servings does not change global default.
+7.3 Matching and Substitutions
+Only approved recipe-specific substitutes count as covered. Ready means all essential ingredients available; Almost means 1–3 essential ingredients missing/short; Explore means 4+ missing/short. Optional/garnish ingredients do not count. A recipe appears in only one category with Ready > Almost > Explore priority. In Detailed Mode, unreliable unit conversion yields “Unable to verify quantity” rather than a guessed result.
+8. Cooking Studio
+8.1 Task Model
+Cooking Studio is a dynamic task-based workspace. Recipe tasks form a dependency DAG. A recipe step may be decomposed into independent or parallel tasks; Recipe Steps and Cooking Tasks are distinct.
+Task state
+Meaning
+Ready
+Prerequisites satisfied or skipped.
+Waiting
+One or more prerequisites incomplete.
+Completed
+User marked complete.
+Skipped
+User explicitly skipped after warning; not Completed.
+
+All tasks visible. Tapping Waiting explains prerequisite. Selected task becomes main task; previous main moves to compact parallel area if still active. Task/timer/progress preserved. Previous Task reviews completed tasks; Next Available Task follows dependencies.
+8.2 Complete, Skip and Undo
+Completing a task stops its timer, recalculates dependencies and unlocks newly available tasks; show Undo. Undo completion restores prerequisite/dependents to Waiting only if dependent tasks have not started. If dependent task has started/completed, warn and never silently erase progress.
+Exact skip warning: “Are you sure you want to skip this task? This step might be needed for the recipe.”
+After confirmation mark Skipped; dependent tasks become available even if prerequisite was skipped. Skipped differs from Completed. Undo skip uses same dependency protection.
+8.3 Timers
+Timers are linked to recipe tasks; no standalone timers in V1.
+Each timer supports start, pause, resume, restart, adjust, dismiss, snooze 1 minute and view task.
+Pausing one timer does not pause others unless Pause Session is used.
+Timer completion has sound and visual alert; repeat until acknowledged. Classic Bell default; app volume adjustable.
+Multiple simultaneous completions get separate alerts. Dismissing/snoozing one does not affect another.
+Timer completion does not automatically complete task.
+Compact global timer overview at top corner; tap to list active timers; select to navigate to task.
+8.4 Session Controls, Recovery and Offline
+Controls: Pause Session, Resume Session, Exit Cooking. Pause freezes all timers/workflow and saves exact remaining times. Exit & Save saves and pauses timers; offer Continue Cooking or Exit & Save. Discard is separate with confirmation.
+Persistent notice: “Closing your browser or locking your phone will pause your cooking progress and timers. Resume when you're ready.”
+Intended behaviour: browser close/device lock pauses and autosaves; return restores paused. Browser lifecycle events may not fire immediately, so use frequent autosave and timestamp-based recovery; do not claim perfect detection.
+When internet is lost during an active session, tasks/instructions/panels and timers continue and data saves locally through IndexedDB. Show “You're offline — your cooking session is saved locally.” Hide on reconnect. Full offline reopening is not guaranteed until PWA V1.5.
+Ingredient panel always available: full list, serving-adjusted quantities, availability and allergy information. Desktop side panel; mobile bottom sheet. View Recipe Steps opens full instructions without leaving session.
+Request Screen Wake Lock while active where supported; release on close/end and reacquire on return. Platform limitations apply.
+Progress counts Completed + Skipped / total and displays them separately. Waiting/pending do not count. Completion uses subtle celebration and recipe-specific congrats; no points/leaderboards. Active duration excludes pauses. Confirm user finished before history creation. Optional rating/notes. Each completed attempt is a separate history entry.
+9. Cookbook and Meal Planner
+Favourites, collection membership, notes, ratings and history are independent. Adding to a collection does not auto-favourite. Removing a recipe from a collection affects only that relationship.
+Cooking History is newest first and each completed attempt is separate. Removing a history entry does not delete recipe or overall rating. Recipe-wide personal notes and session notes are distinct; notes remain when recipe is unavailable.
+Meal Planner: fixed weekdays/slots, no auto reset, no dates, no copy-day and no Shopping List integration. Custom meal definition is separate from planner entry; may be reused in multiple slots. Removing entry does not delete definition.
+10. Technical Architecture
+Concern
+Approved technology
+Frontend
+React + TypeScript
+Build
+Vite
+Styling
+Tailwind CSS
+Routing
+React Router
+State
+React useState + Context initially; Zustand only if genuinely needed
+Database
+IndexedDB + Dexie.js
+Forms
+React Hook Form + Zod
+Icons
+Lucide React
+Toasts
+Sonner; timer alerts custom
+Unit tests
+Vitest
+Component tests
+React Testing Library
+E2E
+Playwright
+Quality
+ESLint + Prettier + TypeScript strict
+Catalogue processing
+Python + Pandas; JSON runtime catalogue
+Hosting
+Netlify
+Version control
+GitHub
+
+10.1 Architecture Principles
+Feature-based modular architecture; separate presentation, business logic and data access.
+Use shared components/services; repositories/services form database boundary.
+Dexie migrations for schema evolution.
+Deterministic, testable functions for matching, scaling, allergy mapping and task dependencies.
+Lazy-load feature pages and code-split; optimized lazy images; debounced search.
+Virtualize long lists only where justified; memoize when profiling demonstrates need; avoid premature optimization.
+10.2 Proposed Project Structure
+cooking-buddy/ ├── public/{images,icons,fonts} ├── recipe-data/{manifest.json,recipes,ingredients,allergens,metadata} ├── scripts/recipe-processing/{clean_data.py,validate_data.py,structure_recipes.py,generate_catalogue.py} ├── src/ │   ├── app/{router,providers,layouts} │   ├── features/{explore,search,what-can-i-cook,recipe-details,cooking-studio,meal-planner,cookbook,shopping-list,settings} │   ├── components/{ui,navigation,recipe,common} │   ├── database/{schema,repositories,migrations} │   ├── services/{recipe,ingredient,matching,allergy,timer} │   ├── hooks,context,utils,types,constants,styles ├── tests/{integration,e2e} ├── package.json, tsconfig.json, vite.config.ts, README.md
+11. Database Schema — 16 Tables
+The database is normalized and relationship-based. Use stable IDs, transactions and Dexie migrations. Catalogue recipes are immutable; personal records refer to stable recipe IDs.
+Table
+Fields (summary)
+Rules
+1. favourites
+recipe_id PK; created_at; updated_at; deleted_at
+One record per recipe; re-favourite within recovery window restores existing record.
+2. collections
+collection_id PK; name; description?; cover_type auto/custom; custom_cover Blob?; created_at; updated_at; deleted_at
+Names need not be unique. Count derived from collectionRecipes. Auto collage first four recipe images until custom cover.
+3. collectionRecipes
+id PK; collection_id; recipe_id; added_at; deleted_at
+Many-to-many. One active pair; removal only deletes relationship.
+4. personalNotes
+note_id PK; recipe_id; content; created_at; updated_at; deleted_at
+Multiple plain-text recipe-wide notes; separate from sessionNotes.
+5. personalRatings
+rating_id PK; recipe_id; rating 1–5; created_at; updated_at; deleted_at
+One active overall personal rating per recipe; update existing active record.
+6. cookingSessions
+session_id PK; recipe_id; status; servings; started_at; last_updated_at; paused_at; completed_at; active_duration_seconds; task_states; timer_states; current_task_id; session_data_version
+Multiple sessions across recipes; one active per recipe. Preserve task/timer/serving/current-task state. Status: Active/Paused/Completed/Abandoned.
+7. cookingHistory
+history_id PK; session_id; recipe_id; completed_at; servings; active_duration_seconds; personal_rating?; created_at; updated_at; deleted_at
+One entry per confirmed completed session; every attempt separate.
+8. sessionNotes
+note_id PK; session_id; history_id?; content; created_at; updated_at; deleted_at
+Multiple plain-text notes per attempt; separate from personalNotes.
+9. mealPlanEntries
+entry_id PK; day; meal_slot; recipe_id?; custom_meal_id?; servings?; position; created_at; updated_at; deleted_at
+Exactly one of recipe_id/custom_meal_id. Prevent duplicate official recipe within same day+slot.
+10. customMeals
+custom_meal_id PK; name; description?; created_at; updated_at; deleted_at
+Custom definition separate from planner entry and official catalogue; reusable.
+11. preferences
+preference_id PK; preferred_cuisines[]; spice_level; default_servings; measurement_system; preferred_difficulty; cooking_time_preference; created_at; updated_at
+One global preferences record.
+12. allergyPreferences
+allergy_id PK; allergen_id; severity?; notes?; created_at; updated_at; deleted_at
+Multiple allergies; reference central allergen catalogue; severity optional.
+13. notificationSettings
+One global record: timer sound/visual; sound choice; volume; repeat-until-acknowledged; snooze duration; meal reminder; browser permission status
+One global record. Browser/OS permission remains externally controlled.
+14. recentlyDeleted
+deleted_record_id PK; original_table; original_record_id; record_snapshot; deleted_at; expires_at
+Snapshot and source identity for 30-day recovery.
+15. backupMetadata
+backup_id PK; file_name; created_at; schema_version; app_version; record_counts; backup_size_bytes
+Tracks export metadata, not actual backup file.
+16. databaseMetadata
+key PK; value JSON/any; updated_at
+Internal schema version, last migration, setup status, last export and initialization metadata.
+
+11.1 Modelling Notes
+Collection cover image stored as Blob in IndexedDB, not Base64.
+Use stable IDs and consistent timestamps.
+task_states and timer_states are versioned objects; session_data_version supports evolution.
+backupMetadata does not store backup file bytes.
+preferences and notificationSettings are singletons at application level.
+12. Relationships, Indexes and Integrity
+Relationship
+Rule
+recipes → favourites
+One recipe to zero/one active favourite.
+collections ↔ recipes
+Many-to-many through collectionRecipes.
+recipes → personalNotes
+One to many.
+recipes → personalRatings
+Zero/one active overall rating.
+recipes → cookingSessions
+One to many.
+cookingSessions → cookingHistory
+Confirmed completed session creates one history entry.
+cookingSessions → sessionNotes
+One to many.
+cookingHistory → sessionNotes
+Optional history reference.
+recipes → mealPlanEntries
+One to many.
+customMeals → mealPlanEntries
+One to many.
+
+Foreign keys: IndexedDB does not enforce relational foreign keys. Application services, validation and Dexie transactions must enforce relationships.
+Table
+Important indexes
+favourites
+PK recipe_id; deleted_at
+collections
+PK collection_id; name; deleted_at; updated_at
+collectionRecipes
+PK id; [collection_id+recipe_id]; collection_id; recipe_id; deleted_at
+personalNotes
+PK note_id; recipe_id; updated_at; deleted_at
+personalRatings
+PK rating_id; recipe_id; deleted_at
+cookingSessions
+PK session_id; recipe_id; status; last_updated_at
+cookingHistory
+PK history_id; recipe_id; session_id; completed_at; deleted_at
+sessionNotes
+PK note_id; session_id; history_id; deleted_at
+mealPlanEntries
+PK entry_id; [day+meal_slot]; recipe_id; custom_meal_id; position; deleted_at
+customMeals
+PK custom_meal_id; name; deleted_at
+preferences
+PK preference_id
+allergyPreferences
+PK allergy_id; allergen_id; deleted_at
+notificationSettings
+PK only
+recentlyDeleted
+PK deleted_record_id; original_record_id; expires_at; original_table
+backupMetadata
+PK backup_id; created_at
+databaseMetadata
+PK key
+
+12.1 Uniqueness Rules
+Favourites: one record per recipe; restore deleted record when re-favourited before expiry.
+Collections: duplicate names allowed.
+Collection relationships: one active collection+recipe pair; deleted historical relationships may remain.
+Personal ratings: one active overall rating per recipe.
+Cooking sessions: one active session per recipe; multiple paused/completed sessions allowed.
+Cooking history: one entry per completed session.
+Meal Planner: no duplicate official recipe within same day+slot.
+Custom meal duplicate restriction not decided; do not invent.
+Preferences and notification settings: exactly one global record each.
+IndexedDB does not provide partial unique indexes like PostgreSQL. Use ordinary indexes and application-level uniqueness checks inside transactions; check-and-write must be atomic.
+13. Transactions, Deletion and Recovery
+13.1 Transaction Rules
+Cooking Studio autosave: continuous persistence; related task/timer/session writes together. On failure rollback, retain latest in-memory state, warn and retry; restore last successful state.
+Session completion: one transaction marks Completed, records completion timestamp and active duration, and creates exactly one history entry. Any failure rolls back all.
+Parent/dependent deletion and restoration: one transaction; all succeed or all roll back.
+Backup import: validate, stage, verify, then commit. Large imports require safe staging/commit compatible with transaction lifetimes; interrupted import preserves original database.
+Meal Planner: validate edit; update day/slot/position together; duplicate check before commit; reorder in one transaction; UI updates after DB success.
+Preferences: related changes together; independent settings may save individually; UI after persistence.
+Favourites/notes/ratings: independent writes; note edit updates updated_at only; update existing rating; success after DB confirmation.
+Recently Deleted cleanup: batches using expires_at index; safe dependency cleanup; failures preserve remaining records and retry next launch.
+13.2 Deletion and Restoration Rules
+Action
+Approved behaviour
+Delete collection
+Soft-delete collection and its collectionRecipes relationships; restore eligible relationships. Do not delete recipes or other personal data.
+Remove recipe from collection
+Soft-delete only relationship; all other records remain.
+Delete custom meal
+Warn if scheduled; confirmation soft-deletes custom meal and its planner entries; restore eligible entries together.
+Remove catalogue recipe
+Preserve personal references; show Recipe Unavailable; same stable ID reconnects if restored.
+Delete unfinished/abandoned session
+Soft-delete session and sessionNotes; preserve progress; restore together; completed history not auto-deleted.
+Delete history entry
+Soft-delete history and associated sessionNotes; session and recipe-wide notes/ratings remain.
+Clear Meal Planner
+Soft-delete entries for 30 days; retain custom meal definitions and weekday structure.
+30-day expiry
+Permanently delete expired records and eligible dependents; unrelated data untouched; cleanup next launch if needed.
+
+Eligible individual deletions offer Undo; Recently Deleted retention is 30 days. Full reset requires two confirmations and has no ordinary undo guarantee. Undo is not a substitute for backup.
+13.3 Catalogue Versions and Active Sessions
+An active session retains the recipe version/snapshot used when it started, including instructions and task states. New sessions use latest approved catalogue. Catalogue updates/removal never overwrite active session snapshot.
+13.4 Multi-Tab Concurrency
+Detect cross-tab changes and notify stale tabs. Check record versions before saving; prevent stale writes silently overwriting newer data. Refresh or request conflict resolution. Only one tab may actively control a particular Cooking Studio session. Exact locking/communication mechanism must be tested.
+13.5 Failure Recovery Matrix
+Scenario
+Required behaviour
+Browser crash
+Restore last successful autosave paused; timers paused; changes since last save may be lost.
+Multiple tabs
+Notify stale tabs, prevent stale overwrite; one active controller per session.
+Storage quota full
+Stop failed write; preserve saved data; warn and suggest backup/freeing storage; never auto-delete records; request persistent storage where supported.
+Interrupted import
+Stage/verify/commit; discard incomplete staging and preserve original DB.
+Corrupted record
+Isolate; preserve original for recovery; friendly error and technical log; no guessed replacement; unaffected features continue.
+Catalogue update while cooking
+Preserve session snapshot; new sessions use latest catalogue.
+Restart/clock change
+Restore paused; no auto-resume; robust elapsed-time tracking; preserve timer remaining time; never auto-complete.
+
+14. Security and Privacy
+14.1 Local Data and Privacy
+Personal data in IndexedDB; no mandatory auth, cloud sync or external transmission in V1.0.
+Request persistent storage where supported. Do not store unnecessary personal info, passwords or tokens.
+Local browser storage is not encrypted by default and is not protected from someone with access to the same profile/device.
+Manual JSON backup/restore. No custom encryption without justified design and key management.
+Collect only necessary data. No analytics, behavioural tracking, ad trackers or third-party profiling in V1.0.
+No hidden device/location collection. Local technical checks may run without transmission.
+Privacy Policy accessible from Settings → About App.
+14.2 Input and Backup Security
+Validate all inputs; sensible length limits; Zod schemas.
+Sanitize user-generated content before display; never execute user HTML/JavaScript.
+Personal notes are ordinary text.
+Validate backup type, structure, schema version and data types; reject malformed, oversized or unsupported files.
+Never execute imported content. Preview Merge/Replace. Preserve existing DB on failure. Warn before Replace.
+Export intended personal data only; explain JSON backups are not encrypted by default.
+14.3 Permissions and Sensitive Allergy Data
+Never request notification permission automatically. Explain purpose and ask after explicit interaction.
+If denied, use in-app visual alerts where possible; do not repeatedly pressure.
+No camera, microphone or location permission in V1.0.
+Browser/OS controls notification permission; app stores awareness, not grant authority.
+Allergy data remains local; no external transmission. Warnings prominent on cards, details and Cooking Studio.
+Distinguish confirmed conflict, incomplete information and no listed conflict detected. Never guarantee allergy safety; cross-contamination cannot be ruled out.
+Allergies separate from dislikes; user can edit/delete preferences.
+14.4 Dependency Security
+Use trusted packages from official registries; avoid unnecessary dependencies.
+Update dependencies and review advisories; run automated vulnerability audits.
+TypeScript strict mode. Never commit secrets/API keys/credentials.
+Keep development-only tools out of production builds; review security-sensitive changes.
+15. Testing, Quality and Performance
+Test type
+Tool
+Purpose
+Unit
+Vitest
+Business logic and edge cases.
+Component
+React Testing Library
+User-facing interactions, accessibility and component states.
+E2E
+Playwright
+Complete browser journeys and persistence.
+Catalogue
+Python + Pandas
+Data cleaning, qualification, structure and reports.
+
+15.1 Unit Test Priorities
+Ingredient matching: aliases, fuzzy matching and duplicates.
+Scaling: exact, approximate, range and non-scalable quantities.
+Unit conversion: compatible and unverifiable cases.
+Classification: Ready, Almost Ready, Explore More.
+Allergy matching: conflict, incomplete and unknown.
+Substitution approval and ratios.
+Meal Planner duplicate, servings and ordering.
+Cooking task dependencies, skip and undo.
+Timer lifecycle and independent alerts.
+Database CRUD, soft delete, restore and transactions.
+Prioritize meaningful business-critical tests, not arbitrary 100% coverage. Tests must not depend on real external services.
+15.2 Component and E2E Coverage
+Test Recipe Cards, Search, Ingredient Selector, Recipe Details, Cooking Studio, timers, Meal Planner, Cookbook, Settings, dialogs and toasts from the user's perspective. Cover keyboard interaction, accessibility and loading/empty/error/success states.
+Playwright journeys: first launch/onboarding; Explore/search/filter; What Can I Cook?; Recipe Details; Cooking Studio; Cookbook; Meal Planner; Settings; backup/import; Recently Deleted/recovery. Verify IndexedDB persistence across reloads, failure paths and mobile/desktop layouts.
+15.3 Cooking Studio Reliability
+Test task dependencies, complete/skip/undo, independent timers, separate alerts, session pause/restore, browser crash, active offline session, catalogue snapshot and exactly-one history entry. Use controlled clocks and simulated interruptions.
+15.4 Browser Matrix
+Browser
+Requirement
+Chrome
+Current stable; primary.
+Safari
+Current stable; primary.
+Brave
+Explicitly included; current stable.
+Edge
+Current stable.
+Firefox
+Current stable.
+
+Test responsive viewports: mobile 360–639 px; tablet 640–1023 px; laptop 1024–1439 px; desktop 1440 px+. Verify browser-specific storage, notifications, timers and Wake Lock limitations.
+15.5 Performance and Accessibility Targets
+Metric
+Target
+Lighthouse Performance
+90+
+Accessibility
+95+
+Best Practices
+95+
+SEO
+90+
+Initial load
+Under 3 seconds on typical broadband
+Local search
+Under 300 ms
+Interactions
+Smooth, ideally 60 FPS
+Large lists
+No noticeable scroll lag
+
+Targets are engineering goals, not guarantees across all devices/networks. Use lazy loading, code splitting, optimized images, debounced search and efficient IndexedDB. Virtualize only when justified.
+Accessibility target: WCAG 2.2 AA. Keyboard navigation, visible focus, screen-reader labels, contrast, colour not sole indicator, reduced motion and touch-friendly controls. Accessibility is a release requirement.
+16. Development Roadmap and Milestones
+Stage
+Scope
+1 — Project Foundation
+React, TypeScript, Vite, Tailwind, routing, folder structure, Git, design tokens and base components.
+2 — Catalogue & Database
+CSV processing, validation, JSON catalogue, IndexedDB/Dexie, migrations and repositories.
+3 — Shared UI & Shell
+Navigation, responsive layouts, reusable cards, search, dialogs, toasts, loading/error states.
+4 — Explore & Search
+Homepage, cuisines, collections, quick recipes, suggestions, filters and sorting.
+5 — Ingredient Intelligence
+What Can I Cook?, dictionary, aliases, matching, quantities, substitutions and classifications.
+6 — Recipe Details
+Recipe information, ingredient analysis, scaling, allergy information and instructions.
+7 — Cooking Studio
+Task DAG, timers, sessions, autosave, recovery, active-session offline and history.
+8 — My Cookbook
+Favourites, collections, notes, ratings and history.
+9 — Meal Planner & Settings
+Seven-day planner, custom meals, preferences, allergies, notifications, backup/restore and Recently Deleted.
+10 — Integration and Release Prep
+Full integration, tests, performance, accessibility, browser compatibility, responsive polish and production readiness.
+
+Shared infrastructure and database preparations may be developed ahead of feature UI when dependencies require it.
+16.1 Dependencies
+Foundation precedes application features.
+Catalogue/database and shared UI enable Explore/Search.
+Ingredient Intelligence depends on catalogue and database.
+Recipe Details depends on catalogue, ingredient analysis and scaling.
+Cooking Studio depends on structured steps, task DAG and session persistence.
+Cookbook and Meal Planner depend on stable recipe IDs and IndexedDB.
+Backup/restore depends on finalized schema and repositories.
+Integration testing requires major features.
+16.2 Milestones
+Milestone
+Stages
+Deliverable
+M1 — Foundation
+1–2
+Running project, validated catalogue and database.
+M2 — Application Shell
+3
+Responsive layout and reusable component system.
+M3 — Discovery
+4
+Functional Explore and Search.
+M4 — Ingredient Intelligence
+5
+Working ingredient-based discovery.
+M5 — Recipe Experience
+6
+Complete Recipe Details.
+M6 — Cooking Experience
+7
+Cooking Studio with reliable timers/recovery.
+M7 — Personal Cookbook
+8
+Favourites, collections, notes, ratings, history.
+M8 — Meal Planning
+9
+Functional planner and Settings.
+M9 — V1.0 Readiness
+10
+Integrated, tested, production-ready application.
+
+16.3 Git Workflow
+main = stable production; develop = integration; feature/* = individual feature branches.
+Merge tested features into develop; only release-ready code to main.
+Meaningful commits; Git tags for milestones/releases.
+No automatic pushes to main; no destructive Git operations without explicit approval.
+Maintain development log: completed, pending and known issues.
+Fix milestone-blocking defects before proceeding; do not knowingly accumulate technical debt.
+No arbitrary calendar deadlines are approved; estimate after implementation breakdown and technical discovery.
+Claude Code boundary: Claude Code setup, permissions, prompting strategy and task handoff are separate planning work. This blueprint defines product requirements and architecture; it does not authorize an AI tool to change locked requirements.
+17. V1.0 Release Criteria
+All nine milestones completed.
+All five primary navigation destinations behave as specified, including Shopping List Coming Soon.
+Recipe catalogue validation passes.
+Major user journeys pass E2E tests.
+Cooking Studio timers, autosave and recovery pass reliability tests.
+IndexedDB persistence, backup, restore and Recently Deleted work correctly.
+No unresolved critical or high-severity defects.
+Responsive design verified across approved browsers, including Brave.
+WCAG 2.2 AA evaluated and release-blocking accessibility issues resolved.
+Performance targets evaluated and documented.
+Production build passes automated checks.
+Netlify deployment verified.
+No V2-only functionality presented as available.
+Final E2E regression passes and product owner explicitly approves release.
+18. Deferred Scope and Explicit Guardrails
+Item
+Status
+PWA
+V1.5; full offline reopening not guaranteed in V1.0.
+AI assistant/LLM/ML
+V2; detailed architecture/safety later.
+Image ingredient recognition
+V2 candidate.
+Pantry Management
+V2.
+Functional Shopping List
+V2; V1 Coming Soon only.
+Meal-plan shopping integration
+Not V1.
+Custom recipe editor
+Not V1.
+Public reviews/ratings/social
+Not V1.
+Nutrition section
+Not V1 Recipe Details.
+Equipment/utensil tracking
+Removed from V1; no schema/UI.
+Dark mode
+Later; V1 light mode only.
+Claude Code workflow
+Separate planning discussion.
+Netlify production configuration
+Implementation/release work; hosting target approved.
+
+19. Glossary and Open Clarifications
+Term
+Meaning
+Catalogue recipe
+Curated immutable recipe data shipped with app.
+Personal data
+User-created local data: notes, ratings, sessions, planner, etc.
+Recipe ID
+Stable identifier linking personal records to catalogue recipe.
+Recipe Step
+Instructional step.
+Cooking Task
+Executable task node used by Cooking Studio.
+Task DAG
+Directed acyclic graph of prerequisites.
+Essential ingredient
+Ingredient counted in matching thresholds.
+Optional ingredient
+Not counted in missing-essential thresholds.
+Substitutable ingredient
+Ingredient with approved recipe-specific substitute.
+Quick Mode
+Presence-only matching.
+Detailed Mode
+Quantity-aware matching where conversion reliable.
+Soft delete
+Mark deleted and retain for recovery.
+Recently Deleted
+30-day recovery for eligible personal records.
+Custom meal
+User-entered definition separate from official recipe catalogue.
+
+19.1 Open Details — Do Not Guess
+Topic
+Required clarification/verification
+Highest Rated sort
+No public rating exists; personal ratings are private. Omit or define a defensible basis before enabling.
+Dietary filtering
+Diet column exists but filtering/classification deferred. Do not expose claims until validated and approved.
+Exact design tokens
+Hex colours and font families not locked; preserve approved visual direction.
+Custom meal duplicates
+No duplicate restriction approved; do not invent.
+Notification settings schema
+Behaviour approved; finalize exact keys/types consistently.
+Large backup atomicity
+Prove staging/commit strategy compatible with IndexedDB transaction lifetimes.
+Cross-tab session lock
+Rule approved; exact lock/lease/communication mechanism needs technical design and crash tests.
+Clock-safe timer duration
+Verify wall-clock-change handling across target browsers.
+Session recipe snapshot
+Define exact snapshot fields and migration strategy.
+Recently Deleted dependencies
+Ensure grouping/restore/expiry handles parent and child records correctly.
+Source CSV
+Re-run validation against actual file before catalogue generation.
+Netlify
+Verify build settings, redirects, environment configuration and rollback during release work.
+
+Decision discipline: Preserve locked requirements. Verify open details or ask. Do not silently turn implementation guidance into a new product requirement.
+Appendix A — Phase 0 Completion Record
+Phase
+Topic
+Status
+0.1
+Product Vision & Goals
+Complete
+0.2
+Feature Architecture
+Complete
+0.3
+User Journeys
+Complete
+0.4
+UI/UX Design Direction
+Complete
+0.5
+Screen & Component Blueprints
+Complete
+0.6
+Recipe Database & Structure
+Complete
+0.7
+Ingredient Recognition & Matching
+Complete
+0.8
+Substitutions, Quantity Scaling & Preparation
+Complete
+0.9
+Cooking Studio Advanced Workflow
+Complete
+0.10
+Future AI Planning (V2 high-level only)
+Complete
+0.11
+Meal Planner, Shopping List & Pantry Scope
+Complete
+0.12
+Technical Architecture & Stack
+Complete
+0.13
+Database Schema & Integrity Review
+Complete
+0.14
+Security, Privacy & Data Protection
+Complete
+0.15
+Testing, QA & Performance
+Complete
+0.16
+Development Roadmap & Milestones
+Complete
+
+Appendix B — Product Owner Approval
+This blueprint is the consolidated Phase 0 planning baseline for Cooking Buddy V1.0. Begin implementation only after the product owner reviews and approves this document. Changes to locked scope or behaviour must be recorded as deliberate revisions.
+Product Owner: __________________________________________
+Approval date: ___________________________________________
+Blueprint version: 1.0
