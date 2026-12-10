@@ -4,6 +4,7 @@ playwright-report/
 test-results/
 node_modules/
 package-lock.json
+data/intermediate/
 docs/
 AGENTS.md
 README.md
