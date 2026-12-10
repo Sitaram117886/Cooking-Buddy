@@ -1,0 +1,14 @@
+{
+  "datasetName": "Indian Food Dataset",
+  "sourceFilename": "IndianFoodDatasetCSV.csv",
+  "relativePath": "data/raw/IndianFoodDatasetCSV.csv",
+  "sha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+  "byteSize": 24151935,
+  "license": {
+    "name": "CC0 1.0 Universal (Public Domain Dedication)",
+    "attributionNote": "Reported as CC0 1.0 public domain; attribution retained as good practice per Master Blueprint Section 6.1."
+  },
+  "copiedDate": "2026-12-11",
+  "immutable": true,
+  "gitTracking": "tracked"
+}
