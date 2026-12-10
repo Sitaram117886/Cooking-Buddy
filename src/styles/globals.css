@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme {
+  /* Blueprint §4.1 responsive desktop threshold (1440px) */
+  --breakpoint-desktop: 90rem;
+
+  /* Typography */
+  --font-serif: var(--font-heading);
+  --font-sans: var(--font-body);
+
+  /* Semantic colour aliases for Tailwind utilities */
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface-elevated);
+  --color-ink: var(--color-text-primary);
+  --color-ink-secondary: var(--color-text-secondary);
+  --color-ink-muted: var(--color-text-muted);
+  --color-terracotta: var(--color-accent-primary);
+  --color-terracotta-hover: var(--color-accent-primary-hover);
+  --color-sage: var(--color-accent-secondary);
+  --color-danger: var(--color-status-danger);
+  --color-warning: var(--color-status-warning);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-family: var(--font-body);
+    color: var(--color-text-primary);
+    background-color: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--bg-canvas-gradient);
+    color: var(--color-text-primary);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    color: var(--color-text-primary);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

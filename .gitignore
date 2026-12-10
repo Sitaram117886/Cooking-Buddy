@@ -26,3 +26,9 @@ pnpm-debug.log*
 # Temporary files
 *.tmp
 *.temp
+
+# Test and coverage output
+coverage/
+playwright-report/
+test-results/
+
