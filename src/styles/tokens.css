@@ -1,20 +1,19 @@
 /*
- * Cooking Buddy — Design Token Architecture (Stage 1 Foundation)
+ * Cooking Buddy — Finalized V1.0 Design Token Architecture (Blueprint §4.1; Decision D08)
  *
- * IMPORTANT GOVERNANCE NOTE (Blueprint §4.1, §19.1; Phase 2 Decision D08):
- * - Visual direction is LOCKED: warm editorial food-brand aesthetic, light mode only,
- *   cream/ivory canvas gradients, restrained golden-yellow hero highlight (non-dominant),
+ * Approved V1.0 visual direction:
+ * - Warm editorial food-brand aesthetic, light mode only.
+ * - Cream/ivory canvas gradients, restrained golden-yellow hero highlight (non-dominant),
  *   soft beige card gradients, terracotta primary accents, deep-brown typography,
  *   natural-green accents, soft rounded corners (8–24px), spacing (4–64px), and
- *   Option A typography direction (Playfair Display serif headings + Inter sans-serif body).
- * - Exact HEX colours and gradient stops below are PROVISIONAL placeholders pending
- *   final Product Owner token sign-off (D08). All components consume semantic variables
- *   so approved final tokens can be updated here without component changes.
+ *   self-hosted Option A typography (Playfair Display serif headings + Inter sans-serif body,
+ *   with Noto Sans Devanagari fallback).
+ * - All semantic text/surface combinations are verified against WCAG 2.2 AA (>= 4.5:1).
  */
 
 :root {
   /* =========================================================================
-   * 1. Typography (Option A direction; font file loading finalized with D08)
+   * 1. Typography (Self-hosted Playfair Display + Inter; Devanagari fallback)
    * ========================================================================= */
   --font-heading: 'Playfair Display', Georgia, 'Times New Roman', serif;
   --font-body:
@@ -22,7 +21,7 @@
     sans-serif;
 
   /* =========================================================================
-   * 2. Primitive Palette (PROVISIONAL — pending final D08 HEX sign-off)
+   * 2. Primitive Palette (Approved V1.0 D08 Tokens)
    * ========================================================================= */
   --cb-ivory-50: #fffdf9;
   --cb-cream-100: #fdf9f3;
@@ -93,6 +92,7 @@
   --color-border-subtle: rgba(45, 30, 23, 0.12);
   --color-border-strong: rgba(45, 30, 23, 0.24);
   --color-focus-ring: var(--cb-terracotta-500);
+  --color-backdrop: rgba(45, 30, 23, 0.48);
 
   /* Gradients (Blueprint §4.1: prefer subtle gradients over flat colour blocks) */
   --bg-canvas-gradient: linear-gradient(180deg, var(--cb-cream-100) 0%, var(--cb-cream-200) 100%);
@@ -105,7 +105,7 @@
   );
 
   /* =========================================================================
-   * 4. Spacing, Radii, Elevation & Motion (Blueprint §4.1)
+   * 4. Spacing, Radii, Elevation, Layout & Motion (Blueprint §4.1)
    * ========================================================================= */
   --space-1: 0.25rem; /* 4px */
   --space-2: 0.5rem; /* 8px */
@@ -132,4 +132,8 @@
   --motion-ease-organic: cubic-bezier(0.22, 1, 0.36, 1);
 
   --content-max-width: 80rem; /* 1280px */
+  --mobile-nav-height: 4.5rem; /* 72px */
+  --z-nav: 30;
+  --z-overlay: 50;
+  --z-toast: 60;
 }

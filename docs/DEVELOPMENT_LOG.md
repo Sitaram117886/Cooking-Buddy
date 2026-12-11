@@ -54,7 +54,8 @@
   - `1960837` — `feat: implement Stage 2 Part 2A reference data layer` (Part 2A)
   - `548181b` — `feat: implement Stage 2 Part 2B processed recipe catalogue` (Part 2B)
   - `f834a02` — `feat: implement Stage 2 Part 2C database schema and persistence layer` (Part 2C)
-- **Status:** Implemented and verified locally — awaiting formal Product Owner acceptance and merge into `develop` (Milestone M1 remains open until Stage 2 acceptance and integration into `develop`)
+  - `f291598` — `docs: record Stage 2 completion`
+- **Status:** Formally accepted, completed, and merged into `develop` (`5b57882`, synced with `origin/develop`). **Milestone M1 (Stages 1–2) complete.**
 
 ### Completed Work
 
@@ -82,10 +83,49 @@
 
 ---
 
+## Stage 3 — Shared UI & Shell (Milestone M2)
+
+- **Date:** 11 December 2026
+- **Branch:** `feature/stage-3-shared-ui-shell` (branched from `develop` at `5b57882`)
+- **Status:**
+  - **Implementation & Correction Pass:** Completed and verified locally (`47` application/test/config files + development log update).
+  - **Acceptance:** Formally accepted by Product Owner (`11 December 2026`).
+  - **Milestone M2 (Application Shell — Stage 3):** **Complete.**
+  - **Git Integration:** Authorized for local commit on `feature/stage-3-shared-ui-shell` and local merge commit into `develop` (not pushed to `origin`; `main` untouched).
+
+### Completed Work
+
+1. **Unit 1 — Design Foundation & Toast System**
+   - Finalized `src/styles/tokens.css` and `src/styles/globals.css`, removing `PROVISIONAL` designations while retaining the approved audited WCAG 2.2 AA warm editorial palette and gradients.
+   - Installed only the three approved packages (`sonner@^2.0.8`, `@fontsource/playfair-display@^5.3.1`, `@fontsource/inter@^5.3.1`; `0` npm audit vulnerabilities across `379` packages).
+   - Self-hosted only required Latin weights (`Playfair Display` `600/700`, `Inter` `400/500/600/700`) in `src/main.tsx` while preserving `'Noto Sans Devanagari'` fallback in `--font-body`.
+   - Added `src/components/common/AppToaster.tsx` (mounted in `AppProviders.tsx`) and `src/utils/toast.ts` supporting success, warning, error, and Undo feedback while keeping Cooking Studio timer alerts completely separate.
+2. **Unit 2 — Responsive Shell & Navigation**
+   - Implemented `DesktopTopNav`, `MobileBottomNav`, `ProfileSettingsButton`, `OfflineBanner`, `useOnlineStatus`, `PageHeader`, `PageSection`, and upgraded `RootLayout.tsx`.
+   - Enforced the approved `<640px` fixed mobile bottom navigation (`>=44px` touch targets, `env(safe-area-inset-bottom)` safe-area padding, bottom content clearance) and `>=640px` horizontal top navigation.
+   - Preserved strictly the five locked primary destinations (`Explore`, `What Can I Cook?`, `Meal Planner`, `My Cookbook`, `Shopping List`) with no Home tab, `aria-current="page"` active semantics, and Profile icon opening `/settings`.
+3. **Unit 3 — Shared Components & Overlay Surfaces**
+   - Implemented Standard and Compact `RecipeCard` with inline SVG-only `RecipePlaceholderImage` (zero recipe photography).
+   - Implemented Global and Compact `SearchInput` and `IngredientChip` covering all six approved statuses (`neutral`, `selected`, `available`, `missing`, `substituted`, `shortage`) with distinct icons, borders, colors, and screen-reader labels.
+   - Implemented `Dialog`, `ConfirmDialog` (`destructive`, `caution`, `positive`, neutral cancel, and optional two-step confirmation), `SidePanel`, `BottomSheet`, `ResponsivePanel`, `useOverlayBehavior`, and `useMediaQuery`.
+4. **Unit 4 — Feedback States & Page Upgrades**
+   - Implemented `Skeleton`, `RecipeCardSkeleton`, `PageSkeleton`, `EmptyState`, `ErrorState` (retry callback + preserved user input), `UnsavedChangesDialog`, and `useUnsavedChangesWarning` (`beforeunload` + React Router `useBlocker`).
+   - Upgraded `NotFoundPage`, `RouteErrorFallback`, `ErrorBoundary`, and `ShoppingListPage` (strictly **Coming Soon** only).
+5. **Focused Code-Review Correction Pass**
+   - Added topmost-overlay stack handling in `useOverlayBehavior` for nested overlays (`Escape`, `Tab` focus trapping, sequential focus restoration, and ref-based `closeOnEscape` handling).
+   - Resolved tablet (`640px`–`1023px`) header horizontal overflow in `RootLayout` and `DesktopTopNav` without removing or renaming any of the five destinations.
+   - Prevented `Escape`-to-clear in `SearchInput` from dismissing an enclosing overlay.
+   - Protected `ConfirmDialog` against premature Step 2 resets and backdrop/`Escape`/close-button dismissal while `isConfirming` is `true`.
+   - Switched `RecipePlaceholderImage` SVG gradient IDs to React `useId()` and improved `PageHeader` eyebrow contrast to `#9a3b1d` (`6.64:1` on `#fdf9f3`, `6.00:1` on `#f6ede0`).
+6. **Automated Verification & Test Results**
+   - Frontend verification (`npm run check`): `tsc -b --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `prettier --check .` (clean), `vitest run` (`15/15` files, `57/57` tests passed: `12` Stage 1 + `25` Stage 2 + `20` Stage 3), and `tsc -b && vite build` (succeeded with local font assets bundled).
+   - Playwright Chromium E2E (`npm run test:e2e:chromium`): `4/4` tests passed (`smoke.spec.ts` + `shell.spec.ts` Desktop `1440×900`, Tablet `768×1024` & `640×800`, and Mobile `390×844`; `0` console/page errors).
+   - Python recipe-processing regression suite: `30/30` tests passed; raw CSV SHA-256 unchanged (`273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`).
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 2 Closure & Milestone M1:** Formal Product Owner acceptance of Stage 2, authorized merge of `feature/stage-2-recipe-catalogue` into `develop`, and formal Milestone M1 exit confirmation (`Stages 1–2`).
-- **Stage 3 — Shared UI & Shell:** Full desktop top navigation and mobile fixed bottom navigation, Profile/Settings entry, Standard/Compact Recipe Cards, Search inputs, Ingredient Chips, Modals/Side Panels/Bottom Sheets, Skeleton/Empty/Offline/Unsaved states, `sonner` toast integration, and finalization of provisional D08 design tokens/fonts.
 - **Stage 4 — Explore & Search:** Runtime browser catalogue loader/cache for `recipe-data/`, Explore homepage sections, local `<300ms` search, multi-select filters, and approved sorting (`D06`; `D07` dietary filters remain disabled unless separately qualified).
 - **Stage 5 — Ingredient Intelligence:** Quick/Detailed matching engine, unit conversion verification, approved substitutions, and D02 disliked-ingredient matching.
 - **Stage 6 — Recipe Details:** Recipe Details page, serving scaling, and allergen conflict/incomplete UI.
@@ -96,8 +136,7 @@
 
 ### Known Issues, Limitations & Open Items
 
-1. **Provisional D08 Design Tokens & Font Files:** Exact HEX values and gradient stops in `src/styles/tokens.css` are explicitly marked **PROVISIONAL** pending final Product Owner sign-off (D08). Option A font stacks (`Playfair Display` + `Inter`) are configured in CSS, while bundled self-hosted font files (e.g., `@fontsource/*` or local WOFF2 in `public/fonts/`) are not installed yet pending final font-delivery approval.
-2. **ESLint 9 Deprecation Warning:** `eslint@9.39.5` emits an npm deprecation notice on install; it is intentionally pinned to v9 because `eslint-plugin-jsx-a11y@6.10.2` (latest) does not yet declare ESLint 10 peer support. Re-evaluate when `eslint-plugin-jsx-a11y` adds ESLint 10 support.
-3. **Playwright WebKit & Firefox Binaries:** `playwright.config.ts` defines `chromium`, `webkit`, and `firefox` projects, with only Chromium installed so far per Product Owner instruction. WebKit and Firefox binaries should be installed before cross-browser E2E testing in later stages (`npx playwright install webkit firefox`).
-4. **Cooking Studio Route Shape:** `/recipes/:recipeId/cook` is a Stage 1 placeholder and remains refinable in Stage 6/7 to accommodate session resume identifiers.
-5. **In-Browser IndexedDB & Coconut Allergen Policy:** Automated Part 2C database tests run against `fake-indexeddb` in Node 24 (`@vitest-environment node`); real-browser IndexedDB and Safari/WebKit `Blob` persistence remain scheduled for Stage 10 browser-matrix verification. Coconut (`4` canonical ingredients) remains intentionally unmapped to `alg-tree-nuts` with the unresolved allergen classification policy documented in `recipe-data/allergens/ingredient_allergen_mappings.json`.
+1. **ESLint 9 Deprecation Warning:** `eslint@9.39.5` emits an npm deprecation notice on install; it is intentionally pinned to v9 because `eslint-plugin-jsx-a11y@6.10.2` (latest) does not yet declare ESLint 10 peer support. Re-evaluate when `eslint-plugin-jsx-a11y` adds ESLint 10 support.
+2. **Playwright WebKit & Firefox Binaries:** `playwright.config.ts` defines `chromium`, `webkit`, and `firefox` projects, with only Chromium installed so far per Product Owner instruction. WebKit and Firefox binaries should be installed before cross-browser E2E testing in later stages (`npx playwright install webkit firefox`).
+3. **Cooking Studio Route Shape:** `/recipes/:recipeId/cook` is a Stage 1 placeholder and remains refinable in Stage 6/7 to accommodate session resume identifiers.
+4. **In-Browser IndexedDB & Coconut Allergen Policy:** Automated Part 2C database tests run against `fake-indexeddb` in Node 24 (`@vitest-environment node`); real-browser IndexedDB and Safari/WebKit `Blob` persistence remain scheduled for Stage 10 browser-matrix verification. Coconut (`4` canonical ingredients) remains intentionally unmapped to `alg-tree-nuts` with the unresolved allergen classification policy documented in `recipe-data/allergens/ingredient_allergen_mappings.json`.

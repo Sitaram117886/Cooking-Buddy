@@ -1,0 +1,121 @@
+import { forwardRef, useId, type FormEvent, type KeyboardEvent } from 'react';
+import { Search, X } from 'lucide-react';
+import { cn } from '@/utils/cn';
+
+export interface SearchInputProps {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit?: (value: string) => void;
+  onClear?: () => void;
+  variant?: 'global' | 'compact';
+  label?: string;
+  showLabel?: boolean;
+  placeholder?: string;
+  disabled?: boolean;
+  className?: string;
+  id?: string;
+}
+
+/**
+ * Approved Global and Compact search input variants (Blueprint §4.1).
+ * Purely presentational — search execution and suggestion logic belong to Stage 4.
+ */
+export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
+  {
+    value,
+    onChange,
+    onSubmit,
+    onClear,
+    variant = 'global',
+    label = 'Search recipes',
+    showLabel = false,
+    placeholder = 'Search by recipe name, ingredient, or cuisine…',
+    disabled = false,
+    className,
+    id,
+  },
+  ref,
+) {
+  const generatedId = useId();
+  const inputId = id ?? generatedId;
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSubmit?.(value);
+  };
+
+  const handleClear = () => {
+    onChange('');
+    onClear?.();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && value.length > 0) {
+      event.preventDefault();
+      event.stopPropagation();
+      handleClear();
+    }
+  };
+
+  const isGlobal = variant === 'global';
+
+  return (
+    <form role="search" onSubmit={handleSubmit} className={cn('w-full', className)}>
+      <label
+        htmlFor={inputId}
+        className={cn(
+          showLabel
+            ? 'mb-1.5 block text-sm font-medium text-[var(--color-text-primary)]'
+            : 'sr-only',
+        )}
+      >
+        {label}
+      </label>
+
+      <div
+        className={cn(
+          'relative flex items-center border bg-[var(--color-surface-elevated)] transition-colors duration-[var(--motion-fast)] focus-within:border-[var(--color-accent-primary)] focus-within:ring-2 focus-within:ring-[var(--color-accent-primary)]/20',
+          isGlobal
+            ? 'min-h-12 rounded-[var(--radius-pill)] border-[var(--color-border-strong)] px-4 shadow-[var(--shadow-subtle)]'
+            : 'min-h-11 rounded-[var(--radius-md)] border-[var(--color-border-strong)] px-3',
+          disabled && 'opacity-60',
+        )}
+      >
+        <Search
+          className={cn(
+            'shrink-0 text-[var(--color-text-muted)]',
+            isGlobal ? 'mr-3 h-5 w-5' : 'mr-2 h-4 w-4',
+          )}
+          aria-hidden="true"
+        />
+
+        <input
+          ref={ref}
+          id={inputId}
+          type="search"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={placeholder}
+          disabled={disabled}
+          className={cn(
+            'w-full min-w-0 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none',
+            isGlobal ? 'py-2.5 text-base' : 'py-2 text-sm',
+            '[&::-webkit-search-cancel-button]:hidden',
+          )}
+        />
+
+        {value.length > 0 && !disabled && (
+          <button
+            type="button"
+            onClick={handleClear}
+            aria-label="Clear search"
+            className="ml-1 inline-flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)]"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+    </form>
+  );
+});

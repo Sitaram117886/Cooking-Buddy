@@ -1,6 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { AlertTriangle } from 'lucide-react';
-import { Button, Container, Surface } from '@/components/ui';
+import { Container } from '@/components/ui';
+import { ErrorState } from './ErrorState';
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
@@ -32,26 +32,13 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     if (this.state.hasError) {
       return (
         <Container className="py-12">
-          <Surface variant="elevated" padding="lg" role="alert" className="mx-auto max-w-xl">
-            <div className="flex items-start gap-3">
-              <AlertTriangle
-                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--color-status-danger)]"
-                aria-hidden="true"
-              />
-              <div className="space-y-3">
-                <h1 className="text-2xl font-semibold">
-                  {this.props.fallbackTitle ?? 'Something went wrong'}
-                </h1>
-                <p className="text-[var(--color-text-secondary)]">
-                  Cooking Buddy encountered an unexpected error. Your local data has not been
-                  altered. Please try again.
-                </p>
-                <Button variant="primary" onClick={this.handleReset}>
-                  Try again
-                </Button>
-              </div>
-            </div>
-          </Surface>
+          <ErrorState
+            headingLevel="h1"
+            title={this.props.fallbackTitle ?? 'Something went wrong'}
+            message="Cooking Buddy encountered an unexpected error. Please try again."
+            preservedInputNote="Your locally saved data has not been altered."
+            onRetry={this.handleReset}
+          />
         </Container>
       );
     }

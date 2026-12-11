@@ -1,0 +1,182 @@
+import type { ReactNode } from 'react';
+import { Link } from 'react-router';
+import { AlertTriangle, Clock, ShieldAlert } from 'lucide-react';
+import { Badge, Surface } from '@/components/ui';
+import { cn } from '@/utils/cn';
+import { RecipePlaceholderImage, type RecipePlaceholderKey } from './RecipePlaceholderImage';
+
+export type RecipeDifficulty = 'Easy' | 'Medium' | 'Hard';
+export type RecipeCardAllergyIndicator = 'conflict' | 'incomplete' | 'none';
+
+export interface RecipeCardProps {
+  recipeId: string;
+  name: string;
+  cuisineDisplay: string;
+  totalTimeMins: number | null;
+  difficulty?: RecipeDifficulty | null;
+  placeholderKey?: RecipePlaceholderKey | string;
+  variant?: 'standard' | 'compact';
+  to?: string;
+  onSelect?: (recipeId: string) => void;
+  allergyIndicator?: RecipeCardAllergyIndicator;
+  allergyLabel?: string;
+  metaNote?: string;
+  action?: ReactNode;
+  className?: string;
+}
+
+function formatDurationMinutes(minutes: number | null): string {
+  if (minutes === null || minutes <= 0) {
+    return 'Time unspecified';
+  }
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const hours = Math.floor(minutes / 60);
+  const rem = minutes % 60;
+  return rem === 0 ? `${hours} hr` : `${hours} hr ${rem} min`;
+}
+
+function getDifficultyTone(difficulty: RecipeDifficulty): 'green' | 'warning' | 'terracotta' {
+  if (difficulty === 'Easy') return 'green';
+  if (difficulty === 'Medium') return 'warning';
+  return 'terracotta';
+}
+
+/**
+ * Presentational Standard and Compact Recipe Card (Blueprint §4.1, §5.5, §6.2).
+ * Displays only verified recipe metadata — never public ratings, popularity, or unapproved diet claims.
+ */
+export function RecipeCard({
+  recipeId,
+  name,
+  cuisineDisplay,
+  totalTimeMins,
+  difficulty,
+  placeholderKey = 'placeholder-indian',
+  variant = 'standard',
+  to,
+  onSelect,
+  allergyIndicator = 'none',
+  allergyLabel,
+  metaNote,
+  action,
+  className,
+}: RecipeCardProps) {
+  const timeText = formatDurationMinutes(totalTimeMins);
+
+  const allergyBadge =
+    allergyIndicator === 'conflict' ? (
+      <Badge tone="danger" className="gap-1">
+        <ShieldAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{allergyLabel ?? 'Allergy conflict'}</span>
+      </Badge>
+    ) : allergyIndicator === 'incomplete' ? (
+      <Badge tone="warning" className="gap-1">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span>{allergyLabel ?? 'Allergy info incomplete'}</span>
+      </Badge>
+    ) : null;
+
+  const titleElement = to ? (
+    <Link
+      to={to}
+      className="text-[var(--color-text-primary)] no-underline transition-colors hover:text-[var(--color-accent-primary)] focus-visible:underline"
+    >
+      {name}
+    </Link>
+  ) : onSelect ? (
+    <button
+      type="button"
+      onClick={() => onSelect(recipeId)}
+      className="cursor-pointer text-left text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-accent-primary)]"
+    >
+      {name}
+    </button>
+  ) : (
+    <span>{name}</span>
+  );
+
+  if (variant === 'compact') {
+    return (
+      <article className={className}>
+        <Surface
+          variant="card"
+          padding="sm"
+          radius="lg"
+          className="flex items-center gap-3.5 transition-shadow duration-[var(--motion-fast)] hover:shadow-[var(--shadow-elevated)]"
+        >
+          <div className="w-20 shrink-0 sm:w-24">
+            <RecipePlaceholderImage placeholderKey={placeholderKey} aspectRatio="square" />
+          </div>
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <h3 className="truncate text-base font-semibold sm:text-lg">{titleElement}</h3>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
+              <span>{cuisineDisplay}</span>
+              <span aria-hidden="true">•</span>
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {timeText}
+              </span>
+              {difficulty && <Badge tone={getDifficultyTone(difficulty)}>{difficulty}</Badge>}
+            </div>
+
+            {(allergyBadge || metaNote) && (
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                {allergyBadge}
+                {metaNote && (
+                  <span className="text-xs text-[var(--color-text-muted)]">{metaNote}</span>
+                )}
+              </div>
+            )}
+          </div>
+
+          {action && <div className="shrink-0">{action}</div>}
+        </Surface>
+      </article>
+    );
+  }
+
+  return (
+    <article className={cn('h-full', className)}>
+      <Surface
+        variant="card"
+        padding="none"
+        radius="lg"
+        className="flex h-full flex-col overflow-hidden transition-shadow duration-[var(--motion-fast)] hover:shadow-[var(--shadow-elevated)]"
+      >
+        <div className="relative p-3 pb-0">
+          <RecipePlaceholderImage placeholderKey={placeholderKey} aspectRatio="4/3" />
+          {action && <div className="absolute top-5 right-5">{action}</div>}
+        </div>
+
+        <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge tone="neutral">{cuisineDisplay}</Badge>
+              {difficulty && <Badge tone={getDifficultyTone(difficulty)}>{difficulty}</Badge>}
+            </div>
+
+            <h3 className="line-clamp-2 text-lg leading-snug font-semibold">{titleElement}</h3>
+          </div>
+
+          <div className="space-y-2 pt-1">
+            <div className="flex items-center justify-between gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                {timeText}
+              </span>
+              {metaNote && (
+                <span className="truncate text-[var(--color-text-muted)]">{metaNote}</span>
+              )}
+            </div>
+
+            {allergyBadge && <div>{allergyBadge}</div>}
+          </div>
+        </div>
+      </Surface>
+    </article>
+  );
+}
