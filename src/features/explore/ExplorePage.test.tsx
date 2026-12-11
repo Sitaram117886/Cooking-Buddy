@@ -1,0 +1,134 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import allergensData from '../../../recipe-data/allergens/allergens.json';
+import dictionaryData from '../../../recipe-data/ingredients/dictionary.json';
+import normalizationData from '../../../recipe-data/ingredients/normalization_mappings.json';
+import manifestData from '../../../recipe-data/manifest.json';
+import coursesData from '../../../recipe-data/metadata/courses.json';
+import cuisinesData from '../../../recipe-data/metadata/cuisines.json';
+import searchIndexData from '../../../recipe-data/search-index.json';
+import { resetCatalogueLoaderCache } from '@/services/catalogue';
+import { ExplorePage } from './ExplorePage';
+
+function mockRealCatalogueFetch() {
+  const map: Record<string, unknown> = {
+    '/recipe-data/manifest.json': manifestData,
+    '/recipe-data/search-index.json': searchIndexData,
+    '/recipe-data/ingredients/dictionary.json': dictionaryData,
+    '/recipe-data/ingredients/normalization_mappings.json': normalizationData,
+    '/recipe-data/metadata/cuisines.json': cuisinesData,
+    '/recipe-data/metadata/courses.json': coursesData,
+    '/recipe-data/allergens/allergens.json': allergensData,
+  };
+  return vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+    const url = String(input);
+    return {
+      ok: url in map,
+      status: url in map ? 200 : 404,
+      json: async () => map[url],
+    } as Response;
+  });
+}
+
+describe('ExplorePage (Blueprint §5.1)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    resetCatalogueLoaderCache();
+  });
+
+  it('renders the exact four Blueprint §5.1 sections in order with verified counts and Quick & Easy switching', async () => {
+    mockRealCatalogueFetch();
+    const user = userEvent.setup();
+
+    const { container } = render(
+      <MemoryRouter>
+        <ExplorePage />
+      </MemoryRouter>,
+    );
+
+    // Wait for catalogue data to render
+    expect(await screen.findByText('2,017 recipes')).toBeInTheDocument();
+
+    // Verify exact 4-section order
+    const headings = Array.from(container.querySelectorAll('h1, h2')).map((h) => h.textContent);
+    expect(headings).toEqual([
+      'Cooking Buddy',
+      'Browse by Cuisine',
+      'Featured Collections',
+      'Quick & Easy Recipes',
+    ]);
+
+    // Explicitly excluded sections must not appear
+    expect(screen.queryByText(/Popular Recipes/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Regional & Seasonal/i)).not.toBeInTheDocument();
+
+    // Verify all 6 approved Featured Collections with exact counts
+    const collectionsSection = container.querySelector('#featured-collections')!;
+    expect(
+      within(collectionsSection as HTMLElement).getByText('North Indian Classics'),
+    ).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('373 recipes')).toBeInTheDocument();
+    expect(
+      within(collectionsSection as HTMLElement).getByText('South Indian Kitchen'),
+    ).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('706 recipes')).toBeInTheDocument();
+    expect(
+      within(collectionsSection as HTMLElement).getByText('30-Minute Meals'),
+    ).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('261 recipes')).toBeInTheDocument();
+    expect(
+      within(collectionsSection as HTMLElement).getByText('Snacks & Appetizers'),
+    ).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('587 recipes')).toBeInTheDocument();
+    expect(
+      within(collectionsSection as HTMLElement).getByText('Continental Table'),
+    ).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('413 recipes')).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('Desserts')).toBeInTheDocument();
+    expect(within(collectionsSection as HTMLElement).getByText('257 recipes')).toBeInTheDocument();
+
+    // Zero recipe photography
+    expect(container.querySelector('img')).toBeNull();
+
+    // Quick & Easy tab switching
+    const tab30 = screen.getByRole('tab', { name: /15–30 mins/i });
+    await user.click(tab30);
+    expect(tab30).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: /See all 15–30 mins/i })).toHaveAttribute(
+      'href',
+      '/search?time=15_to_30',
+    );
+  });
+
+  it('shows friendly ErrorState with retry when catalogue fetch fails and recovers on retry', async () => {
+    let fail = true;
+    const map: Record<string, unknown> = {
+      '/recipe-data/manifest.json': manifestData,
+      '/recipe-data/search-index.json': searchIndexData,
+      '/recipe-data/ingredients/dictionary.json': dictionaryData,
+      '/recipe-data/ingredients/normalization_mappings.json': normalizationData,
+      '/recipe-data/metadata/cuisines.json': cuisinesData,
+      '/recipe-data/metadata/courses.json': coursesData,
+      '/recipe-data/allergens/allergens.json': allergensData,
+    };
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      if (fail) throw new Error('Network offline');
+      const url = String(input);
+      return { ok: true, status: 200, json: async () => map[url] } as Response;
+    });
+
+    const user = userEvent.setup();
+    render(
+      <MemoryRouter>
+        <ExplorePage />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Unable to load/i);
+    fail = false;
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('2,017 recipes')).toBeInTheDocument();
+  });
+});

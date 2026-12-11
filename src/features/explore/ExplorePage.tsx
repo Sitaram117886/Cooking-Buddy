@@ -1,37 +1,362 @@
-import { Link } from 'react-router';
+import { useMemo, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { ArrowRight, Clock, Sparkles } from 'lucide-react';
+import { ErrorState, PageSection, RecipeCardSkeleton } from '@/components/common';
+import { FavouriteButton, RecipeCard, RecipePlaceholderImage } from '@/components/recipe';
 import { Badge, Container, Surface } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
-import { ROUTES } from '@/constants/routes';
+import { ROUTES, buildRecipeDetailsPath } from '@/constants/routes';
+import { GlobalSearchBox } from '@/features/search/components/GlobalSearchBox';
+import { buildSearchUrl } from '@/features/search/urlState';
+import { useCatalogue } from '@/hooks/useCatalogue';
+import { useDiscoveryContext } from '@/hooks/useDiscoveryContext';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useFavourites } from '@/hooks/useFavourites';
+import { evaluateCardAllergy } from '@/services/allergy';
+import {
+  QUICK_EASY_EXPLORE_BUCKETS,
+  getBrowseByCuisineSummaries,
+  getFeaturedCollectionSummaries,
+  getQuickAndEasyRecipes,
+  getQuickEasyBucketCounts,
+  type QuickEasyExploreBucket,
+} from '@/services/explore';
+import { cn } from '@/utils/cn';
 
+/**
+ * Explore Homepage (Blueprint §5.1) — exact four approved sections in order:
+ * (1) Hero + Search
+ * (2) Browse by Cuisine (Indian, Continental, Other)
+ * (3) Featured Collections (vertical grid of 6 verified rule-based collections, no carousel)
+ * (4) Quick & Easy Recipes (Under 15, 15-30, 30-45 minutes)
+ */
 export function ExplorePage() {
   useDocumentTitle('Explore');
+  const navigate = useNavigate();
+  const catalogue = useCatalogue();
+  const { preferredCuisines, allergies } = useDiscoveryContext();
+  const { isFavourite, isPending, toggleFavourite } = useFavourites();
+
+  const [heroQuery, setHeroQuery] = useState('');
+  const [activeQuickBucket, setActiveQuickBucket] = useState<QuickEasyExploreBucket>('under_15');
+
+  const allergenNameMap = useMemo(() => {
+    if (!catalogue.bundle) return undefined;
+    return new Map(catalogue.bundle.allergens.allergens.map((a) => [a.allergenId, a.displayName]));
+  }, [catalogue.bundle]);
+
+  const recipes = catalogue.bundle?.searchIndex.recipes;
+
+  const cuisineGroups = useMemo(
+    () => (recipes ? getBrowseByCuisineSummaries(recipes, preferredCuisines) : []),
+    [recipes, preferredCuisines],
+  );
+
+  const featuredCollections = useMemo(
+    () => (recipes ? getFeaturedCollectionSummaries(recipes) : []),
+    [recipes],
+  );
+
+  const quickEasyCounts = useMemo(
+    () => (recipes ? getQuickEasyBucketCounts(recipes) : null),
+    [recipes],
+  );
+
+  const quickEasyRecipes = useMemo(
+    () => (recipes ? getQuickAndEasyRecipes(recipes, activeQuickBucket, preferredCuisines, 6) : []),
+    [recipes, activeQuickBucket, preferredCuisines],
+  );
+
+  const activeBucketMeta =
+    QUICK_EASY_EXPLORE_BUCKETS.find((b) => b.id === activeQuickBucket) ??
+    QUICK_EASY_EXPLORE_BUCKETS[0]!;
 
   return (
-    <Container className="space-y-6 py-8 sm:py-12">
-      <Surface variant="hero" padding="lg" radius="xl" className="space-y-4">
-        <Badge tone="terracotta">Stage 1 — Project Foundation</Badge>
-        <h1 className="text-3xl font-semibold sm:text-5xl">{APP_NAME}</h1>
-        <p className="max-w-2xl text-base text-[var(--color-text-secondary)] sm:text-lg">
-          {APP_TAGLINE} Explore is the default landing page for V1.0. Full catalogue discovery,
-          cuisines, featured collections, and quick recipes arrive in Stage 4.
-        </p>
-        <div className="flex flex-wrap gap-3 pt-2">
-          <Link
-            to={ROUTES.WHAT_CAN_I_COOK}
-            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-on-accent)] hover:bg-[var(--color-accent-primary-hover)]"
+    <div className="pb-6">
+      {/* Section 1: Hero + Search (Blueprint §5.1) */}
+      <section aria-labelledby="explore-hero-heading" className="pt-6 pb-4 sm:pt-10 sm:pb-6">
+        <Container>
+          <Surface variant="hero" padding="lg" radius="xl" className="space-y-5">
+            <div className="max-w-2xl space-y-2.5">
+              <p className="text-xs font-semibold tracking-wider text-[var(--color-accent-primary-hover)] uppercase">
+                Indian-first kitchen companion
+              </p>
+              <h1 id="explore-hero-heading" className="text-3xl font-semibold sm:text-5xl">
+                {APP_NAME}
+              </h1>
+              <p className="text-sm text-[var(--color-text-secondary)] sm:text-lg">
+                {APP_TAGLINE} Search across{' '}
+                {catalogue.bundle
+                  ? `${catalogue.bundle.searchIndex.recipeCount.toLocaleString()} curated recipes`
+                  : 'our curated recipe catalogue'}{' '}
+                by dish name, ingredient, Hindi or English alias, or regional cuisine.
+              </p>
+            </div>
+
+            <div className="max-w-2xl">
+              <GlobalSearchBox
+                value={heroQuery}
+                onChange={setHeroQuery}
+                engine={catalogue.engine}
+                onSubmitQuery={(q) => void navigate(buildSearchUrl({ query: q }))}
+                onSelectRecipe={(recipeId) => void navigate(buildRecipeDetailsPath(recipeId))}
+                onSelectIngredient={(ing) =>
+                  void navigate(buildSearchUrl({ query: ing.canonicalName }))
+                }
+                onSelectCuisine={(c) =>
+                  void navigate(buildSearchUrl({ cuisines: [c.cuisineDisplay] }))
+                }
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <Link
+                to={ROUTES.WHAT_CAN_I_COOK}
+                className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-on-accent)] no-underline shadow-[var(--shadow-subtle)] transition-colors hover:bg-[var(--color-accent-primary-hover)]"
+              >
+                <Sparkles className="h-4 w-4" aria-hidden="true" />
+                <span>What Can I Cook?</span>
+              </Link>
+              <Link
+                to={ROUTES.SEARCH}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-primary)] no-underline transition-colors hover:bg-[var(--cb-beige-200)]"
+              >
+                <span>Browse all recipes</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </Surface>
+        </Container>
+      </section>
+
+      {catalogue.status === 'error' ? (
+        <Container className="py-8">
+          <ErrorState
+            title="Unable to load the recipe catalogue"
+            message={
+              catalogue.error?.message ??
+              'The recipe catalogue could not be loaded right now. Please try again.'
+            }
+            preservedInputNote="Your locally saved personal data remains intact."
+            onRetry={catalogue.retry}
+          />
+        </Container>
+      ) : (
+        <>
+          {/* Section 2: Browse by Cuisine (Blueprint §5.1) */}
+          <PageSection
+            id="browse-by-cuisine"
+            title="Browse by Cuisine"
+            description="Explore Indian, Continental, and world cuisines with original regional labels preserved."
           >
-            What Can I Cook?
-          </Link>
-          <Link
-            to={ROUTES.SEARCH}
-            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-primary)] hover:bg-[var(--cb-beige-200)]"
+            {catalogue.status === 'loading' ? (
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading cuisine categories"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+              >
+                <RecipeCardSkeleton variant="compact" />
+                <RecipeCardSkeleton variant="compact" />
+                <RecipeCardSkeleton variant="compact" />
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {cuisineGroups.map((item) => (
+                  <Link
+                    key={item.group}
+                    to={buildSearchUrl({ cuisineGroups: [item.group] })}
+                    className="group block rounded-[var(--radius-lg)] no-underline"
+                  >
+                    <Surface
+                      variant="card"
+                      padding="md"
+                      radius="lg"
+                      className="flex h-full items-center gap-4 transition-shadow duration-[var(--motion-fast)] group-hover:shadow-[var(--shadow-elevated)]"
+                    >
+                      <div className="w-20 shrink-0">
+                        <RecipePlaceholderImage
+                          placeholderKey={item.placeholderKey}
+                          aspectRatio="square"
+                        />
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-lg font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent-primary)]">
+                            {item.label}
+                          </h3>
+                          {item.isPreferred && <Badge tone="green">Preferred</Badge>}
+                        </div>
+                        <p className="text-xs text-[var(--color-text-secondary)]">
+                          {item.description}
+                        </p>
+                        <p className="text-xs font-semibold text-[var(--color-accent-primary-hover)]">
+                          {item.recipeCount.toLocaleString()} recipes
+                        </p>
+                      </div>
+                    </Surface>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </PageSection>
+
+          {/* Section 3: Featured Collections — vertical grid, not carousel (Blueprint §5.1, S4-D3) */}
+          <PageSection
+            id="featured-collections"
+            title="Featured Collections"
+            description="Curated collections built directly from verified catalogue cuisines, courses, and cooking times."
           >
-            Search Route
-          </Link>
-        </div>
-      </Surface>
-    </Container>
+            {catalogue.status === 'loading' ? (
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading featured collections"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {Array.from({ length: 6 }, (_, i) => (
+                  <RecipeCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {featuredCollections.map((collection) => (
+                  <Link
+                    key={collection.id}
+                    to={buildSearchUrl({ collectionId: collection.id })}
+                    className="group block h-full rounded-[var(--radius-lg)] no-underline"
+                  >
+                    <Surface
+                      variant="card"
+                      padding="none"
+                      radius="lg"
+                      className="flex h-full flex-col overflow-hidden transition-shadow duration-[var(--motion-fast)] group-hover:shadow-[var(--shadow-elevated)]"
+                    >
+                      <div className="p-3 pb-0">
+                        <RecipePlaceholderImage
+                          placeholderKey={collection.placeholderKey}
+                          aspectRatio="16/9"
+                        />
+                      </div>
+                      <div className="flex flex-1 flex-col justify-between gap-2 p-4">
+                        <div className="space-y-1">
+                          <h3 className="text-lg font-semibold text-[var(--color-text-primary)] group-hover:text-[var(--color-accent-primary)]">
+                            {collection.title}
+                          </h3>
+                          <p className="text-sm text-[var(--color-text-secondary)]">
+                            {collection.description}
+                          </p>
+                        </div>
+                        <p className="pt-1 text-xs font-semibold text-[var(--color-accent-primary-hover)]">
+                          {collection.recipeCount.toLocaleString()} recipes
+                        </p>
+                      </div>
+                    </Surface>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </PageSection>
+
+          {/* Section 4: Quick & Easy Recipes (Blueprint §5.1: Under 15, 15-30, 30-45 mins) */}
+          <PageSection
+            id="quick-and-easy"
+            title="Quick & Easy Recipes"
+            description="Grouped by verified total cooking time to help you pick a meal that fits your schedule."
+            actions={
+              <Link
+                to={buildSearchUrl({ timeBuckets: [activeQuickBucket] })}
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--color-accent-primary-hover)] no-underline hover:underline"
+              >
+                <span>See all {activeBucketMeta.label.toLowerCase()}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            }
+          >
+            <div
+              role="tablist"
+              aria-label="Quick and easy cooking times"
+              className="flex flex-wrap gap-2"
+            >
+              {QUICK_EASY_EXPLORE_BUCKETS.map((bucket) => {
+                const isActive = bucket.id === activeQuickBucket;
+                const count = quickEasyCounts?.[bucket.id];
+                return (
+                  <button
+                    key={bucket.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveQuickBucket(bucket.id)}
+                    className={cn(
+                      'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-pill)] border px-4 py-2 text-sm font-medium transition-colors duration-[var(--motion-fast)]',
+                      isActive
+                        ? 'border-[var(--color-accent-primary)] bg-[var(--color-accent-primary)] text-[var(--color-text-on-accent)] shadow-[var(--shadow-subtle)]'
+                        : 'border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)]',
+                    )}
+                  >
+                    <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span>{bucket.label}</span>
+                    {count !== undefined && (
+                      <span
+                        className={cn(
+                          'rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs',
+                          isActive ? 'bg-white/20 text-white' : 'bg-black/5',
+                        )}
+                      >
+                        {count}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {catalogue.status === 'loading' ? (
+              <div
+                role="status"
+                aria-busy="true"
+                aria-label="Loading quick recipes"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
+                {Array.from({ length: 6 }, (_, i) => (
+                  <RecipeCardSkeleton key={i} />
+                ))}
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {quickEasyRecipes.map((recipe) => {
+                  const allergy = evaluateCardAllergy(recipe, allergies, allergenNameMap);
+                  return (
+                    <RecipeCard
+                      key={recipe.recipeId}
+                      recipeId={recipe.recipeId}
+                      name={recipe.name}
+                      cuisineDisplay={recipe.cuisineDisplay}
+                      totalTimeMins={recipe.totalTimeMins}
+                      difficulty={recipe.difficulty}
+                      placeholderKey={recipe.placeholderKey}
+                      to={buildRecipeDetailsPath(recipe.recipeId)}
+                      allergyIndicator={allergy.status}
+                      allergyLabel={allergy.label}
+                      metaNote={recipe.isDietLikeCourse ? undefined : recipe.courseDisplay}
+                      action={
+                        <FavouriteButton
+                          recipeName={recipe.name}
+                          isFavourite={isFavourite(recipe.recipeId)}
+                          isPending={isPending(recipe.recipeId)}
+                          onToggle={() => void toggleFavourite(recipe.recipeId, recipe.name)}
+                        />
+                      }
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </PageSection>
+        </>
+      )}
+    </div>
   );
 }
 
