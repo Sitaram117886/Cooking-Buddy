@@ -43,6 +43,12 @@
     "includesNutritionSection": false,
     "includesEquipmentFields": false
   },
+  "searchIndex": {
+    "path": "search-index.json",
+    "recipeCount": 2594,
+    "sha256": "e17df0f7e105f8128d7d46046d46428c03031ce267c2dc2eea1709bca2031cf2",
+    "byteSize": 1667093
+  },
   "chunks": [
     {
       "chunkId": "recipes-001",

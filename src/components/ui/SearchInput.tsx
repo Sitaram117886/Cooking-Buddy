@@ -7,6 +7,7 @@ export interface SearchInputProps {
   onChange: (value: string) => void;
   onSubmit?: (value: string) => void;
   onClear?: () => void;
+  onFocus?: () => void;
   variant?: 'global' | 'compact';
   label?: string;
   showLabel?: boolean;
@@ -14,6 +15,10 @@ export interface SearchInputProps {
   disabled?: boolean;
   className?: string;
   id?: string;
+  ariaExpanded?: boolean;
+  ariaControls?: string;
+  ariaActiveDescendant?: string;
+  ariaAutocomplete?: 'none' | 'inline' | 'list' | 'both';
 }
 
 /**
@@ -26,6 +31,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     onChange,
     onSubmit,
     onClear,
+    onFocus,
     variant = 'global',
     label = 'Search recipes',
     showLabel = false,
@@ -33,6 +39,10 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     disabled = false,
     className,
     id,
+    ariaExpanded,
+    ariaControls,
+    ariaActiveDescendant,
+    ariaAutocomplete,
   },
   ref,
 ) {
@@ -58,6 +68,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   };
 
   const isGlobal = variant === 'global';
+  const isCombobox = ariaExpanded !== undefined || ariaAutocomplete !== undefined;
 
   return (
     <form role="search" onSubmit={handleSubmit} className={cn('w-full', className)}>
@@ -93,11 +104,17 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           ref={ref}
           id={inputId}
           type="search"
+          role={isCombobox ? 'combobox' : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
+          onFocus={onFocus}
           placeholder={placeholder}
           disabled={disabled}
+          aria-expanded={isCombobox ? ariaExpanded : undefined}
+          aria-controls={isCombobox ? ariaControls : undefined}
+          aria-activedescendant={isCombobox ? ariaActiveDescendant : undefined}
+          aria-autocomplete={isCombobox ? ariaAutocomplete : undefined}
           className={cn(
             'w-full min-w-0 bg-transparent text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:outline-none',
             isGlobal ? 'py-2.5 text-base' : 'py-2 text-sm',
