@@ -91,7 +91,7 @@
   - **Implementation & Correction Pass:** Completed and verified locally (`47` application/test/config files + development log update).
   - **Acceptance:** Formally accepted by Product Owner (`11 December 2026`).
   - **Milestone M2 (Application Shell — Stage 3):** **Complete.**
-  - **Git Integration:** Authorized for local commit on `feature/stage-3-shared-ui-shell` and local merge commit into `develop` (not pushed to `origin`; `main` untouched).
+  - **Git Integration:** Committed on `feature/stage-3-shared-ui-shell` (`6af37d9`) and merged locally into `develop` (`d970651`; not pushed to `origin`; `main` untouched).
 
 ### Completed Work
 
@@ -124,9 +124,46 @@
 
 ---
 
+## Stage 4 — Explore & Search (Milestone M3)
+
+- **Date:** 11 December 2026
+- **Branch:** `feature/stage-4-explore-search` (branched from `develop` at `d970651`)
+- **Commits:**
+  - `1b33be2` — `docs: add approved Stage 4 decision log and implementation plan`
+  - `b56e1d0` — `feat: implement Stage 4 Unit 1 catalogue delivery, discovery index, loader, and allergy evaluation`
+  - `8366b89` — `feat: implement Stage 4 Unit 2 deterministic search, filter, sort, and collections engine`
+  - `ead468f` — `feat: implement Stage 4 Unit 3 discovery UI controls, URL state, DatabaseProvider, and favourites`
+  - `6f78263` — `feat: implement Stage 4 Unit 4 Explore and Search pages and Playwright discovery E2E`
+- **Status:** Implemented and verified locally on `feature/stage-4-explore-search` — awaiting Product Owner review, formal acceptance, and Milestone M3 / `develop` integration authorization.
+
+### Completed Work
+
+1. **Unit 1 — Catalogue Delivery, Discovery Index, Runtime Loader & Card Allergy Evaluation (`S4-D1`)**
+   - Extended `scripts/recipe-processing/generate_catalogue.py` and `test_catalogue.py` to emit deterministic `recipe-data/search-index.json` (`2,594` recipes, `1,667,093` bytes, SHA-256 `e17df0f7e105f8128d7d46046d46428c03031ce267c2dc2eea1709bca2031cf2`) registered in `recipe-data/manifest.json` while preserving `data/raw/IndianFoodDatasetCSV.csv` and all `11` recipe chunks byte-for-byte.
+   - Added zero-dependency `recipeDataPlugin()` in `vite.config.ts` serving `recipe-data/` at `/recipe-data/*` in dev/preview and copying to `dist/recipe-data/` during production builds.
+   - Implemented `src/types/catalogue.ts`, `src/services/catalogue/catalogueLoader.ts` (singleton in-memory cache, in-flight deduplication, Zod validation, retryable cache eviction on error, lazy `loadRecipeChunk`), and `src/services/allergy/evaluateCardAllergy.ts` (`conflict`, `incomplete`, `none`, `canGuaranteeSafety: false`).
+2. **Unit 2 — Zero-Dependency Deterministic Search, Filtering, Sorting & Featured Collections (`S4-D2`, `S4-D3`, `S4-D4`)**
+   - Implemented `src/services/search/{normalizeQuery.ts,filters.ts,searchEngine.ts}` and `src/services/explore/{featuredCollections.ts,exploreSelectors.ts}` with zero new npm dependencies.
+   - Supported recipe names, canonical/aliased ingredients (English/Hindi/regional aliases from `normalization_mappings.json`), cuisines, bounded Damerau-Levenshtein fuzzy thresholds (`0` for `<=3`, `1` for `4..6`, `2` for `>=7`), strict distinct-ingredient preservation, live grouped suggestions (`5` recipes / `4` ingredients / `3` cuisines), OR-within / AND-across filtering across the 5 approved categories (excluding all `6` diet-like raw Course labels from Course filter options per D07 while keeping all `15` recipes searchable), exact 3 approved sorts (`Most Relevant`, `Quickest to Cook`, `A–Z`), real catalogue-backed no-results recovery suggestions, and all `6` verified Featured Collections (`North Indian Classics`: `373`, `South Indian Kitchen`: `706`, `30-Minute Meals`: `261`, `Snacks & Appetizers`: `587`, `Continental Table`: `413`, `Desserts`: `257`).
+3. **Unit 3 — Shared Discovery UI, Hooks, URL State, DatabaseProvider & Favourites (`S4-D5`, `S4-D6`)**
+   - Added `src/app/providers/DatabaseProvider.tsx` (mounted once in `AppProviders.tsx`) bootstrapping `initializeDatabase()` once per app lifecycle, synchronizing same-tab sibling state via context, and subscribing to cross-tab `dbChangeNotifier` (`BroadcastChannel`).
+   - Added `useCatalogue`, `useDiscoveryContext`, `useFavourites`, `FavouriteButton`, `urlState.ts` (`q`, `cuisineGroup`, `cuisine`, `time`, `difficulty`, `course`, `collection`, `sort`), `GlobalSearchBox`, `FilterControls`, `ActiveFilterChips`, and `SortSelect`.
+   - Wired card favourite toggles to Stage 2's `favouritesRepository` and `restoreRecentlyDeletedRecord` Undo toast without modifying Stage 2 database internals or adding Stage 8 Cookbook UI.
+4. **Unit 4 — Explore (`/`) & Search (`/search`) Pages & Playwright E2E Verification**
+   - Implemented `src/features/explore/ExplorePage.tsx` in exact Blueprint §5.1 section order: (1) Hero + Search, (2) Browse by Cuisine (`Indian` `2,017`, `Continental` `413`, `Other` `164`, D04-prioritized without hiding), (3) Featured Collections vertical grid (not carousel), (4) Quick & Easy tabs (`Under 15` `63`, `15–30` `781`, `30–45` `811`).
+   - Implemented `src/features/search/SearchPage.tsx` with URL-synced search/filters/sorts, desktop sidebar + mobile/tablet `ResponsivePanel` filter drawer, explicit **"My preferences"** button (never silently filtering per S4-D5), active removable chips + Clear All, 24-card incremental pagination (`Load more recipes`), allergy conflict/incomplete badges, and real no-results recovery actions.
+   - Verified in-session offline continuity via in-memory cache without introducing service workers or PWA offline guarantees (V1.5 scope).
+5. **Automated Verification & Test Results**
+   - `npm run check`: `tsc -b --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `prettier --check .` (clean), `vitest run` (`25/25` files, `89/89` tests passed: `12` Stage 1 + `25` Stage 2 + `20` Stage 3 + `32` Stage 4), and `vite build` (`415ms`, `dist/recipe-data/` bundled cleanly).
+   - `npm run test:e2e:chromium`: `7/7` tests passed (`2.5s`; Stage 1 `smoke.spec.ts`, Stage 3 `shell.spec.ts`, and Stage 4 `discovery.spec.ts` across `1440×900`, `768×1024`, and `390×844`; `0` console/page errors, `0` horizontal overflow).
+   - Python catalogue test suite: `31/31` tests passed (`OK`); raw CSV SHA-256 and all `11` recipe chunk SHA-256 hashes verified unchanged.
+   - `npm audit`: `0` vulnerabilities (zero new npm dependencies added).
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 4 — Explore & Search:** Runtime browser catalogue loader/cache for `recipe-data/`, Explore homepage sections, local `<300ms` search, multi-select filters, and approved sorting (`D06`; `D07` dietary filters remain disabled unless separately qualified).
+- **Stage 4 Closure & Milestone M3:** Product Owner review, formal acceptance of Stage 4, and authorized merge of `feature/stage-4-explore-search` into `develop`.
 - **Stage 5 — Ingredient Intelligence:** Quick/Detailed matching engine, unit conversion verification, approved substitutions, and D02 disliked-ingredient matching.
 - **Stage 6 — Recipe Details:** Recipe Details page, serving scaling, and allergen conflict/incomplete UI.
 - **Stage 7 — Cooking Studio:** Task DAG execution UI, independent task timers, exclusive cross-tab session locking via Web Locks + fallback (`D12`), and monotonic clock-safe timer recovery (`D13`).
@@ -139,4 +176,5 @@
 1. **ESLint 9 Deprecation Warning:** `eslint@9.39.5` emits an npm deprecation notice on install; it is intentionally pinned to v9 because `eslint-plugin-jsx-a11y@6.10.2` (latest) does not yet declare ESLint 10 peer support. Re-evaluate when `eslint-plugin-jsx-a11y` adds ESLint 10 support.
 2. **Playwright WebKit & Firefox Binaries:** `playwright.config.ts` defines `chromium`, `webkit`, and `firefox` projects, with only Chromium installed so far per Product Owner instruction. WebKit and Firefox binaries should be installed before cross-browser E2E testing in later stages (`npx playwright install webkit firefox`).
 3. **Cooking Studio Route Shape:** `/recipes/:recipeId/cook` is a Stage 1 placeholder and remains refinable in Stage 6/7 to accommodate session resume identifiers.
-4. **In-Browser IndexedDB & Coconut Allergen Policy:** Automated Part 2C database tests run against `fake-indexeddb` in Node 24 (`@vitest-environment node`); real-browser IndexedDB and Safari/WebKit `Blob` persistence remain scheduled for Stage 10 browser-matrix verification. Coconut (`4` canonical ingredients) remains intentionally unmapped to `alg-tree-nuts` with the unresolved allergen classification policy documented in `recipe-data/allergens/ingredient_allergen_mappings.json`.
+4. **In-Browser IndexedDB & Coconut Allergen Policy:** Automated Part 2C database tests run against `fake-indexeddb` in Node 24 (`@vitest-environment node`); Stage 4 Playwright E2E verifies real-browser IndexedDB favourite persistence and Undo in Chromium, while full Safari/WebKit `Blob` persistence remains scheduled for Stage 10 browser-matrix verification. Coconut (`4` canonical ingredients) remains intentionally unmapped to `alg-tree-nuts` with the unresolved allergen classification policy documented in `recipe-data/allergens/ingredient_allergen_mappings.json`.
+5. **Vite Main Bundle Size Notice:** `dist/assets/index-*.js` grew to `639.43 kB` (`193.91 kB` gzip) once Dexie, Zod, React Router, and Sonner were linked into the initial shell via `DatabaseProvider`, triggering Vite's default `500 kB` chunk warning. Manual vendor chunk splitting can be evaluated in Stage 10 performance optimization if needed for Lighthouse targets.
