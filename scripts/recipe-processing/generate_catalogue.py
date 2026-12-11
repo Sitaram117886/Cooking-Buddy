@@ -63,8 +63,61 @@ def _serialize_json(payload: dict[str, Any]) -> str:
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
 
 
+def _serialize_compact_json(payload: dict[str, Any]) -> str:
+    return json.dumps(payload, separators=(",", ":"), ensure_ascii=False) + "\n"
+
+
 def _sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def build_search_index_payload(
+    chunk_artifacts: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Build deterministic compact discovery index from the processed recipe chunks."""
+    index_records: list[dict[str, Any]] = []
+    for rel_path in sorted(chunk_artifacts):
+        chunk = chunk_artifacts[rel_path]
+        chunk_id = chunk["chunkId"]
+        for r in chunk["recipes"]:
+            # Preserve unique canonical ingredientIds in recipe order
+            seen_ing: set[str] = set()
+            ingredient_ids: list[str] = []
+            for ing in r["ingredients"]:
+                ing_id = ing.get("ingredientId")
+                if ing_id and ing_id not in seen_ing:
+                    seen_ing.add(ing_id)
+                    ingredient_ids.append(ing_id)
+
+            index_records.append(
+                {
+                    "recipeId": r["recipeId"],
+                    "chunkId": chunk_id,
+                    "name": r["name"],
+                    "cuisineGroup": r["cuisine"]["topLevelGroup"],
+                    "cuisineDisplay": r["cuisine"]["displayLabel"],
+                    "courseDisplay": r["course"]["displayLabel"],
+                    "isDietLikeCourse": r["course"]["isDietLikeSourceLabel"],
+                    "totalTimeMins": r["totalTimeMins"],
+                    "difficulty": r["difficulty"],
+                    "quickEasyBucket": r["quickEasyBucket"],
+                    "placeholderKey": r["image"]["placeholderKey"],
+                    "ingredientIds": ingredient_ids,
+                    "verifiedAllergenIds": list(r["allergenInfo"]["verifiedAllergenIds"]),
+                    "needsReviewAllergenIds": list(r["allergenInfo"]["needsReviewAllergenIds"]),
+                    "hasUnresolvedOrAmbiguousIngredients": bool(
+                        r["allergenInfo"]["hasUnresolvedOrAmbiguousIngredients"]
+                    ),
+                }
+            )
+
+    index_records.sort(key=lambda item: item["recipeId"])
+    return {
+        "schemaVersion": CATALOGUE_SCHEMA_VERSION,
+        "catalogueVersion": CATALOGUE_VERSION,
+        "recipeCount": len(index_records),
+        "recipes": index_records,
+    }
 
 
 def load_part_2a_reference_data(recipe_data_dir: Path) -> dict[str, Any]:
@@ -430,6 +483,16 @@ def build_catalogue_artifacts(
             }
         )
 
+    # Build deterministic lightweight discovery index (Stage 4 S4-D1)
+    search_index_payload = build_search_index_payload(chunk_artifacts)
+    search_index_serialized = _serialize_compact_json(search_index_payload)
+    search_index_manifest_entry: dict[str, Any] = {
+        "path": "search-index.json",
+        "recipeCount": search_index_payload["recipeCount"],
+        "sha256": _sha256_text(search_index_serialized),
+        "byteSize": len(search_index_serialized.encode("utf-8")),
+    }
+
     # Deterministic content digest across all chunks + linked Part 2A reference files
     hash_inputs = [
         f"{ch['path']}:{ch['sha256']}" for ch in chunk_manifest_entries
@@ -484,6 +547,7 @@ def build_catalogue_artifacts(
             "includesNutritionSection": False,
             "includesEquipmentFields": False,
         },
+        "searchIndex": search_index_manifest_entry,
         "chunks": chunk_manifest_entries,
         "referenceData": ref_bundle["referenceManifest"],
     }
@@ -502,6 +566,9 @@ def build_catalogue_artifacts(
             out_path = recipe_data_dir / rel_path
             out_path.write_text(_serialize_json(payload), encoding="utf-8")
 
+        search_index_path = recipe_data_dir / "search-index.json"
+        search_index_path.write_text(search_index_serialized, encoding="utf-8")
+
         manifest_path = recipe_data_dir / "manifest.json"
         manifest_path.write_text(_serialize_json(manifest), encoding="utf-8")
 
@@ -516,6 +583,7 @@ def build_catalogue_artifacts(
     return {
         "manifest": manifest,
         "chunks": chunk_artifacts,
+        "searchIndex": search_index_payload,
         "reportMarkdown": report_markdown,
         "zeroMappedExcluded": zero_mapped_excluded,
     }

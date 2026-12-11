@@ -167,12 +167,18 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
     def test_cross_run_and_on_disk_byte_determinism(self) -> None:
         self.assertEqual(self.run_a["manifest"], self.run_b["manifest"])
         self.assertEqual(self.run_a["chunks"], self.run_b["chunks"])
+        self.assertEqual(self.run_a["searchIndex"], self.run_b["searchIndex"])
         self.assertEqual(self.run_a["reportMarkdown"], self.run_b["reportMarkdown"])
 
         disk_manifest = json.loads(
             (DEFAULT_RECIPE_DATA_DIR / "manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(disk_manifest, self.run_a["manifest"])
+
+        disk_search_index = json.loads(
+            (DEFAULT_RECIPE_DATA_DIR / "search-index.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(disk_search_index, self.run_a["searchIndex"])
 
         disk_report = DEFAULT_REPORT_PATH.read_text(encoding="utf-8")
         self.assertEqual(disk_report, self.run_a["reportMarkdown"])
@@ -220,6 +226,13 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
     def test_manifest_checksums_match_on_disk_files(self) -> None:
         manifest = self.run_a["manifest"]
 
+        search_idx_entry = manifest["searchIndex"]
+        search_idx_path = DEFAULT_RECIPE_DATA_DIR / search_idx_entry["path"]
+        search_idx_bytes = search_idx_path.read_bytes()
+        self.assertEqual(search_idx_entry["recipeCount"], 2594)
+        self.assertEqual(len(search_idx_bytes), search_idx_entry["byteSize"])
+        self.assertEqual(hashlib.sha256(search_idx_bytes).hexdigest(), search_idx_entry["sha256"])
+
         for ch in manifest["chunks"]:
             disk_path = DEFAULT_RECIPE_DATA_DIR / ch["path"]
             raw_bytes = disk_path.read_bytes()
@@ -231,6 +244,37 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
             raw_bytes = disk_path.read_bytes()
             self.assertEqual(len(raw_bytes), ref_entry["byteSize"])
             self.assertEqual(hashlib.sha256(raw_bytes).hexdigest(), ref_entry["sha256"])
+
+    def test_search_index_matches_all_2594_chunk_recipes(self) -> None:
+        search_index = self.run_a["searchIndex"]
+        self.assertEqual(search_index["recipeCount"], 2594)
+        self.assertEqual(len(search_index["recipes"]), 2594)
+
+        by_id = {r["recipeId"]: r for r in search_index["recipes"]}
+        self.assertEqual(len(by_id), 2594)
+
+        for chunk in self.run_a["chunks"].values():
+            chunk_id = chunk["chunkId"]
+            for r in chunk["recipes"]:
+                entry = by_id[r["recipeId"]]
+                self.assertEqual(entry["chunkId"], chunk_id)
+                self.assertEqual(entry["name"], r["name"])
+                self.assertEqual(entry["cuisineGroup"], r["cuisine"]["topLevelGroup"])
+                self.assertEqual(entry["cuisineDisplay"], r["cuisine"]["displayLabel"])
+                self.assertEqual(entry["courseDisplay"], r["course"]["displayLabel"])
+                self.assertEqual(entry["isDietLikeCourse"], r["course"]["isDietLikeSourceLabel"])
+                self.assertEqual(entry["totalTimeMins"], r["totalTimeMins"])
+                self.assertEqual(entry["difficulty"], r["difficulty"])
+                self.assertEqual(entry["quickEasyBucket"], r["quickEasyBucket"])
+                self.assertEqual(entry["placeholderKey"], r["image"]["placeholderKey"])
+                self.assertEqual(entry["verifiedAllergenIds"], r["allergenInfo"]["verifiedAllergenIds"])
+                self.assertEqual(
+                    entry["needsReviewAllergenIds"], r["allergenInfo"]["needsReviewAllergenIds"]
+                )
+                self.assertEqual(
+                    entry["hasUnresolvedOrAmbiguousIngredients"],
+                    r["allergenInfo"]["hasUnresolvedOrAmbiguousIngredients"],
+                )
 
     def test_referential_integrity_guardrails_and_traceability(self) -> None:
         dict_by_id = self.ref_bundle["dictionaryById"]

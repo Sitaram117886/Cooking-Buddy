@@ -1,0 +1,409 @@
+import { z } from 'zod';
+import type {
+  CatalogueAllergensFile,
+  CatalogueCourseMetadata,
+  CatalogueCuisineMetadata,
+  CatalogueDiscoveryBundle,
+  CatalogueIngredientDictionary,
+  CatalogueManifest,
+  CatalogueNormalizationMappings,
+  CatalogueRecipeChunk,
+  CatalogueSearchIndex,
+} from '@/types/catalogue';
+
+export type FetchLike = (input: string) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
+
+export interface CatalogueLoaderOptions {
+  baseUrl?: string;
+  fetchFn?: FetchLike;
+}
+
+export class CatalogueLoadError extends Error {
+  readonly code: 'NETWORK_ERROR' | 'HTTP_ERROR' | 'INVALID_DATA' | 'CHUNK_NOT_FOUND';
+  readonly resourcePath: string;
+
+  constructor(
+    code: CatalogueLoadError['code'],
+    resourcePath: string,
+    message: string,
+    options?: { cause?: unknown },
+  ) {
+    super(message, options);
+    this.name = 'CatalogueLoadError';
+    this.code = code;
+    this.resourcePath = resourcePath;
+  }
+}
+
+const manifestFileEntrySchema = z.object({
+  path: z.string().min(1),
+  sha256: z.string().min(1),
+  byteSize: z.number().int().nonnegative(),
+});
+
+const manifestSchema = z.object({
+  schemaVersion: z.string().min(1),
+  catalogueVersion: z.string().min(1),
+  catalogueContentSha256: z.string().min(1),
+  counts: z.object({
+    sourceTotal: z.number().int().nonnegative(),
+    approvedPoolTotal: z.number().int().nonnegative(),
+    selectedCatalogueTotal: z.number().int().nonnegative(),
+    chunkCount: z.number().int().positive(),
+    chunkSize: z.number().int().positive(),
+  }),
+  guardrails: z.object({
+    dietaryFilteringEnabled: z.literal(false),
+    canGuaranteeAllergySafety: z.literal(false),
+    assumesStaplesAvailable: z.literal(false),
+    supportsPublicRatings: z.literal(false),
+    includesNutritionSection: z.literal(false),
+    includesEquipmentFields: z.literal(false),
+  }),
+  searchIndex: manifestFileEntrySchema.extend({
+    recipeCount: z.number().int().nonnegative(),
+  }),
+  chunks: z.array(
+    manifestFileEntrySchema.extend({
+      chunkId: z.string().min(1),
+      recipeCount: z.number().int().positive(),
+      firstRecipeId: z.string().min(1),
+      lastRecipeId: z.string().min(1),
+    }),
+  ),
+  referenceData: z.object({
+    ingredientDictionary: manifestFileEntrySchema,
+    ingredientNormalization: manifestFileEntrySchema,
+    ingredientSubstitutions: manifestFileEntrySchema,
+    allergens: manifestFileEntrySchema,
+    ingredientAllergenMappings: manifestFileEntrySchema,
+    cuisines: manifestFileEntrySchema,
+    courses: manifestFileEntrySchema,
+    dietProvenance: manifestFileEntrySchema,
+  }),
+});
+
+const recipeSummarySchema = z.object({
+  recipeId: z.string().min(1),
+  chunkId: z.string().min(1),
+  name: z.string().min(1),
+  cuisineGroup: z.enum(['Indian', 'Continental', 'Other']),
+  cuisineDisplay: z.string().min(1),
+  courseDisplay: z.string().min(1),
+  isDietLikeCourse: z.boolean(),
+  totalTimeMins: z.number().int().positive(),
+  difficulty: z.enum(['Easy', 'Medium', 'Hard']),
+  quickEasyBucket: z.enum(['under_15', '15_to_30', '30_to_45', 'over_45']),
+  placeholderKey: z.string().min(1),
+  ingredientIds: z.array(z.string().min(1)),
+  verifiedAllergenIds: z.array(z.string().min(1)),
+  needsReviewAllergenIds: z.array(z.string().min(1)),
+  hasUnresolvedOrAmbiguousIngredients: z.boolean(),
+});
+
+const searchIndexSchema = z.object({
+  schemaVersion: z.string().min(1),
+  catalogueVersion: z.string().min(1),
+  recipeCount: z.number().int().nonnegative(),
+  recipes: z.array(recipeSummarySchema),
+});
+
+const dictionarySchema = z.object({
+  schemaVersion: z.string().min(1),
+  assumesStaplesAvailable: z.boolean(),
+  ingredients: z.array(
+    z.object({
+      ingredientId: z.string().min(1),
+      canonicalName: z.string().min(1),
+      normalizedName: z.string().min(1),
+      categoryId: z.string().min(1),
+      primaryLanguage: z.string().min(1),
+      aliases: z.array(
+        z.object({
+          alias: z.string().min(1),
+          normalized: z.string().min(1),
+          language: z.string().min(1),
+        }),
+      ),
+      distinctFrom: z.array(z.string()),
+    }),
+  ),
+});
+
+const normalizationSchema = z.object({
+  schemaVersion: z.string().min(1),
+  aliasToIngredient: z.array(
+    z.object({
+      normalizedAlias: z.string().min(1),
+      displayAlias: z.string().min(1),
+      ingredientId: z.string().min(1),
+      canonicalName: z.string().min(1),
+      language: z.string().min(1),
+      isCanonical: z.boolean(),
+    }),
+  ),
+});
+
+const cuisinesSchema = z.object({
+  schemaVersion: z.string().min(1),
+  topLevelGroups: z.array(
+    z.object({
+      groupId: z.string().min(1),
+      name: z.enum(['Indian', 'Continental', 'Other']),
+      sourceRowCount: z.number().int().nonnegative(),
+      approvedPoolRowCount: z.number().int().nonnegative(),
+    }),
+  ),
+  rawCuisineMappings: z.array(
+    z.object({
+      rawLabel: z.string().min(1),
+      normalizedDisplay: z.string().min(1),
+      topLevelGroup: z.enum(['Indian', 'Continental', 'Other']),
+      reviewFlag: z.string().min(1),
+    }),
+  ),
+});
+
+const coursesSchema = z.object({
+  schemaVersion: z.string().min(1),
+  courses: z.array(
+    z.object({
+      rawLabel: z.string().min(1),
+      courseId: z.string().min(1),
+      isDietLikeSourceLabel: z.boolean(),
+    }),
+  ),
+});
+
+const allergensSchema = z.object({
+  schemaVersion: z.string().min(1),
+  safetyDisclaimer: z.string().min(1),
+  allergens: z.array(
+    z.object({
+      allergenId: z.string().min(1),
+      displayName: z.string().min(1),
+      description: z.string().min(1),
+    }),
+  ),
+});
+
+const chunkSchema = z.object({
+  schemaVersion: z.string().min(1),
+  catalogueVersion: z.string().min(1),
+  chunkIndex: z.number().int().positive(),
+  chunkId: z.string().min(1),
+  recipeCount: z.number().int().positive(),
+  firstRecipeId: z.string().min(1),
+  lastRecipeId: z.string().min(1),
+  recipes: z.array(z.record(z.string(), z.unknown())),
+});
+
+const DEFAULT_BASE_URL = '/recipe-data';
+
+let cachedBundle: CatalogueDiscoveryBundle | null = null;
+let inFlightBundlePromise: Promise<CatalogueDiscoveryBundle> | null = null;
+const chunkCache = new Map<string, Promise<CatalogueRecipeChunk>>();
+
+function resolveUrl(baseUrl: string, relPath: string): string {
+  const cleanBase = baseUrl.replace(/\/+$/, '');
+  const cleanRel = relPath.replace(/^\/+/, '');
+  return `${cleanBase}/${cleanRel}`;
+}
+
+async function fetchJsonValidated<T>(
+  baseUrl: string,
+  relPath: string,
+  schema: z.ZodType<T>,
+  fetchFn: FetchLike,
+): Promise<T> {
+  const url = resolveUrl(baseUrl, relPath);
+  let response: Pick<Response, 'ok' | 'status' | 'json'>;
+  try {
+    response = await fetchFn(url);
+  } catch (error) {
+    throw new CatalogueLoadError(
+      'NETWORK_ERROR',
+      relPath,
+      `Unable to fetch catalogue resource "${relPath}". Please check your connection and try again.`,
+      { cause: error },
+    );
+  }
+
+  if (!response.ok) {
+    throw new CatalogueLoadError(
+      'HTTP_ERROR',
+      relPath,
+      `Catalogue resource "${relPath}" returned HTTP ${response.status}.`,
+    );
+  }
+
+  let rawData: unknown;
+  try {
+    rawData = await response.json();
+  } catch (error) {
+    throw new CatalogueLoadError(
+      'INVALID_DATA',
+      relPath,
+      `Catalogue resource "${relPath}" did not contain valid JSON.`,
+      { cause: error },
+    );
+  }
+
+  const parsed = schema.safeParse(rawData);
+  if (!parsed.success) {
+    throw new CatalogueLoadError(
+      'INVALID_DATA',
+      relPath,
+      `Catalogue resource "${relPath}" failed structural validation.`,
+      { cause: parsed.error },
+    );
+  }
+
+  return parsed.data;
+}
+
+/**
+ * Loads and caches the lightweight discovery bundle (manifest, compact search index,
+ * and reference datasets) once per browser session.
+ * Deduplicates concurrent requests and evicts rejected promises so retry works cleanly.
+ */
+export function loadDiscoveryBundle(
+  options?: CatalogueLoaderOptions,
+): Promise<CatalogueDiscoveryBundle> {
+  if (cachedBundle) {
+    return Promise.resolve(cachedBundle);
+  }
+  if (inFlightBundlePromise) {
+    return inFlightBundlePromise;
+  }
+
+  const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+
+  const promise = (async (): Promise<CatalogueDiscoveryBundle> => {
+    const manifest = (await fetchJsonValidated(
+      baseUrl,
+      'manifest.json',
+      manifestSchema,
+      fetchFn,
+    )) as CatalogueManifest;
+
+    const [searchIndex, dictionary, normalization, cuisines, courses, allergens] =
+      await Promise.all([
+        fetchJsonValidated(
+          baseUrl,
+          manifest.searchIndex.path,
+          searchIndexSchema,
+          fetchFn,
+        ) as Promise<CatalogueSearchIndex>,
+        fetchJsonValidated(
+          baseUrl,
+          manifest.referenceData.ingredientDictionary.path,
+          dictionarySchema,
+          fetchFn,
+        ) as Promise<CatalogueIngredientDictionary>,
+        fetchJsonValidated(
+          baseUrl,
+          manifest.referenceData.ingredientNormalization.path,
+          normalizationSchema,
+          fetchFn,
+        ) as Promise<CatalogueNormalizationMappings>,
+        fetchJsonValidated(
+          baseUrl,
+          manifest.referenceData.cuisines.path,
+          cuisinesSchema,
+          fetchFn,
+        ) as Promise<CatalogueCuisineMetadata>,
+        fetchJsonValidated(
+          baseUrl,
+          manifest.referenceData.courses.path,
+          coursesSchema,
+          fetchFn,
+        ) as Promise<CatalogueCourseMetadata>,
+        fetchJsonValidated(
+          baseUrl,
+          manifest.referenceData.allergens.path,
+          allergensSchema,
+          fetchFn,
+        ) as Promise<CatalogueAllergensFile>,
+      ]);
+
+    if (searchIndex.recipeCount !== searchIndex.recipes.length) {
+      throw new CatalogueLoadError(
+        'INVALID_DATA',
+        manifest.searchIndex.path,
+        `Discovery index recipeCount (${searchIndex.recipeCount}) did not match loaded array length (${searchIndex.recipes.length}).`,
+      );
+    }
+
+    const bundle: CatalogueDiscoveryBundle = {
+      manifest,
+      searchIndex,
+      dictionary,
+      normalization,
+      cuisines,
+      courses,
+      allergens,
+    };
+    cachedBundle = bundle;
+    return bundle;
+  })().catch((error: unknown) => {
+    inFlightBundlePromise = null;
+    throw error;
+  });
+
+  inFlightBundlePromise = promise;
+  return promise;
+}
+
+/**
+ * Lazy loader for full recipe chunks (used by Stages 5, 6, and 7).
+ * Caches successful chunks in memory and evicts failed requests for clean retry.
+ */
+export async function loadRecipeChunk(
+  chunkId: string,
+  options?: CatalogueLoaderOptions,
+): Promise<CatalogueRecipeChunk> {
+  const existing = chunkCache.get(chunkId);
+  if (existing) {
+    return existing;
+  }
+
+  const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+
+  const bundle = await loadDiscoveryBundle(options);
+  const chunkMeta = bundle.manifest.chunks.find((c) => c.chunkId === chunkId);
+  if (!chunkMeta) {
+    throw new CatalogueLoadError(
+      'CHUNK_NOT_FOUND',
+      chunkId,
+      `Catalogue chunk "${chunkId}" is not registered in manifest.json.`,
+    );
+  }
+
+  const promise = (
+    fetchJsonValidated(
+      baseUrl,
+      chunkMeta.path,
+      chunkSchema,
+      fetchFn,
+    ) as unknown as Promise<CatalogueRecipeChunk>
+  ).catch((error: unknown) => {
+    chunkCache.delete(chunkId);
+    throw error;
+  });
+
+  chunkCache.set(chunkId, promise);
+  return promise;
+}
+
+export function getCachedDiscoveryBundle(): CatalogueDiscoveryBundle | null {
+  return cachedBundle;
+}
+
+export function resetCatalogueLoaderCache(): void {
+  cachedBundle = null;
+  inFlightBundlePromise = null;
+  chunkCache.clear();
+}
