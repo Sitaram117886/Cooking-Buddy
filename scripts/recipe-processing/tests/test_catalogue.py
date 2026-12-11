@@ -168,6 +168,7 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
         self.assertEqual(self.run_a["manifest"], self.run_b["manifest"])
         self.assertEqual(self.run_a["chunks"], self.run_b["chunks"])
         self.assertEqual(self.run_a["searchIndex"], self.run_b["searchIndex"])
+        self.assertEqual(self.run_a["matchingIndex"], self.run_b["matchingIndex"])
         self.assertEqual(self.run_a["reportMarkdown"], self.run_b["reportMarkdown"])
 
         disk_manifest = json.loads(
@@ -179,6 +180,11 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
             (DEFAULT_RECIPE_DATA_DIR / "search-index.json").read_text(encoding="utf-8")
         )
         self.assertEqual(disk_search_index, self.run_a["searchIndex"])
+
+        disk_matching_index = json.loads(
+            (DEFAULT_RECIPE_DATA_DIR / "matching-index.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(disk_matching_index, self.run_a["matchingIndex"])
 
         disk_report = DEFAULT_REPORT_PATH.read_text(encoding="utf-8")
         self.assertEqual(disk_report, self.run_a["reportMarkdown"])
@@ -233,6 +239,16 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
         self.assertEqual(len(search_idx_bytes), search_idx_entry["byteSize"])
         self.assertEqual(hashlib.sha256(search_idx_bytes).hexdigest(), search_idx_entry["sha256"])
 
+        matching_idx_entry = manifest["matchingIndex"]
+        matching_idx_path = DEFAULT_RECIPE_DATA_DIR / matching_idx_entry["path"]
+        matching_idx_bytes = matching_idx_path.read_bytes()
+        self.assertEqual(matching_idx_entry["recipeCount"], 2594)
+        self.assertEqual(matching_idx_entry["ingredientRowCount"], 28924)
+        self.assertEqual(len(matching_idx_bytes), matching_idx_entry["byteSize"])
+        self.assertEqual(
+            hashlib.sha256(matching_idx_bytes).hexdigest(), matching_idx_entry["sha256"]
+        )
+
         for ch in manifest["chunks"]:
             disk_path = DEFAULT_RECIPE_DATA_DIR / ch["path"]
             raw_bytes = disk_path.read_bytes()
@@ -275,6 +291,71 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
                     entry["hasUnresolvedOrAmbiguousIngredients"],
                     r["allergenInfo"]["hasUnresolvedOrAmbiguousIngredients"],
                 )
+
+    def test_matching_index_preserves_all_28924_rows_roles_and_duplicates(self) -> None:
+        matching_index = self.run_a["matchingIndex"]
+        self.assertEqual(matching_index["recipeCount"], 2594)
+        self.assertEqual(matching_index["ingredientRowCount"], 28924)
+        self.assertEqual(len(matching_index["recipes"]), 2594)
+        self.assertEqual(
+            matching_index["tupleFields"],
+            [
+                "ingredientId",
+                "role",
+                "quantity",
+                "quantityMax",
+                "unit",
+                "unitNormalized",
+                "quantityType",
+            ],
+        )
+
+        by_id = {r["recipeId"]: r["ingredients"] for r in matching_index["recipes"]}
+        self.assertEqual(len(by_id), 2594)
+
+        total_rows = 0
+        optional_rows = 0
+        essential_rows = 0
+        recipes_with_duplicates = 0
+        dict_by_id = self.ref_bundle["dictionaryById"]
+
+        for chunk in self.run_a["chunks"].values():
+            for r in chunk["recipes"]:
+                expected_tuples = [
+                    [
+                        ing["ingredientId"],
+                        ing["role"],
+                        ing["quantity"],
+                        ing["quantityMax"],
+                        ing["unit"],
+                        ing["unitNormalized"],
+                        ing["quantityType"],
+                    ]
+                    for ing in r["ingredients"]
+                ]
+                actual_tuples = by_id[r["recipeId"]]
+                self.assertEqual(actual_tuples, expected_tuples)
+                total_rows += len(actual_tuples)
+
+                seen_ids: set[str] = set()
+                has_dup = False
+                for row in actual_tuples:
+                    self.assertIn(row[0], dict_by_id)
+                    if row[0] in seen_ids:
+                        has_dup = True
+                    seen_ids.add(row[0])
+                    if row[1] == "optional":
+                        optional_rows += 1
+                    else:
+                        self.assertEqual(row[1], "essential")
+                        essential_rows += 1
+                if has_dup:
+                    recipes_with_duplicates += 1
+
+        self.assertEqual(total_rows, 28924)
+        self.assertEqual(essential_rows, 28606)
+        self.assertEqual(optional_rows, 318)
+        self.assertEqual(recipes_with_duplicates, 677)
 
     def test_referential_integrity_guardrails_and_traceability(self) -> None:
         dict_by_id = self.ref_bundle["dictionaryById"]

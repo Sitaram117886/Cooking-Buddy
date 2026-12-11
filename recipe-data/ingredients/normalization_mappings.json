@@ -6532,10 +6532,26 @@
       "isCanonical": true
     },
     {
+      "normalizedAlias": "red chili",
+      "displayAlias": "red chili",
+      "ingredientId": "ing-red-chilli-fresh",
+      "canonicalName": "Fresh Red Chilli",
+      "language": "en",
+      "isCanonical": false
+    },
+    {
       "normalizedAlias": "red chili powder",
       "displayAlias": "red chili powder",
       "ingredientId": "ing-red-chilli-powder",
       "canonicalName": "Red Chilli Powder",
+      "language": "en",
+      "isCanonical": false
+    },
+    {
+      "normalizedAlias": "red chilies",
+      "displayAlias": "red chilies",
+      "ingredientId": "ing-red-chilli-fresh",
+      "canonicalName": "Fresh Red Chilli",
       "language": "en",
       "isCanonical": false
     },
@@ -8827,6 +8843,18 @@
       "approvedPoolMentions": 292
     },
     {
+      "term": "lal mirch",
+      "normalizedTerm": "lal mirch",
+      "reason": "Bare Hindi 'lal mirch' is ambiguous between fresh red chilli, dried red chilli, and red chilli powder (Blueprint §7.1, S5-D6).",
+      "candidateIngredientIds": [
+        "ing-red-chilli-fresh",
+        "ing-red-chilli-dry",
+        "ing-red-chilli-powder"
+      ],
+      "handlingPolicy": "require_context_or_manual_review",
+      "approvedPoolMentions": 0
+    },
+    {
       "term": "mixed dry fruits",
       "normalizedTerm": "mixed dry fruits",
       "reason": "Compound dry-fruit and nut assortment; exact components and tree-nut/sulfite allergens vary by recipe.",
@@ -8948,12 +8976,12 @@
   "unresolvedApprovedPoolSummary": {
     "approvedRecipeCount": 5705,
     "totalIngredientMentions": 69492,
-    "mappedMentions": 64631,
+    "mappedMentions": 64634,
     "ambiguousMentions": 989,
-    "unresolvedMentions": 3872,
-    "mappedUniquePhrases": 409,
+    "unresolvedMentions": 3869,
+    "mappedUniquePhrases": 410,
     "ambiguousUniquePhrases": 12,
-    "unresolvedUniquePhrases": 1285,
+    "unresolvedUniquePhrases": 1284,
     "topUnresolvedPhrasesForReview": [
       {
         "phrase": "rolled oats or instant oats",

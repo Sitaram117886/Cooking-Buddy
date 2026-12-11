@@ -221,7 +221,7 @@ CANONICAL_INGREDIENTS: tuple[IngredientDef, ...] = (
         "ing-red-chilli-fresh",
         "Fresh Red Chilli",
         "cat-vegetables",
-        _en("fresh red chillies", "red chilli", "red chillies") + _hi("taza lal mirch"),
+        _en("fresh red chillies", "red chilli", "red chillies", "red chili", "red chilies") + _hi("taza lal mirch"),
         distinct_from=("ing-green-chilli", "ing-red-chilli-dry", "ing-red-chilli-powder"),
     ),
     IngredientDef(
@@ -1936,6 +1936,12 @@ AMBIGUOUS_OR_COMPOUND_TERMS: tuple[AmbiguousTermDef, ...] = (
         term="dhania",
         reason="Bare transliterated 'dhania' is ambiguous between coriander leaves, seeds, and powder.",
         candidate_ingredient_ids=("ing-coriander-leaves", "ing-coriander-seeds", "ing-coriander-powder"),
+        handling_policy="require_context_or_manual_review",
+    ),
+    AmbiguousTermDef(
+        term="lal mirch",
+        reason="Bare Hindi 'lal mirch' is ambiguous between fresh red chilli, dried red chilli, and red chilli powder (Blueprint §7.1, S5-D6).",
+        candidate_ingredient_ids=("ing-red-chilli-fresh", "ing-red-chilli-dry", "ing-red-chilli-powder"),
         handling_policy="require_context_or_manual_review",
     ),
     AmbiguousTermDef(

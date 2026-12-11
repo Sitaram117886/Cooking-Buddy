@@ -120,6 +120,60 @@ def build_search_index_payload(
     }
 
 
+def build_matching_index_payload(
+    chunk_artifacts: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    """Build deterministic compact ingredient-matching index (Stage 5 S5-D1).
+
+    Preserves every recipe-ingredient row (including duplicate canonical IDs,
+    essential vs. optional roles, numeric quantities/ranges, original and
+    normalized units, and quantity types) without duplicating full recipe text.
+    """
+    index_records: list[dict[str, Any]] = []
+    total_rows = 0
+    for rel_path in sorted(chunk_artifacts):
+        chunk = chunk_artifacts[rel_path]
+        for r in chunk["recipes"]:
+            rows: list[list[Any]] = []
+            for ing in r["ingredients"]:
+                rows.append(
+                    [
+                        ing["ingredientId"],
+                        ing["role"],
+                        ing["quantity"],
+                        ing["quantityMax"],
+                        ing["unit"],
+                        ing["unitNormalized"],
+                        ing["quantityType"],
+                    ]
+                )
+            total_rows += len(rows)
+            index_records.append(
+                {
+                    "recipeId": r["recipeId"],
+                    "ingredients": rows,
+                }
+            )
+
+    index_records.sort(key=lambda item: item["recipeId"])
+    return {
+        "schemaVersion": CATALOGUE_SCHEMA_VERSION,
+        "catalogueVersion": CATALOGUE_VERSION,
+        "recipeCount": len(index_records),
+        "ingredientRowCount": total_rows,
+        "tupleFields": [
+            "ingredientId",
+            "role",
+            "quantity",
+            "quantityMax",
+            "unit",
+            "unitNormalized",
+            "quantityType",
+        ],
+        "recipes": index_records,
+    }
+
+
 def load_part_2a_reference_data(recipe_data_dir: Path) -> dict[str, Any]:
     """Load on-disk Part 2A reference files and record their SHA-256 digests."""
     loaded: dict[str, Any] = {}
@@ -493,6 +547,17 @@ def build_catalogue_artifacts(
         "byteSize": len(search_index_serialized.encode("utf-8")),
     }
 
+    # Build deterministic compact ingredient-matching index (Stage 5 S5-D1)
+    matching_index_payload = build_matching_index_payload(chunk_artifacts)
+    matching_index_serialized = _serialize_compact_json(matching_index_payload)
+    matching_index_manifest_entry: dict[str, Any] = {
+        "path": "matching-index.json",
+        "recipeCount": matching_index_payload["recipeCount"],
+        "ingredientRowCount": matching_index_payload["ingredientRowCount"],
+        "sha256": _sha256_text(matching_index_serialized),
+        "byteSize": len(matching_index_serialized.encode("utf-8")),
+    }
+
     # Deterministic content digest across all chunks + linked Part 2A reference files
     hash_inputs = [
         f"{ch['path']}:{ch['sha256']}" for ch in chunk_manifest_entries
@@ -548,6 +613,7 @@ def build_catalogue_artifacts(
             "includesEquipmentFields": False,
         },
         "searchIndex": search_index_manifest_entry,
+        "matchingIndex": matching_index_manifest_entry,
         "chunks": chunk_manifest_entries,
         "referenceData": ref_bundle["referenceManifest"],
     }
@@ -569,6 +635,9 @@ def build_catalogue_artifacts(
         search_index_path = recipe_data_dir / "search-index.json"
         search_index_path.write_text(search_index_serialized, encoding="utf-8")
 
+        matching_index_path = recipe_data_dir / "matching-index.json"
+        matching_index_path.write_text(matching_index_serialized, encoding="utf-8")
+
         manifest_path = recipe_data_dir / "manifest.json"
         manifest_path.write_text(_serialize_json(manifest), encoding="utf-8")
 
@@ -584,6 +653,7 @@ def build_catalogue_artifacts(
         "manifest": manifest,
         "chunks": chunk_artifacts,
         "searchIndex": search_index_payload,
+        "matchingIndex": matching_index_payload,
         "reportMarkdown": report_markdown,
         "zeroMappedExcluded": zero_mapped_excluded,
     }

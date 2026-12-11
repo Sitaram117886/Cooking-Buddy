@@ -134,7 +134,9 @@
   - `8366b89` — `feat: implement Stage 4 Unit 2 deterministic search, filter, sort, and collections engine`
   - `ead468f` — `feat: implement Stage 4 Unit 3 discovery UI controls, URL state, DatabaseProvider, and favourites`
   - `6f78263` — `feat: implement Stage 4 Unit 4 Explore and Search pages and Playwright discovery E2E`
-- **Status:** Implemented and verified locally on `feature/stage-4-explore-search` — awaiting Product Owner review, formal acceptance, and Milestone M3 / `develop` integration authorization.
+  - `e157bd5` — `docs: record Stage 4 Explore and Search implementation`
+  - `4ca9459` — `fix: finalize Stage 4 discovery UX and recipe card interactions`
+- **Status:** Formally accepted, completed, and merged locally into `develop` (`e32403c`; not pushed to `origin`; `main` untouched at `f49ba0a`). **Milestone M3 (Discovery — Stage 4) complete.**
 
 ### Completed Work
 
@@ -161,11 +163,40 @@
 
 ---
 
+## Stage 5 — Ingredient Intelligence (Milestone M4)
+
+- **Date:** 11 December 2026
+- **Branch:** `feature/stage-5-ingredient-intelligence` (branched from local `develop` at `e32403c`)
+- **Decision Record:** `docs/decisions/STAGE_5_DECISION_LOG.md` (`S5-D1` through `S5-D6`)
+- **Status:** Implemented and verified locally (uncommitted on `feature/stage-5-ingredient-intelligence`) — awaiting Product Owner review, formal acceptance, and Git commit/merge authorization.
+
+### Completed Work
+
+1. **Unit 1 — Matching Index, S5-D6 Reference Updates & Lazy Loader (`S5-D1`, `S5-D6`)**
+   - Added `red chili` / `red chilies` aliases to `ing-red-chilli-fresh` and `lal mirch` to `AMBIGUOUS_OR_COMPOUND_TERMS` (`15` total ambiguous/compound terms, `1,096` normalized aliases) in `scripts/recipe-processing/reference_definitions.py`, regenerating Part 2A reference files while keeping `approvedSubstitutions: []`, `data/raw/IndianFoodDatasetCSV.csv`, and all `11` recipe chunks (`2,594` recipes) byte-identical.
+   - Extended `scripts/recipe-processing/generate_catalogue.py` and `test_catalogue.py` to emit deterministic `recipe-data/matching-index.json` (`1,908,789` bytes raw / `125,027` bytes gzipped, `2,594` recipes, `28,924` rows, SHA-256 `41f63d005b87d0ad9dbcefa2e668c5f42ce024b50e69df9675f76d9d0ca1d2dd`) registered in `recipe-data/manifest.json`.
+   - Extended `src/types/catalogue.ts` and `src/services/catalogue/catalogueLoader.ts` to expose dictionary `categories`, `ambiguousOrCompoundTerms`, `substitutions.json`, and lazy `loadMatchingBundle()` (singleton cache, concurrent deduplication, Zod validation, retry eviction; never loads full recipe chunks).
+2. **Unit 2 — Pure Ingredient Recognition Service (`S5-D6`, Blueprint §7.1)**
+   - Implemented `src/services/ingredients/ingredientRecognizer.ts` reusing `src/services/search/normalizeQuery.ts` for canonical names, English/Hindi/regional aliases, conservative singular/plural lookup, bounded fuzzy suggestions, explicit ambiguous-term candidate resolution (never auto-selecting), strict `distinctFrom` boundary preservation, duplicate detection, and manual unknown ingredient retention without silent replacement.
+3. **Unit 3 — Unit Converter, Quantity Verification, Matching, Substitutions & D02 Engine (`S5-D2`, `S5-D3`, `S5-D4`, `S5-D6`)**
+   - Implemented `src/services/ingredients/unitConverter.ts` enforcing approved same-dimension volume/mass factors with zero volume-to-mass conversions, zero density tables, same-unit discrete comparisons, approximate/non-numeric guardrails (`to_taste`/`as_required` presence-only; safe handling of `quantity: null` + `unit: "Whole"`), conservative range evaluation, and exact `Unable to verify quantity` messaging.
+   - Implemented `src/services/ingredients/matchingEngine.ts` covering Quick Mode (presence-only default), Detailed Mode (quantity verification & uncertainty separation without manufacturing missing/short counts or falsely classifying unverified recipes as Ready to Cook), per-recipe canonical ingredient deduplication across all `677` duplicate-row recipes, optional/garnish exclusion, strictly approved recipe-specific substitution matching with ratio application, single-group `Ready to Cook` → `Almost Ready` → `Explore More` priority, and neutral D02 disliked-ingredient evaluation separate from allergy evaluation. Quantity scaling remains explicitly deferred to Stage 6 (`S5-D5`).
+4. **Unit 4 — What Can I Cook? Feature, Hooks & Integration (Blueprint §5.3)**
+   - Extended `useDiscoveryContext` to expose `dislikedIngredients` from `DatabaseProvider`; added `useMatchingIndex` and `useWhatCanICook`.
+   - Implemented `WhatCanICookPage.tsx` and modular components (`IngredientInputPanel`, `CategoryBrowser`, `SelectedIngredientsList`, `MatchResultGroup`, `MatchRecipeCard`) reusing Stage 3/4 `RecipeCard`, `FavouriteButton`, `IngredientChip`, `SearchInput`, `EmptyState`, `ErrorState`, `Skeleton`, and `evaluateCardAllergy`.
+   - Added unit/component tests (`catalogueLoader.test.ts`, `ingredientRecognizer.test.ts`, `unitConverter.test.ts`, `matchingEngine.test.ts`, `useWhatCanICook.test.tsx`, `WhatCanICookPage.test.tsx`) and Playwright Chromium E2E tests (`tests/e2e/what-can-i-cook.spec.ts`) across `1440×900`, `768×1024`, and `390×844`.
+5. **Audit Correction Pass (`AUD-01`–`AUD-09`)**
+   - Removed state-updater side effects and fixed synchronous boolean return values in `useWhatCanICook.ts` (`AUD-01`); added lightweight in-memory session state preservation across recipe navigation and browser Back without IndexedDB/Pantry persistence (`AUD-07`).
+   - Updated `MatchResultGroup.tsx` so `See All` genuinely reveals all matching cards, toggles to `Show fewer`, and resets expansion on collapse or list change (`AUD-02`).
+   - Documented approved `AUD-03` clarification in `STAGE_5_DECISION_LOG.md` and added neutral `Quantity unverified` badge on `MatchRecipeCard.tsx` for `0` missing / `0` partial / unverifiable Detailed Mode cards in `Almost Ready`.
+   - Added conservative `f → ves` pluralization in `ingredientRecognizer.ts` (`AUD-04`), retained both essential and optional rows for dual-role canonical ingredients in `matchingEngine.ts` (`AUD-05`), implemented WAI-ARIA `tablist` roving keyboard navigation and `aria-controls`/`aria-labelledby` wiring in `CategoryBrowser.tsx` (`AUD-06`), supported leading-dot positive decimals (`.5`) in `parseUserQuantityInput` (`AUD-09`), and added full regression tests (`AUD-08`). Left `AUD-10` and `AUD-11` behavior unchanged per instruction.
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 4 Closure & Milestone M3:** Product Owner review, formal acceptance of Stage 4, and authorized merge of `feature/stage-4-explore-search` into `develop`.
-- **Stage 5 — Ingredient Intelligence:** Quick/Detailed matching engine, unit conversion verification, approved substitutions, and D02 disliked-ingredient matching.
-- **Stage 6 — Recipe Details:** Recipe Details page, serving scaling, and allergen conflict/incomplete UI.
+- **Stage 5 Closure & Milestone M4:** Product Owner review, formal acceptance of Stage 5, and authorized commit/merge of `feature/stage-5-ingredient-intelligence` into `develop`.
+- **Stage 6 — Recipe Details:** Recipe Details page, serving scaling (`S5-D5`), and allergen conflict/incomplete UI.
 - **Stage 7 — Cooking Studio:** Task DAG execution UI, independent task timers, exclusive cross-tab session locking via Web Locks + fallback (`D12`), and monotonic clock-safe timer recovery (`D13`).
 - **Stage 8 — My Cookbook:** Favourites, collections, auto 2×2 collage covers, notes, private ratings, and history UI.
 - **Stage 9 — Meal Planner & Settings:** Seven-day planner UI, D04 preference surfaces, allergy/dislike/timer settings UI, full multi-batch staged JSON Backup/Restore engine (`D11`), and Recently Deleted UI.

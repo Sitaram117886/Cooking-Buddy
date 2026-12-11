@@ -1,7 +1,9 @@
 export {
   CatalogueLoadError,
   getCachedDiscoveryBundle,
+  getCachedMatchingBundle,
   loadDiscoveryBundle,
+  loadMatchingBundle,
   loadRecipeChunk,
   resetCatalogueLoaderCache,
   type CatalogueLoaderOptions,

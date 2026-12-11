@@ -2,7 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CatalogueLoadError,
   getCachedDiscoveryBundle,
+  getCachedMatchingBundle,
   loadDiscoveryBundle,
+  loadMatchingBundle,
   loadRecipeChunk,
   resetCatalogueLoaderCache,
   type FetchLike,
@@ -33,6 +35,13 @@ function makeMockFixtures() {
       recipeCount: 1,
       sha256: 'idxsha',
       byteSize: 120,
+    },
+    matchingIndex: {
+      path: 'matching-index.json',
+      recipeCount: 1,
+      ingredientRowCount: 3,
+      sha256: 'matchsha',
+      byteSize: 220,
     },
     chunks: [
       {
@@ -95,9 +104,37 @@ function makeMockFixtures() {
         },
       ],
     },
+    '/recipe-data/matching-index.json': {
+      schemaVersion: '1.0.0',
+      catalogueVersion: '1.0.0',
+      recipeCount: 1,
+      ingredientRowCount: 3,
+      tupleFields: [
+        'ingredientId',
+        'role',
+        'quantity',
+        'quantityMax',
+        'unit',
+        'unitNormalized',
+        'quantityType',
+      ],
+      recipes: [
+        {
+          recipeId: 'cb-in-00001',
+          ingredients: [
+            ['ing-bitter-gourd', 'essential', 6, null, null, null, 'exact'],
+            ['ing-bitter-gourd', 'essential', 1, 2, 'cups', 'cup', 'range'],
+            ['ing-bitter-gourd', 'optional', null, null, null, null, 'unspecified'],
+          ],
+        },
+      ],
+    },
     '/recipe-data/ingredients/dictionary.json': {
       schemaVersion: '1.0.0',
       assumesStaplesAvailable: false,
+      categories: [
+        { categoryId: 'cat-vegetables', displayName: 'Vegetables', description: 'Fresh produce.' },
+      ],
       ingredients: [
         {
           ingredientId: 'ing-bitter-gourd',
@@ -122,6 +159,24 @@ function makeMockFixtures() {
           isCanonical: false,
         },
       ],
+      ambiguousOrCompoundTerms: [
+        {
+          term: 'lal mirch',
+          normalizedTerm: 'lal mirch',
+          reason: 'Ambiguous between fresh, dry, and powder.',
+          candidateIngredientIds: [
+            'ing-red-chilli-fresh',
+            'ing-red-chilli-dry',
+            'ing-red-chilli-powder',
+          ],
+          handlingPolicy: 'require_context_or_manual_review',
+        },
+      ],
+    },
+    '/recipe-data/ingredients/substitutions.json': {
+      schemaVersion: '1.0.0',
+      policy: 'Only explicitly approved recipe-specific substitutions count.',
+      approvedSubstitutions: [],
     },
     '/recipe-data/metadata/cuisines.json': {
       schemaVersion: '1.0.0',
@@ -252,5 +307,104 @@ describe('catalogueLoader', () => {
     await expect(loadRecipeChunk('recipes-999', { fetchFn: fetchSpy })).rejects.toMatchObject({
       code: 'CHUNK_NOT_FOUND',
     });
+  });
+
+  it('lazily loads, unpacks, validates, and caches matching bundle without loading any recipe chunks', async () => {
+    const payloads = makeMockFixtures();
+    const fetchSpy = vi.fn<FetchLike>(async (url) => ({
+      ok: url in payloads,
+      status: url in payloads ? 200 : 404,
+      json: async () => payloads[url],
+    }));
+
+    const [a, b] = await Promise.all([
+      loadMatchingBundle({ fetchFn: fetchSpy }),
+      loadMatchingBundle({ fetchFn: fetchSpy }),
+    ]);
+
+    expect(a).toBe(b);
+    expect(getCachedMatchingBundle()).toBe(a);
+    // 7 discovery files + matching-index.json + substitutions.json = 9 fetches; 0 recipe chunks
+    expect(fetchSpy).toHaveBeenCalledTimes(9);
+    const fetchedUrls = fetchSpy.mock.calls.map(([url]) => url);
+    expect(fetchedUrls.some((u) => u.includes('/recipes/recipes-'))).toBe(false);
+
+    // Duplicate ingredient rows, ranges, optional/essential roles preserved
+    expect(a.matchingIndex.recipeCount).toBe(1);
+    expect(a.matchingIndex.ingredientRowCount).toBe(3);
+    expect(a.matchingIndex.recipes[0]?.ingredients).toEqual([
+      {
+        ingredientId: 'ing-bitter-gourd',
+        role: 'essential',
+        quantity: 6,
+        quantityMax: null,
+        unit: null,
+        unitNormalized: null,
+        quantityType: 'exact',
+      },
+      {
+        ingredientId: 'ing-bitter-gourd',
+        role: 'essential',
+        quantity: 1,
+        quantityMax: 2,
+        unit: 'cups',
+        unitNormalized: 'cup',
+        quantityType: 'range',
+      },
+      {
+        ingredientId: 'ing-bitter-gourd',
+        role: 'optional',
+        quantity: null,
+        quantityMax: null,
+        unit: null,
+        unitNormalized: null,
+        quantityType: 'unspecified',
+      },
+    ]);
+    expect(a.substitutions.approvedSubstitutions).toEqual([]);
+  });
+
+  it('rejects malformed matching index and evicts failed load so retry succeeds', async () => {
+    const payloads = makeMockFixtures();
+    let failMatching = true;
+    const fetchSpy = vi.fn<FetchLike>(async (url) => {
+      if (url === '/recipe-data/matching-index.json' && failMatching) {
+        return {
+          ok: true,
+          status: 200,
+          json: async () => ({
+            schemaVersion: '1.0.0',
+            catalogueVersion: '1.0.0',
+            recipeCount: 1,
+            ingredientRowCount: 999, // mismatched count
+            tupleFields: [
+              'ingredientId',
+              'role',
+              'quantity',
+              'quantityMax',
+              'unit',
+              'unitNormalized',
+              'quantityType',
+            ],
+            recipes: [{ recipeId: 'cb-in-00001', ingredients: [] }],
+          }),
+        };
+      }
+      return {
+        ok: url in payloads,
+        status: url in payloads ? 200 : 404,
+        json: async () => payloads[url],
+      };
+    });
+
+    await expect(loadMatchingBundle({ fetchFn: fetchSpy })).rejects.toMatchObject({
+      name: 'CatalogueLoadError',
+      code: 'INVALID_DATA',
+    });
+    expect(getCachedMatchingBundle()).toBeNull();
+
+    failMatching = false;
+    const loaded = await loadMatchingBundle({ fetchFn: fetchSpy });
+    expect(loaded.matchingIndex.ingredientRowCount).toBe(3);
   });
 });
