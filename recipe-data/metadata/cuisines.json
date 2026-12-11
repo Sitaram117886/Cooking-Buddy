@@ -1,0 +1,768 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "topLevelGroups": [
+    {
+      "groupId": "cuisine-group-indian",
+      "name": "Indian",
+      "sourceRowCount": 4839,
+      "approvedPoolRowCount": 3777
+    },
+    {
+      "groupId": "cuisine-group-continental",
+      "name": "Continental",
+      "sourceRowCount": 1390,
+      "approvedPoolRowCount": 1331
+    },
+    {
+      "groupId": "cuisine-group-other",
+      "name": "Other",
+      "sourceRowCount": 642,
+      "approvedPoolRowCount": 597
+    }
+  ],
+  "rawCuisineMappings": [
+    {
+      "rawLabel": "Indian",
+      "normalizedDisplay": "Indian",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Direct pan-Indian label.",
+      "sourceRowCount": 1157,
+      "approvedPoolRowCount": 885
+    },
+    {
+      "rawLabel": "Continental",
+      "normalizedDisplay": "Continental",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "standard",
+      "rationale": "Direct Continental cuisine label.",
+      "sourceRowCount": 1021,
+      "approvedPoolRowCount": 972
+    },
+    {
+      "rawLabel": "North Indian Recipes",
+      "normalizedDisplay": "North Indian Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Core regional Indian cuisine.",
+      "sourceRowCount": 938,
+      "approvedPoolRowCount": 707
+    },
+    {
+      "rawLabel": "South Indian Recipes",
+      "normalizedDisplay": "South Indian Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Core regional Indian cuisine.",
+      "sourceRowCount": 682,
+      "approvedPoolRowCount": 516
+    },
+    {
+      "rawLabel": "Italian Recipes",
+      "normalizedDisplay": "Italian Recipes",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "standard",
+      "rationale": "European/Continental cuisine.",
+      "sourceRowCount": 236,
+      "approvedPoolRowCount": 229
+    },
+    {
+      "rawLabel": "Bengali Recipes",
+      "normalizedDisplay": "Bengali Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (West Bengal).",
+      "sourceRowCount": 175,
+      "approvedPoolRowCount": 145
+    },
+    {
+      "rawLabel": "Maharashtrian Recipes",
+      "normalizedDisplay": "Maharashtrian Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Maharashtra).",
+      "sourceRowCount": 173,
+      "approvedPoolRowCount": 141
+    },
+    {
+      "rawLabel": "Kerala Recipes",
+      "normalizedDisplay": "Kerala Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Kerala).",
+      "sourceRowCount": 163,
+      "approvedPoolRowCount": 127
+    },
+    {
+      "rawLabel": "Tamil Nadu",
+      "normalizedDisplay": "Tamil Nadu",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Tamil Nadu).",
+      "sourceRowCount": 156,
+      "approvedPoolRowCount": 128
+    },
+    {
+      "rawLabel": "Karnataka",
+      "normalizedDisplay": "Karnataka",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Karnataka).",
+      "sourceRowCount": 149,
+      "approvedPoolRowCount": 133
+    },
+    {
+      "rawLabel": "Fusion",
+      "normalizedDisplay": "Fusion",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Cross-cuisine blends; approved under Other.",
+      "sourceRowCount": 135,
+      "approvedPoolRowCount": 126
+    },
+    {
+      "rawLabel": "Rajasthani",
+      "normalizedDisplay": "Rajasthani",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Rajasthan).",
+      "sourceRowCount": 123,
+      "approvedPoolRowCount": 86
+    },
+    {
+      "rawLabel": "Mexican",
+      "normalizedDisplay": "Mexican",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Latin American cuisine; approved under Other.",
+      "sourceRowCount": 119,
+      "approvedPoolRowCount": 116
+    },
+    {
+      "rawLabel": "Andhra",
+      "normalizedDisplay": "Andhra",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Andhra Pradesh/Telangana).",
+      "sourceRowCount": 118,
+      "approvedPoolRowCount": 105
+    },
+    {
+      "rawLabel": "Gujarati Recipes﻿",
+      "normalizedDisplay": "Gujarati Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "encoding_bom",
+      "rationale": "Regional Indian cuisine (Gujarat); strip invisible trailing U+FEFF in derived display only.",
+      "sourceRowCount": 115,
+      "approvedPoolRowCount": 94
+    },
+    {
+      "rawLabel": "Goan Recipes",
+      "normalizedDisplay": "Goan Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Goa).",
+      "sourceRowCount": 99,
+      "approvedPoolRowCount": 78
+    },
+    {
+      "rawLabel": "Punjabi",
+      "normalizedDisplay": "Punjabi",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Punjab).",
+      "sourceRowCount": 84,
+      "approvedPoolRowCount": 56
+    },
+    {
+      "rawLabel": "Chettinad",
+      "normalizedDisplay": "Chettinad",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Tamil/South Indian culinary tradition.",
+      "sourceRowCount": 74,
+      "approvedPoolRowCount": 59
+    },
+    {
+      "rawLabel": "Asian",
+      "normalizedDisplay": "Asian",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Broad East/Southeast Asian cuisine.",
+      "sourceRowCount": 72,
+      "approvedPoolRowCount": 68
+    },
+    {
+      "rawLabel": "Thai",
+      "normalizedDisplay": "Thai",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Southeast Asian cuisine.",
+      "sourceRowCount": 66,
+      "approvedPoolRowCount": 61
+    },
+    {
+      "rawLabel": "Chinese",
+      "normalizedDisplay": "Chinese",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "East Asian cuisine.",
+      "sourceRowCount": 59,
+      "approvedPoolRowCount": 55
+    },
+    {
+      "rawLabel": "Kashmiri",
+      "normalizedDisplay": "Kashmiri",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Kashmir).",
+      "sourceRowCount": 59,
+      "approvedPoolRowCount": 43
+    },
+    {
+      "rawLabel": "French",
+      "normalizedDisplay": "French",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "standard",
+      "rationale": "European/Continental cuisine.",
+      "sourceRowCount": 54,
+      "approvedPoolRowCount": 54
+    },
+    {
+      "rawLabel": "Middle Eastern",
+      "normalizedDisplay": "Middle Eastern",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "West Asian/Middle Eastern cuisine.",
+      "sourceRowCount": 53,
+      "approvedPoolRowCount": 48
+    },
+    {
+      "rawLabel": "Mangalorean",
+      "normalizedDisplay": "Mangalorean",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional coastal Karnataka Indian cuisine.",
+      "sourceRowCount": 49,
+      "approvedPoolRowCount": 45
+    },
+    {
+      "rawLabel": "Indo Chinese",
+      "normalizedDisplay": "Indo Chinese",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Indian-adapted Chinese cuisine; approved under Indian.",
+      "sourceRowCount": 48,
+      "approvedPoolRowCount": 43
+    },
+    {
+      "rawLabel": "Parsi Recipes",
+      "normalizedDisplay": "Parsi Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Established Indian Parsi culinary tradition.",
+      "sourceRowCount": 48,
+      "approvedPoolRowCount": 32
+    },
+    {
+      "rawLabel": "Awadhi",
+      "normalizedDisplay": "Awadhi",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional North Indian culinary tradition (Awadh).",
+      "sourceRowCount": 45,
+      "approvedPoolRowCount": 32
+    },
+    {
+      "rawLabel": "Oriya Recipes",
+      "normalizedDisplay": "Oriya Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Odisha).",
+      "sourceRowCount": 34,
+      "approvedPoolRowCount": 25
+    },
+    {
+      "rawLabel": "Sindhi",
+      "normalizedDisplay": "Sindhi",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Widely cooked Indian Sindhi culinary tradition.",
+      "sourceRowCount": 33,
+      "approvedPoolRowCount": 28
+    },
+    {
+      "rawLabel": "Konkan",
+      "normalizedDisplay": "Konkan",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional western-coastal Indian cuisine.",
+      "sourceRowCount": 32,
+      "approvedPoolRowCount": 32
+    },
+    {
+      "rawLabel": "Mughlai",
+      "normalizedDisplay": "Mughlai",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Classic North Indian/Mughlai culinary tradition.",
+      "sourceRowCount": 31,
+      "approvedPoolRowCount": 23
+    },
+    {
+      "rawLabel": "Bihari",
+      "normalizedDisplay": "Bihari",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Bihar).",
+      "sourceRowCount": 29,
+      "approvedPoolRowCount": 22
+    },
+    {
+      "rawLabel": "Mediterranean",
+      "normalizedDisplay": "Mediterranean",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Southern European/Mediterranean cuisine; approved under Continental.",
+      "sourceRowCount": 29,
+      "approvedPoolRowCount": 29
+    },
+    {
+      "rawLabel": "Assamese",
+      "normalizedDisplay": "Assamese",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Northeast Indian cuisine (Assam).",
+      "sourceRowCount": 28,
+      "approvedPoolRowCount": 26
+    },
+    {
+      "rawLabel": "Hyderabadi",
+      "normalizedDisplay": "Hyderabadi",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Hyderabad).",
+      "sourceRowCount": 28,
+      "approvedPoolRowCount": 24
+    },
+    {
+      "rawLabel": "European",
+      "normalizedDisplay": "European",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "standard",
+      "rationale": "Direct European/Continental label.",
+      "sourceRowCount": 20,
+      "approvedPoolRowCount": 20
+    },
+    {
+      "rawLabel": "African",
+      "normalizedDisplay": "African",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "African regional cuisine.",
+      "sourceRowCount": 18,
+      "approvedPoolRowCount": 17
+    },
+    {
+      "rawLabel": "Greek",
+      "normalizedDisplay": "Greek",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "standard",
+      "rationale": "European/Mediterranean cuisine aligned with Continental.",
+      "sourceRowCount": 18,
+      "approvedPoolRowCount": 16
+    },
+    {
+      "rawLabel": "North East India Recipes",
+      "normalizedDisplay": "North East India Recipes",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Northeast Indian cuisine.",
+      "sourceRowCount": 18,
+      "approvedPoolRowCount": 17
+    },
+    {
+      "rawLabel": "Himachal",
+      "normalizedDisplay": "Himachal",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Himachal Pradesh).",
+      "sourceRowCount": 17,
+      "approvedPoolRowCount": 13
+    },
+    {
+      "rawLabel": "Sri Lankan",
+      "normalizedDisplay": "Sri Lankan",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Distinct South Asian national cuisine; approved under Other.",
+      "sourceRowCount": 15,
+      "approvedPoolRowCount": 14
+    },
+    {
+      "rawLabel": "Udupi",
+      "normalizedDisplay": "Udupi",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional South Indian culinary tradition (Udupi).",
+      "sourceRowCount": 15,
+      "approvedPoolRowCount": 15
+    },
+    {
+      "rawLabel": "Coastal Karnataka",
+      "normalizedDisplay": "Coastal Karnataka",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (coastal Karnataka).",
+      "sourceRowCount": 14,
+      "approvedPoolRowCount": 12
+    },
+    {
+      "rawLabel": "Coorg",
+      "normalizedDisplay": "Coorg",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Kodava Indian cuisine (Coorg).",
+      "sourceRowCount": 14,
+      "approvedPoolRowCount": 13
+    },
+    {
+      "rawLabel": "North Karnataka",
+      "normalizedDisplay": "North Karnataka",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (north Karnataka).",
+      "sourceRowCount": 14,
+      "approvedPoolRowCount": 13
+    },
+    {
+      "rawLabel": "Uttar Pradesh",
+      "normalizedDisplay": "Uttar Pradesh",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Uttar Pradesh).",
+      "sourceRowCount": 14,
+      "approvedPoolRowCount": 12
+    },
+    {
+      "rawLabel": "Japanese",
+      "normalizedDisplay": "Japanese",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "East Asian cuisine.",
+      "sourceRowCount": 13,
+      "approvedPoolRowCount": 13
+    },
+    {
+      "rawLabel": "Lucknowi",
+      "normalizedDisplay": "Lucknowi",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional North Indian cuisine (Lucknow).",
+      "sourceRowCount": 13,
+      "approvedPoolRowCount": 10
+    },
+    {
+      "rawLabel": "Malabar",
+      "normalizedDisplay": "Malabar",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional South Indian cuisine (Malabar, Kerala).",
+      "sourceRowCount": 13,
+      "approvedPoolRowCount": 10
+    },
+    {
+      "rawLabel": "Pakistani",
+      "normalizedDisplay": "Pakistani",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Distinct South Asian national cuisine; approved under Other.",
+      "sourceRowCount": 11,
+      "approvedPoolRowCount": 9
+    },
+    {
+      "rawLabel": "South Karnataka",
+      "normalizedDisplay": "South Karnataka",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (south Karnataka).",
+      "sourceRowCount": 11,
+      "approvedPoolRowCount": 8
+    },
+    {
+      "rawLabel": "Vietnamese",
+      "normalizedDisplay": "Vietnamese",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Southeast Asian cuisine.",
+      "sourceRowCount": 11,
+      "approvedPoolRowCount": 11
+    },
+    {
+      "rawLabel": "Indonesian",
+      "normalizedDisplay": "Indonesian",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Southeast Asian cuisine.",
+      "sourceRowCount": 9,
+      "approvedPoolRowCount": 9
+    },
+    {
+      "rawLabel": "Malvani",
+      "normalizedDisplay": "Malvani",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional coastal Maharashtrian/Konkan cuisine.",
+      "sourceRowCount": 9,
+      "approvedPoolRowCount": 6
+    },
+    {
+      "rawLabel": "Nepalese",
+      "normalizedDisplay": "Nepalese",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Distinct South Asian national cuisine; approved under Other.",
+      "sourceRowCount": 8,
+      "approvedPoolRowCount": 7
+    },
+    {
+      "rawLabel": "American",
+      "normalizedDisplay": "American",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Western cuisine; approved under Continental.",
+      "sourceRowCount": 7,
+      "approvedPoolRowCount": 6
+    },
+    {
+      "rawLabel": "Cantonese",
+      "normalizedDisplay": "Cantonese",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Regional Chinese (East Asian) cuisine.",
+      "sourceRowCount": 7,
+      "approvedPoolRowCount": 7
+    },
+    {
+      "rawLabel": "Sichuan",
+      "normalizedDisplay": "Sichuan",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Regional Chinese (East Asian) cuisine.",
+      "sourceRowCount": 6,
+      "approvedPoolRowCount": 6
+    },
+    {
+      "rawLabel": "World Breakfast",
+      "normalizedDisplay": "World Breakfast",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Mixed international breakfast category; approved under Other.",
+      "sourceRowCount": 6,
+      "approvedPoolRowCount": 6
+    },
+    {
+      "rawLabel": "British",
+      "normalizedDisplay": "British",
+      "topLevelGroup": "Continental",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "European/Western cuisine; approved under Continental.",
+      "sourceRowCount": 5,
+      "approvedPoolRowCount": 5
+    },
+    {
+      "rawLabel": "Malaysian",
+      "normalizedDisplay": "Malaysian",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Southeast Asian cuisine.",
+      "sourceRowCount": 5,
+      "approvedPoolRowCount": 4
+    },
+    {
+      "rawLabel": "Nagaland",
+      "normalizedDisplay": "Nagaland",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Northeast Indian cuisine (Nagaland).",
+      "sourceRowCount": 5,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Arab",
+      "normalizedDisplay": "Arab",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Middle Eastern/Arab cuisine.",
+      "sourceRowCount": 4,
+      "approvedPoolRowCount": 4
+    },
+    {
+      "rawLabel": "Caribbean",
+      "normalizedDisplay": "Caribbean",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Caribbean cuisine.",
+      "sourceRowCount": 4,
+      "approvedPoolRowCount": 4
+    },
+    {
+      "rawLabel": "Uttarakhand-North Kumaon",
+      "normalizedDisplay": "Uttarakhand-North Kumaon",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Kumaon).",
+      "sourceRowCount": 4,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Afghan",
+      "normalizedDisplay": "Afghan",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Central/South Asian cuisine; approved under Other.",
+      "sourceRowCount": 3,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Haryana",
+      "normalizedDisplay": "Haryana",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional North Indian cuisine (Haryana).",
+      "sourceRowCount": 3,
+      "approvedPoolRowCount": 2
+    },
+    {
+      "rawLabel": "Hunan",
+      "normalizedDisplay": "Hunan",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Regional Chinese (East Asian) cuisine.",
+      "sourceRowCount": 3,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Kongunadu",
+      "normalizedDisplay": "Kongunadu",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional South Indian cuisine (Kongunadu, Tamil Nadu).",
+      "sourceRowCount": 3,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Korean",
+      "normalizedDisplay": "Korean",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "East Asian cuisine.",
+      "sourceRowCount": 3,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Appetizer",
+      "normalizedDisplay": "Appetizer",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 2,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Jharkhand",
+      "normalizedDisplay": "Jharkhand",
+      "topLevelGroup": "Indian",
+      "reviewFlag": "standard",
+      "rationale": "Regional Indian cuisine (Jharkhand).",
+      "sourceRowCount": 2,
+      "approvedPoolRowCount": 2
+    },
+    {
+      "rawLabel": "Snack",
+      "normalizedDisplay": "Snack",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 2,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Brunch",
+      "normalizedDisplay": "Brunch",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Burmese",
+      "normalizedDisplay": "Burmese",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Southeast Asian neighbour cuisine; approved under Other.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 1
+    },
+    {
+      "rawLabel": "Dessert",
+      "normalizedDisplay": "Dessert",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Dinner",
+      "normalizedDisplay": "Dinner",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Jewish",
+      "normalizedDisplay": "Jewish",
+      "topLevelGroup": "Other",
+      "reviewFlag": "ambiguous_approved",
+      "rationale": "Cross-regional cultural cuisine; approved under Other.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 1
+    },
+    {
+      "rawLabel": "Lunch",
+      "normalizedDisplay": "Lunch",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Shandong",
+      "normalizedDisplay": "Shandong",
+      "topLevelGroup": "Other",
+      "reviewFlag": "standard",
+      "rationale": "Regional Chinese (East Asian) cuisine.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 1
+    },
+    {
+      "rawLabel": "Side Dish",
+      "normalizedDisplay": "Side Dish",
+      "topLevelGroup": "Other",
+      "reviewFlag": "course_like_manual_review",
+      "rationale": "Course label in Cuisine column; provisionally mapped to Other and flagged.",
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 0
+    }
+  ]
+}

@@ -1,0 +1,151 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "policy": "Per Master Blueprint §6.3, Course and Diet remain strictly separate. Diet-like labels appearing in the raw Course column are preserved untouched and flagged.",
+  "courses": [
+    {
+      "rawLabel": "Lunch",
+      "courseId": "course-lunch",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 1765,
+      "approvedPoolRowCount": 1323
+    },
+    {
+      "rawLabel": "Side Dish",
+      "courseId": "course-side-dish",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 992,
+      "approvedPoolRowCount": 777
+    },
+    {
+      "rawLabel": "Snack",
+      "courseId": "course-snack",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 876,
+      "approvedPoolRowCount": 774
+    },
+    {
+      "rawLabel": "Dinner",
+      "courseId": "course-dinner",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 782,
+      "approvedPoolRowCount": 634
+    },
+    {
+      "rawLabel": "Dessert",
+      "courseId": "course-dessert",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 659,
+      "approvedPoolRowCount": 627
+    },
+    {
+      "rawLabel": "Appetizer",
+      "courseId": "course-appetizer",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 639,
+      "approvedPoolRowCount": 573
+    },
+    {
+      "rawLabel": "Main Course",
+      "courseId": "course-main-course",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 315,
+      "approvedPoolRowCount": 272
+    },
+    {
+      "rawLabel": "South Indian Breakfast",
+      "courseId": "course-south-indian-breakfast",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 260,
+      "approvedPoolRowCount": 210
+    },
+    {
+      "rawLabel": "World Breakfast",
+      "courseId": "course-world-breakfast",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 260,
+      "approvedPoolRowCount": 250
+    },
+    {
+      "rawLabel": "North Indian Breakfast",
+      "courseId": "course-north-indian-breakfast",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 123,
+      "approvedPoolRowCount": 102
+    },
+    {
+      "rawLabel": "Indian Breakfast",
+      "courseId": "course-indian-breakfast",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 101,
+      "approvedPoolRowCount": 86
+    },
+    {
+      "rawLabel": "Vegetarian",
+      "courseId": "course-vegetarian",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 47,
+      "approvedPoolRowCount": 33
+    },
+    {
+      "rawLabel": "One Pot Dish",
+      "courseId": "course-one-pot-dish",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 33,
+      "approvedPoolRowCount": 29
+    },
+    {
+      "rawLabel": "High Protein Vegetarian",
+      "courseId": "course-high-protein-vegetarian",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 7,
+      "approvedPoolRowCount": 5
+    },
+    {
+      "rawLabel": "Brunch",
+      "courseId": "course-brunch",
+      "isDietLikeSourceLabel": false,
+      "sourceRowCount": 4,
+      "approvedPoolRowCount": 4
+    },
+    {
+      "rawLabel": "Vegan",
+      "courseId": "course-vegan",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 3,
+      "approvedPoolRowCount": 3
+    },
+    {
+      "rawLabel": "Non Vegeterian",
+      "courseId": "course-non-vegeterian",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 2,
+      "approvedPoolRowCount": 0
+    },
+    {
+      "rawLabel": "Eggetarian",
+      "courseId": "course-eggetarian",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 1
+    },
+    {
+      "rawLabel": "No Onion No Garlic (Sattvic)",
+      "courseId": "course-no-onion-no-garlic-sattvic",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 1
+    },
+    {
+      "rawLabel": "Sugar Free Diet",
+      "courseId": "course-sugar-free-diet",
+      "isDietLikeSourceLabel": true,
+      "sourceRowCount": 1,
+      "approvedPoolRowCount": 1
+    }
+  ]
+}

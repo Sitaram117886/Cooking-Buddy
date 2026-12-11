@@ -1,0 +1,504 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "safetyDisclaimer": "Allergy information is based on listed ingredients only and cannot guarantee allergy safety. Cross-contamination during farming, processing, packaging, or kitchen preparation cannot be ruled out.",
+  "verificationStatusVocabulary": [
+    "verified",
+    "needs_review",
+    "unverified"
+  ],
+  "runtimeInterpretationRules": {
+    "verified": "Confirmed listed allergen source. Display prominent allergy conflict warning when matched against user allergyPreferences.",
+    "needs_review": "Potential compound-ingredient or cross-contamination risk. Display an incomplete / verify-product-label warning; MUST NOT be interpreted as a verified safety guarantee or allergen-free assurance.",
+    "unverified": "Allergen status not yet verified. Display incomplete allergy information state; MUST NOT be interpreted as safe.",
+    "absentMapping": "Absence of a mapping never guarantees an ingredient or recipe is allergen-free; cross-contamination cannot be ruled out."
+  },
+  "unresolvedAllergenPolicyNotes": [
+    {
+      "topic": "coconut_allergen_classification",
+      "affectedIngredientIds": [
+        "ing-coconut-fresh",
+        "ing-coconut-dry",
+        "ing-coconut-milk",
+        "ing-coconut-oil"
+      ],
+      "status": "unresolved_policy_note",
+      "policy": "Coconut is not classified as a tree nut (alg-tree-nuts) in Cooking Buddy V1.0, and no separate coconut allergen category has been added to the approved allergyPreferences catalogue. Distinct coconut ingredient identities are preserved in the ingredient dictionary; users who wish to avoid coconut can record it via disliked ingredients or await a future product-owner allergen-catalogue revision."
+    }
+  ],
+  "mappings": [
+    {
+      "ingredientId": "ing-all-purpose-flour",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Refined wheat flour (maida) contains gluten."
+    },
+    {
+      "ingredientId": "ing-almond",
+      "allergenId": "alg-tree-nuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Almonds (badam) are a tree nut."
+    },
+    {
+      "ingredientId": "ing-almond-meal",
+      "allergenId": "alg-tree-nuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Almond meal / flour is ground almonds."
+    },
+    {
+      "ingredientId": "ing-asafoetida",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial compounded hing in India is commonly blended with wheat flour (maida); verify gluten-free resin."
+    },
+    {
+      "ingredientId": "ing-bread-wheat",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Wheat bread contains gluten."
+    },
+    {
+      "ingredientId": "ing-breadcrumbs",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Wheat breadcrumbs contain gluten."
+    },
+    {
+      "ingredientId": "ing-broken-wheat",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Broken wheat (dalia) contains gluten."
+    },
+    {
+      "ingredientId": "ing-burger-buns",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Standard wheat burger buns contain gluten."
+    },
+    {
+      "ingredientId": "ing-burger-buns",
+      "allergenId": "alg-sesame",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial burger buns frequently carry sesame seed toppings or bakery cross-contamination; verify product label."
+    },
+    {
+      "ingredientId": "ing-butter",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy butter."
+    },
+    {
+      "ingredientId": "ing-buttermilk",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy buttermilk / chaas."
+    },
+    {
+      "ingredientId": "ing-cashew",
+      "allergenId": "alg-tree-nuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Cashew nuts (kaju) are a tree nut."
+    },
+    {
+      "ingredientId": "ing-celery",
+      "allergenId": "alg-celery",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Celery is a direct celery allergen."
+    },
+    {
+      "ingredientId": "ing-cheddar-cheese",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy cheddar cheese."
+    },
+    {
+      "ingredientId": "ing-chicken-stock",
+      "allergenId": "alg-celery",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial and homemade chicken stocks frequently contain celery; verify ingredients."
+    },
+    {
+      "ingredientId": "ing-condensed-milk",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Concentrated dairy milk."
+    },
+    {
+      "ingredientId": "ing-cream-cheese",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy cream cheese."
+    },
+    {
+      "ingredientId": "ing-curd",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Fermented dairy milk (dahi / yogurt)."
+    },
+    {
+      "ingredientId": "ing-dark-chocolate",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial dark chocolate may contain milk solids or dairy cross-contamination; verify product label."
+    },
+    {
+      "ingredientId": "ing-dijon-mustard",
+      "allergenId": "alg-mustard",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Prepared mustard condiment made from mustard seeds."
+    },
+    {
+      "ingredientId": "ing-dried-figs",
+      "allergenId": "alg-sulfites",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial dried figs (anjeer) are often sulfite-treated; verify package label."
+    },
+    {
+      "ingredientId": "ing-egg",
+      "allergenId": "alg-eggs",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Whole egg."
+    },
+    {
+      "ingredientId": "ing-egg-white",
+      "allergenId": "alg-eggs",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Egg white (albumen) is a direct component of whole egg."
+    },
+    {
+      "ingredientId": "ing-egg-yolk",
+      "allergenId": "alg-eggs",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Egg yolk is a direct anatomical component of whole egg."
+    },
+    {
+      "ingredientId": "ing-feta-cheese",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy feta cheese."
+    },
+    {
+      "ingredientId": "ing-fish",
+      "allergenId": "alg-fish",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Finfish."
+    },
+    {
+      "ingredientId": "ing-fish-sauce",
+      "allergenId": "alg-fish",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Condiment fermented directly from finfish."
+    },
+    {
+      "ingredientId": "ing-fresh-cream",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy cream."
+    },
+    {
+      "ingredientId": "ing-ghee",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Clarified dairy butter; may retain trace milk proteins."
+    },
+    {
+      "ingredientId": "ing-hakka-noodles",
+      "allergenId": "alg-eggs",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial Hakka noodles vary between egg-containing and eggless formulations; verify package label."
+    },
+    {
+      "ingredientId": "ing-hakka-noodles",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Standard Hakka noodles are made from wheat flour (maida)."
+    },
+    {
+      "ingredientId": "ing-hung-curd",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Strained dairy curd / Greek yogurt."
+    },
+    {
+      "ingredientId": "ing-khoya",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Reduced dairy milk solids (mawa)."
+    },
+    {
+      "ingredientId": "ing-mayonnaise",
+      "allergenId": "alg-eggs",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Traditional mayonnaise contains eggs, though eggless mayonnaise is common in India; verify product label."
+    },
+    {
+      "ingredientId": "ing-milk",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy milk."
+    },
+    {
+      "ingredientId": "ing-milk-powder",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dehydrated dairy milk."
+    },
+    {
+      "ingredientId": "ing-mozzarella-cheese",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy mozzarella cheese."
+    },
+    {
+      "ingredientId": "ing-muesli",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial muesli commonly contains wheat/barley/oats and nuts; verify label."
+    },
+    {
+      "ingredientId": "ing-mustard-oil",
+      "allergenId": "alg-mustard",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Mustard oil is pressed from mustard seeds."
+    },
+    {
+      "ingredientId": "ing-mustard-seeds",
+      "allergenId": "alg-mustard",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Mustard seeds (rai / sarson) are a direct mustard allergen."
+    },
+    {
+      "ingredientId": "ing-oats",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Oats frequently carry wheat/gluten cross-contamination unless certified gluten-free."
+    },
+    {
+      "ingredientId": "ing-oats-flour",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Oats flour carries frequent wheat/gluten cross-contamination unless certified gluten-free."
+    },
+    {
+      "ingredientId": "ing-paneer",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Curdled dairy milk cheese."
+    },
+    {
+      "ingredientId": "ing-parmesan-cheese",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy parmesan cheese."
+    },
+    {
+      "ingredientId": "ing-pasta-penne",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Standard wheat penne contains gluten."
+    },
+    {
+      "ingredientId": "ing-pasta-spaghetti",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Standard wheat spaghetti contains gluten."
+    },
+    {
+      "ingredientId": "ing-peanut",
+      "allergenId": "alg-peanuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Peanuts / groundnuts are a direct peanut allergen."
+    },
+    {
+      "ingredientId": "ing-peanut-butter",
+      "allergenId": "alg-peanuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Peanut butter is made directly from peanuts."
+    },
+    {
+      "ingredientId": "ing-pistachio",
+      "allergenId": "alg-tree-nuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Pistachios (pista) are a tree nut."
+    },
+    {
+      "ingredientId": "ing-prawns",
+      "allergenId": "alg-shellfish",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Prawns / shrimp are crustacean shellfish."
+    },
+    {
+      "ingredientId": "ing-raisins",
+      "allergenId": "alg-sulfites",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Golden raisins and commercial dried fruits are often treated with sulfites; verify package label."
+    },
+    {
+      "ingredientId": "ing-ricotta-cheese",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Dairy ricotta cheese made from whey/milk proteins."
+    },
+    {
+      "ingredientId": "ing-semolina",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Wheat semolina (sooji / rava) contains gluten."
+    },
+    {
+      "ingredientId": "ing-sesame-oil",
+      "allergenId": "alg-sesame",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Sesame / gingelly oil is pressed from sesame seeds."
+    },
+    {
+      "ingredientId": "ing-sesame-seeds",
+      "allergenId": "alg-sesame",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Sesame seeds (til) are a direct sesame allergen."
+    },
+    {
+      "ingredientId": "ing-sour-cream",
+      "allergenId": "alg-dairy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Cultured dairy cream."
+    },
+    {
+      "ingredientId": "ing-soy-chunks",
+      "allergenId": "alg-soy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Soy chunks are defatted soy flour protein."
+    },
+    {
+      "ingredientId": "ing-soy-sauce",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Brewed soy sauce typically contains wheat unless explicitly gluten-free tamari."
+    },
+    {
+      "ingredientId": "ing-soy-sauce",
+      "allergenId": "alg-soy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Soy sauce is fermented from soybeans."
+    },
+    {
+      "ingredientId": "ing-tahini",
+      "allergenId": "alg-sesame",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Tahini is ground sesame seed paste."
+    },
+    {
+      "ingredientId": "ing-tofu",
+      "allergenId": "alg-soy",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Tofu is made directly from soybeans."
+    },
+    {
+      "ingredientId": "ing-tortilla",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Tortillas may be wheat-based or corn-based; verify label."
+    },
+    {
+      "ingredientId": "ing-vegetable-stock",
+      "allergenId": "alg-celery",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Commercial or homemade vegetable stock frequently contains celery; verify ingredients."
+    },
+    {
+      "ingredientId": "ing-vermicelli",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Standard semiya/vermicelli is commonly wheat/suji-based, though rice/millet varieties exist; verify variety and label."
+    },
+    {
+      "ingredientId": "ing-vinegar",
+      "allergenId": "alg-sulfites",
+      "verificationStatus": "needs_review",
+      "basis": "common_compound_or_cross_contamination",
+      "evidenceNote": "Wine vinegars and vinaigrettes may contain sulfites; verify label."
+    },
+    {
+      "ingredientId": "ing-walnut",
+      "allergenId": "alg-tree-nuts",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Walnuts (akhrot) are a tree nut."
+    },
+    {
+      "ingredientId": "ing-whole-wheat-flour",
+      "allergenId": "alg-gluten",
+      "verificationStatus": "verified",
+      "basis": "direct_ingredient",
+      "evidenceNote": "Whole wheat flour (atta) contains gluten."
+    }
+  ]
+}
