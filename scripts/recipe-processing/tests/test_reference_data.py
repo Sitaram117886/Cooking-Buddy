@@ -121,9 +121,10 @@ class TestGeneratedReferenceArtifacts(unittest.TestCase):
             on_disk = json.loads(disk_path.read_text(encoding="utf-8"))
             self.assertEqual(on_disk, expected_payload, f"On-disk drift in {rel_path}")
 
-    def test_part_2b_catalogue_files_not_generated_yet(self) -> None:
-        self.assertFalse((DEFAULT_RECIPE_DATA_DIR / "manifest.json").exists())
-        self.assertFalse((DEFAULT_RECIPE_DATA_DIR / "recipes").exists())
+    def test_part_2a_generator_does_not_emit_part_2b_catalogue_files(self) -> None:
+        artifact_keys = set(self.run_a["artifacts"].keys())
+        self.assertNotIn("manifest.json", artifact_keys)
+        self.assertFalse(any(key.startswith("recipes/") for key in artifact_keys))
 
     def test_allergen_catalogue_and_mappings_rules(self) -> None:
         allergens_data = self.run_a["artifacts"]["allergens/allergens.json"]
