@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "policy": "Per Master Blueprint §1.3, §6.4, and §7.3, only explicitly approved recipe-specific substitutions count as covered. Zero unapproved or generic substitutions are fabricated in Part 2A.",
+  "entrySchema": {
+    "requiredFields": [
+      "substitutionId",
+      "recipeId",
+      "originalIngredientId",
+      "substituteIngredientId",
+      "ratio",
+      "notes",
+      "approvalStatus"
+    ],
+    "allowedApprovalStatuses": [
+      "approved",
+      "pending_review",
+      "rejected"
+    ]
+  },
+  "approvedSubstitutions": []
+}

@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "safetyDisclaimer": "Allergy information is based on listed ingredients only and cannot guarantee allergy safety. Cross-contamination during farming, processing, packaging, or kitchen preparation cannot be ruled out.",
+  "databaseRelationship": "Referenced locally by IndexedDB Table 12 (allergyPreferences.allergen_id).",
+  "allergens": [
+    {
+      "allergenId": "alg-celery",
+      "displayName": "Celery",
+      "description": "Celery stalks, leaves, and celery seeds.",
+      "commonIndianSources": [
+        "Celery stalks",
+        "Vegetable stocks containing celery (verify)"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-dairy",
+      "displayName": "Milk & Dairy",
+      "description": "Cow/buffalo milk and dairy products including curd, paneer, ghee, butter, cream, khoya, and cheese.",
+      "commonIndianSources": [
+        "Milk / Doodh",
+        "Curd / Dahi",
+        "Paneer",
+        "Ghee",
+        "Butter",
+        "Cream / Malai",
+        "Khoya / Mawa",
+        "Cheese"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-eggs",
+      "displayName": "Eggs",
+      "description": "Whole eggs and egg-containing products such as traditional mayonnaise.",
+      "commonIndianSources": [
+        "Eggs / Anda",
+        "Egg-based mayonnaise",
+        "Egg-based baked goods"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-fish",
+      "displayName": "Fish",
+      "description": "Finfish and fish-derived sauces/stocks.",
+      "commonIndianSources": [
+        "Fish fillets / Machli",
+        "Fish sauce"
+      ],
+      "distinctFrom": [
+        "alg-shellfish"
+      ]
+    },
+    {
+      "allergenId": "alg-gluten",
+      "displayName": "Wheat & Gluten",
+      "description": "Wheat, barley, rye, and gluten-containing flours, breads, pasta, and compounded spice blends.",
+      "commonIndianSources": [
+        "Whole wheat flour / Atta",
+        "Maida",
+        "Sooji / Rava",
+        "Dalia",
+        "Bread & pasta",
+        "Compounded Hing (verify)",
+        "Soy sauce (verify)"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-lupin",
+      "displayName": "Lupin",
+      "description": "Lupin beans and lupin flour (occasionally present in specialty baked goods).",
+      "commonIndianSources": [
+        "L",
+        "u",
+        "p",
+        "i",
+        "n",
+        " ",
+        "f",
+        "l",
+        "o",
+        "u",
+        "r",
+        " ",
+        "(",
+        "u",
+        "n",
+        "c",
+        "o",
+        "m",
+        "m",
+        "o",
+        "n",
+        " ",
+        "i",
+        "n",
+        " ",
+        "I",
+        "n",
+        "d",
+        "i",
+        "a",
+        "n",
+        " ",
+        "h",
+        "o",
+        "m",
+        "e",
+        " ",
+        "c",
+        "o",
+        "o",
+        "k",
+        "i",
+        "n",
+        "g",
+        ")"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-mustard",
+      "displayName": "Mustard",
+      "description": "Mustard seeds (rai/sarson), mustard oil, and prepared mustard condiments.",
+      "commonIndianSources": [
+        "Mustard seeds / Rai",
+        "Mustard oil / Sarson ka tel",
+        "Dijon mustard / Kasundi"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-peanuts",
+      "displayName": "Peanuts",
+      "description": "Peanuts (groundnuts) and peanut-derived products. Strictly separate from tree nuts.",
+      "commonIndianSources": [
+        "Peanuts / Moongphali",
+        "Peanut butter",
+        "Peanut chutney",
+        "Groundnut oil (unrefined)"
+      ],
+      "distinctFrom": [
+        "alg-tree-nuts"
+      ]
+    },
+    {
+      "allergenId": "alg-sesame",
+      "displayName": "Sesame",
+      "description": "Sesame seeds (til), sesame/gingelly oil, and tahini.",
+      "commonIndianSources": [
+        "Sesame seeds / Til",
+        "Sesame / Gingelly oil"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-shellfish",
+      "displayName": "Shellfish",
+      "description": "Crustaceans and molluscs such as prawns, shrimp, crab, and lobster.",
+      "commonIndianSources": [
+        "Prawns / Shrimp / Jhinga",
+        "Crab",
+        "Lobster"
+      ],
+      "distinctFrom": [
+        "alg-fish"
+      ]
+    },
+    {
+      "allergenId": "alg-soy",
+      "displayName": "Soy",
+      "description": "Soybeans, tofu, soya chunks, and soy sauce.",
+      "commonIndianSources": [
+        "Tofu",
+        "Soy chunks / Soya badi",
+        "Soy sauce"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-sulfites",
+      "displayName": "Sulfites",
+      "description": "Sulfur dioxide and sulfite preservatives sometimes used in dried fruits and vinegars.",
+      "commonIndianSources": [
+        "Commercial dried fruits / raisins (verify)",
+        "Wine vinegars (verify)"
+      ],
+      "distinctFrom": []
+    },
+    {
+      "allergenId": "alg-tree-nuts",
+      "displayName": "Tree Nuts",
+      "description": "Almonds, cashews, walnuts, pistachios, hazelnuts, pecans, and pine nuts. Strictly separate from peanuts.",
+      "commonIndianSources": [
+        "Almonds / Badam",
+        "Cashews / Kaju",
+        "Pistachios / Pista",
+        "Walnuts / Akhrot",
+        "Almond meal"
+      ],
+      "distinctFrom": [
+        "alg-peanuts"
+      ]
+    }
+  ]
+}
