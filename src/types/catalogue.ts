@@ -227,6 +227,51 @@ export interface CatalogueAllergensFile {
   readonly allergens: readonly CatalogueAllergenEntry[];
 }
 
+export type AllergenVerificationStatus = 'verified' | 'needs_review' | 'unverified';
+
+export interface CatalogueAllergenMappingEntry {
+  readonly ingredientId: string;
+  readonly allergenId: string;
+  readonly verificationStatus: AllergenVerificationStatus;
+  readonly basis: string;
+  readonly evidenceNote: string;
+}
+
+export interface UnresolvedAllergenPolicyNote {
+  readonly topic: string;
+  readonly affectedIngredientIds: readonly string[];
+  readonly status: string;
+  readonly policy: string;
+}
+
+export interface CatalogueAllergenMappingsFile {
+  readonly schemaVersion: string;
+  readonly safetyDisclaimer: string;
+  readonly runtimeInterpretationRules: Readonly<Record<string, string>>;
+  readonly unresolvedAllergenPolicyNotes: readonly UnresolvedAllergenPolicyNote[];
+  readonly mappings: readonly CatalogueAllergenMappingEntry[];
+}
+
+export interface FullCatalogueRecipeStep {
+  readonly stepId: string;
+  readonly order: number;
+  readonly text: string;
+  readonly durationSeconds: number | null;
+  readonly durationSource: 'extracted' | 'unspecified';
+  readonly tips?: readonly string[];
+  readonly warnings?: readonly string[];
+  readonly ingredientReferences?: readonly string[];
+}
+
+export interface FullCatalogueRecipeTask {
+  readonly taskId: string;
+  readonly stepId: string;
+  readonly order: number;
+  readonly dependsOn: readonly string[];
+  readonly durationSeconds: number | null;
+  readonly durationSource: 'extracted' | 'unspecified';
+}
+
 export interface CatalogueDiscoveryBundle {
   readonly manifest: CatalogueManifest;
   readonly searchIndex: CatalogueSearchIndex;
@@ -295,8 +340,8 @@ export interface FullCatalogueRecipe {
     readonly canGuaranteeAllergySafety: boolean;
   };
   readonly stepSplitBasis: string;
-  readonly steps: readonly Record<string, unknown>[];
-  readonly tasks: readonly Record<string, unknown>[];
+  readonly steps: readonly FullCatalogueRecipeStep[];
+  readonly tasks: readonly FullCatalogueRecipeTask[];
   readonly sourceTraceability: {
     readonly sourceSrno: number;
     readonly sourceUrl: string;

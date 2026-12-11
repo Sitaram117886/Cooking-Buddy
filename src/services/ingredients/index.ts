@@ -12,8 +12,10 @@ export {
   type SelectedIngredient,
 } from './ingredientRecognizer';
 export {
+  analyzeRecipeIngredients,
   evaluateRecipeDislikes,
   matchRecipesByIngredients,
+  type AnalyzeRecipeIngredientsOptions,
   type IngredientMatchOutput,
   type MatchClassificationReason,
   type MatchedIngredientDetail,
@@ -24,7 +26,22 @@ export {
   type RecipeDislikeEvaluation,
   type RecipeDislikeMatch,
   type RecipeMatchResult,
+  type SingleRecipeIngredientAnalysis,
 } from './matchingEngine';
+export {
+  clampServings,
+  classifyNonlinearIngredient,
+  formatCookingNumber,
+  formatOriginalIngredientQuantity,
+  MAX_SERVINGS,
+  MIN_SERVINGS,
+  scaleIngredientRow,
+  scaleRecipeIngredients,
+  type NonlinearClassification,
+  type NonlinearGuidanceKind,
+  type ScaledIngredientRow,
+  type ScaledRecipeIngredientsResult,
+} from './quantityScaler';
 export {
   compareAvailableToRequirements,
   convertQuantity,

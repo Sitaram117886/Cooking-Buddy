@@ -168,7 +168,10 @@
 - **Date:** 11 December 2026
 - **Branch:** `feature/stage-5-ingredient-intelligence` (branched from local `develop` at `e32403c`)
 - **Decision Record:** `docs/decisions/STAGE_5_DECISION_LOG.md` (`S5-D1` through `S5-D6`)
-- **Status:** Implemented and verified locally (uncommitted on `feature/stage-5-ingredient-intelligence`) — awaiting Product Owner review, formal acceptance, and Git commit/merge authorization.
+- **Commits:**
+  - `a16851d` — `feat: implement Stage 5 ingredient intelligence`
+  - `e1da6ca` — `merge: integrate Stage 5 Ingredient Intelligence into develop`
+- **Status:** Formally accepted, completed, and merged locally into `develop` (`e1da6ca`; not pushed to `origin`; `main` untouched at `f49ba0a`). **Milestone M4 (Ingredient Intelligence — Stage 5) complete.**
 
 ### Completed Work
 
@@ -193,10 +196,36 @@
 
 ---
 
+## Stage 6 — Recipe Details (Milestone M5)
+
+- **Date:** 11 December 2026
+- **Branch:** `feature/stage-6-recipe-details` (branched from local `develop` at `e1da6ca`)
+- **Decision Record:** `docs/decisions/STAGE_6_DECISION_LOG.md` (`S6-D1` through `S6-D11`; addendum recorded in `docs/decisions/PHASE_2_DECISION_LOG.md` §8)
+- **Implementation Plan:** `docs/planning/STAGE_6_IMPLEMENTATION_PLAN.md`
+- **Status:** Implemented and verified locally (uncommitted on `feature/stage-6-recipe-details`) — awaiting Product Owner review, formal acceptance, and Git commit/merge authorization.
+
+### Completed Work
+
+1. **Unit 1 — Strict Loaders, Quantity Scaling, Single-Recipe Analysis, Detailed Allergy Evaluation & Repository Helpers**
+   - Strengthened `src/types/catalogue.ts` and `src/services/catalogue/catalogueLoader.ts` with strict full-recipe Zod validation (`fullRecipeSchema`), single-chunk lazy `loadRecipeById(recipeId)`, and independent cached `loadAllergenMappings()` (`18 KB`) and `loadSubstitutions()` (`766 B`) without downloading `matching-index.json`.
+   - Implemented `src/services/ingredients/quantityScaler.ts` (`S6-D2`, `S6-D3`, `S6-D4`) supporting `1–100` servings, all `7` `QuantityType` values, original-quantity retention for nonlinear ingredients (`cat-spices`, salts including `ing-fruit-salt` in `cat-baking` and defensive salt fallback, leaveners/extracts, and fresh hot chillies) with clearly labelled generic guidance (`Adjust to taste` / `Scale cautiously`) never attributed to the recipe author, and D04 same-dimension measurement conversions (`metric`, `imperial`, `indian`) reusing Stage 5 `S5-D2` constants.
+   - Extracted shared single-recipe `analyzeRecipeIngredients` in `src/services/ingredients/matchingEngine.ts` (reporting `Unable to verify quantity` for scaled nonlinear ingredients in Detailed Mode) and exported read-only `getWhatCanICookSessionState()` from `src/hooks/useWhatCanICook.ts`.
+   - Implemented `src/services/allergy/evaluateRecipeAllergies.ts` (`S6-D5`) separating `verified` conflicts from `needs_review` uncertainty warnings, surfacing the V1.0 coconut policy note without classifying coconut as a tree nut, preserving `canGuaranteeSafety: false` + cross-contamination disclaimer, and excluding D02 dislikes.
+   - Added read-only repository helpers (`collectionsRepository.listMembershipsByRecipeId`, `cookingSessionsRepository.listActiveOrPausedByRecipeId`, `cookingSessionsRepository.getResumableSession`) with zero Dexie schema migration (`v1` unchanged).
+2. **Unit 2 — Route Handoff Contracts & Recipe Details Hooks**
+   - Extended `src/constants/routes.ts` with `buildCookingStudioPath` (`?servings=N` / `?sessionId=...`), `parseServingsParam`, `parseCookingStudioHandoffParams`, and `isValidCatalogueRecipeId` (`S6-D2`, `S6-D7`, `S6-D10`), leaving `src/features/cooking-studio/CookingStudioPage.tsx` untouched.
+   - Exposed `database` and `notifier` through `DatabaseProvider` / `databaseContext` so per-recipe hooks share the exact application database instance.
+   - Implemented `useRecipeDetails` (`Not Found` vs. `Recipe Unavailable` preserving active + soft-deleted personal records with zero orphan cleanup) and `useRecipePersonalData` (collections + inline creation, plain-text personal notes with Undo & D05 `RevisionConflictError` protection, read-only private rating, deterministic Active-before-Paused session selection, cross-tab `dbChangeNotifier` sync).
+3. **Unit 3 — Complete Responsive Recipe Details Page & Components**
+   - Replaced the Stage 1 placeholder in `src/features/recipe-details/RecipeDetailsPage.tsx` with a single scrolling 4-section page (`StickySectionNav` dynamically calibrated to `<header>` via `ResizeObserver`, `RecipeOverviewSection` side-by-side at `>=1024px` and stacked image-first below `1024px`, `ServingsControl`, `IngredientAnalysisSummary`, `IngredientsSection`, `AllergyInformationSection`, `InstructionsSection` with English/Hindi toggle for the `14` translated recipes + CC0 1.0 & unverified `Diet` provenance disclosure, `SaveToCookbookPanel`, `RecipeNotesPanel` with `UnsavedChangesDialog`, and `RecipeUnavailableState`).
+4. **Unit 4 — Testing, Regression & Integrity Verification**
+   - Added unit, hook, component, integration, and Playwright Chromium E2E tests (`quantityScaler.test.ts`, `evaluateRecipeAllergies.test.ts`, `useRecipeDetails.test.tsx`, `useRecipePersonalData.test.tsx`, `RecipeDetailsPage.test.tsx`, `tests/e2e/recipe-details.spec.ts`, plus extensions to `catalogueLoader.test.ts`, `matchingEngine.test.ts`, `routes.test.ts`, `database.test.ts`).
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 5 Closure & Milestone M4:** Product Owner review, formal acceptance of Stage 5, and authorized commit/merge of `feature/stage-5-ingredient-intelligence` into `develop`.
-- **Stage 6 — Recipe Details:** Recipe Details page, serving scaling (`S5-D5`), and allergen conflict/incomplete UI.
+- **Stage 6 Closure & Milestone M5:** Product Owner review, formal acceptance of Stage 6, and authorized commit/merge of `feature/stage-6-recipe-details` into `develop`.
 - **Stage 7 — Cooking Studio:** Task DAG execution UI, independent task timers, exclusive cross-tab session locking via Web Locks + fallback (`D12`), and monotonic clock-safe timer recovery (`D13`).
 - **Stage 8 — My Cookbook:** Favourites, collections, auto 2×2 collage covers, notes, private ratings, and history UI.
 - **Stage 9 — Meal Planner & Settings:** Seven-day planner UI, D04 preference surfaces, allergy/dislike/timer settings UI, full multi-batch staged JSON Backup/Restore engine (`D11`), and Recently Deleted UI.

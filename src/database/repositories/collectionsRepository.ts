@@ -165,6 +165,19 @@ export function createCollectionsRepository(
       }
     },
 
+    /** Lists active collection memberships for a recipe using the existing `recipeId` index. */
+    async listMembershipsByRecipeId(recipeId: string): Promise<CollectionRecipeRecord[]> {
+      const validId = validateOrThrow(nonEmptyIdSchema, recipeId, 'collectionRecipes.recipeId');
+      try {
+        const rows = await database.collectionRecipes.where('recipeId').equals(validId).toArray();
+        return rows
+          .filter((r) => r.deletedAt === null)
+          .sort((a, b) => a.addedAt.localeCompare(b.addedAt));
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
     /**
      * Adds a recipe to an active collection; enforces active parent collection
      * and one active (collectionId, recipeId) pair atomically (Blueprint §12.1).

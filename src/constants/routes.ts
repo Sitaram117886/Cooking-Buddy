@@ -33,10 +33,132 @@ export const PRIMARY_NAV_DESTINATIONS: readonly PrimaryNavDestination[] = [
   { id: 'shopping-list', label: 'Shopping List', path: ROUTES.SHOPPING_LIST },
 ] as const;
 
-export function buildRecipeDetailsPath(recipeId: string): string {
-  return `/recipes/${encodeURIComponent(recipeId)}`;
+export const CATALOGUE_RECIPE_ID_PATTERN = /^cb-in-\d{5,}$/;
+
+export function isValidCatalogueRecipeId(recipeId: string): boolean {
+  return CATALOGUE_RECIPE_ID_PATTERN.test(recipeId.trim());
 }
 
-export function buildCookingStudioPath(recipeId: string): string {
-  return `/recipes/${encodeURIComponent(recipeId)}/cook`;
+/**
+ * Parses an incoming `?servings=N` query parameter strictly as an integer in `1..100` (S6-D2).
+ * Invalid, non-integer, out-of-range, or empty inputs safely fall back to `fallbackServings`.
+ */
+export function parseServingsParam(
+  rawValue: string | null | undefined,
+  fallbackServings: number,
+): number {
+  if (!rawValue) {
+    return fallbackServings;
+  }
+  const trimmed = rawValue.trim();
+  if (!/^\d+$/.test(trimmed)) {
+    return fallbackServings;
+  }
+  const parsed = Number(trimmed);
+  if (!Number.isSafeInteger(parsed) || parsed < 1 || parsed > 100) {
+    return fallbackServings;
+  }
+  return parsed;
+}
+
+export interface CookingStudioPathOptions {
+  readonly servings?: number;
+  readonly sessionId?: string;
+}
+
+export interface CookingStudioHandoffParams {
+  readonly mode: 'resume' | 'new';
+  readonly sessionId: string | null;
+  readonly servings: number | null;
+  readonly hasInvalidSessionParam: boolean;
+  readonly hasInvalidServingsParam: boolean;
+}
+
+export function buildRecipeDetailsPath(
+  recipeId: string,
+  options?: { readonly servings?: number },
+): string {
+  const base = `/recipes/${encodeURIComponent(recipeId)}`;
+  if (
+    options?.servings !== undefined &&
+    Number.isInteger(options.servings) &&
+    options.servings >= 1 &&
+    options.servings <= 100
+  ) {
+    return `${base}?servings=${options.servings}`;
+  }
+  return base;
+}
+
+/**
+ * Builds the Cooking Studio route handoff path (S6-D10):
+ * - Resume existing session: `/recipes/:recipeId/cook?sessionId=...`
+ * - Start new session with servings: `/recipes/:recipeId/cook?servings=N`
+ */
+export function buildCookingStudioPath(
+  recipeId: string,
+  options?: CookingStudioPathOptions,
+): string {
+  const base = `/recipes/${encodeURIComponent(recipeId)}/cook`;
+  const trimmedSessionId = options?.sessionId?.trim();
+  if (trimmedSessionId) {
+    return `${base}?sessionId=${encodeURIComponent(trimmedSessionId)}`;
+  }
+  if (
+    options?.servings !== undefined &&
+    Number.isInteger(options.servings) &&
+    options.servings >= 1 &&
+    options.servings <= 100
+  ) {
+    return `${base}?servings=${options.servings}`;
+  }
+  return base;
+}
+
+/**
+ * Pure parser for Cooking Studio handoff query parameters (S6-D10).
+ * Validates `?sessionId` and `?servings` gracefully without throwing on malformed input.
+ */
+export function parseCookingStudioHandoffParams(
+  search: string | URLSearchParams,
+): CookingStudioHandoffParams {
+  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
+
+  const rawSession = params.get('sessionId');
+  const rawServings = params.get('servings');
+
+  let sessionId: string | null = null;
+  let hasInvalidSessionParam = false;
+  if (rawSession !== null) {
+    const trimmed = rawSession.trim();
+    if (trimmed.length >= 1 && trimmed.length <= 128 && /^[a-zA-Z0-9_-]+$/.test(trimmed)) {
+      sessionId = trimmed;
+    } else {
+      hasInvalidSessionParam = true;
+    }
+  }
+
+  let servings: number | null = null;
+  let hasInvalidServingsParam = false;
+  if (rawServings !== null) {
+    const trimmed = rawServings.trim();
+    if (/^\d+$/.test(trimmed)) {
+      const parsed = Number(trimmed);
+      if (Number.isSafeInteger(parsed) && parsed >= 1 && parsed <= 100) {
+        servings = parsed;
+      } else {
+        hasInvalidServingsParam = true;
+      }
+    } else {
+      hasInvalidServingsParam = true;
+    }
+  }
+
+  return {
+    mode: sessionId !== null ? 'resume' : 'new',
+    sessionId,
+    servings,
+    hasInvalidSessionParam,
+    hasInvalidServingsParam,
+  };
 }

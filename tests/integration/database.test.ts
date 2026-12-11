@@ -973,4 +973,97 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
     expect(await db.recentlyDeleted.get(delF3.deletedRecordId)).toBeUndefined();
     expect(await favouritesRepo.getByRecipeId(f3.recipeId)).toBeDefined();
   });
+
+  it('lists active collection memberships by recipeId and selects deterministic resumable cooking sessions', async () => {
+    const c1 = await collectionsRepo.createCollection({ name: 'Weeknight' }, { now: T0 });
+    const c2 = await collectionsRepo.createCollection({ name: 'Sunday Feast' }, { now: T1 });
+    const m1 = await collectionsRepo.addRecipeToCollection(c1.collectionId, 'cb-in-00050', {
+      now: T0,
+    });
+    await collectionsRepo.addRecipeToCollection(c2.collectionId, 'cb-in-00050', { now: T1 });
+    expect(await collectionsRepo.listMembershipsByRecipeId('cb-in-00050')).toHaveLength(2);
+
+    await collectionsRepo.removeRecipeFromCollection(m1.id, 1, { now: T2 });
+    const remaining = await collectionsRepo.listMembershipsByRecipeId('cb-in-00050');
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]?.collectionId).toBe(c2.collectionId);
+
+    // Deterministic active/paused cooking session selection: Active beats Paused, newer Paused beats older Paused
+    const sPausedOlder = await cookingSessionsRepo.startSession(
+      {
+        recipeId: 'cb-in-00050',
+        servings: 4,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00050', '1.0.0'),
+      },
+      { now: T0 },
+    );
+    await cookingSessionsRepo.autosaveSession(
+      sPausedOlder.sessionId,
+      1,
+      { status: 'Paused', pausedAt: T0 },
+      { now: T0 },
+    );
+
+    const sPausedNewer = await cookingSessionsRepo.startSession(
+      {
+        recipeId: 'cb-in-00050',
+        servings: 6,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00050', '1.0.0'),
+      },
+      { now: T1 },
+    );
+    await cookingSessionsRepo.autosaveSession(
+      sPausedNewer.sessionId,
+      1,
+      { status: 'Paused', pausedAt: T1 },
+      { now: T1 },
+    );
+
+    const sActive = await cookingSessionsRepo.startSession(
+      {
+        recipeId: 'cb-in-00050',
+        servings: 8,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00050', '1.0.0'),
+      },
+      { now: T0 },
+    );
+
+    const ordered = await cookingSessionsRepo.listActiveOrPausedByRecipeId('cb-in-00050');
+    expect(ordered.map((s) => s.sessionId)).toEqual([
+      sActive.sessionId,
+      sPausedNewer.sessionId,
+      sPausedOlder.sessionId,
+    ]);
+
+    // getResumableSession validation (S6-D10)
+    expect((await cookingSessionsRepo.getResumableSession('', 'cb-in-00050')).status).toBe(
+      'invalid_or_unavailable',
+    );
+    expect(
+      (await cookingSessionsRepo.getResumableSession('sess_missing', 'cb-in-00050')).status,
+    ).toBe('invalid_or_unavailable');
+    const mismatch = await cookingSessionsRepo.getResumableSession(
+      sActive.sessionId,
+      'cb-in-99999',
+    );
+    expect(mismatch).toEqual({ status: 'invalid_or_unavailable', reason: 'recipe_mismatch' });
+
+    const validResume = await cookingSessionsRepo.getResumableSession(
+      sPausedNewer.sessionId,
+      'cb-in-00050',
+    );
+    expect(validResume.status).toBe('valid');
+
+    await cookingSessionsRepo.completeSession(
+      sActive.sessionId,
+      1,
+      { activeDurationSeconds: 120 },
+      { now: T2 },
+    );
+    const completedCheck = await cookingSessionsRepo.getResumableSession(
+      sActive.sessionId,
+      'cb-in-00050',
+    );
+    expect(completedCheck).toEqual({ status: 'invalid_or_unavailable', reason: 'not_resumable' });
+  });
 });
