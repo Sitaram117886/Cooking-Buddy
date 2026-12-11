@@ -1,6 +1,6 @@
 import { Link, isRouteErrorResponse, useRouteError } from 'react-router';
-import { AlertCircle } from 'lucide-react';
-import { Container, Surface } from '@/components/ui';
+import { ErrorState } from '@/components/common';
+import { Container } from '@/components/ui';
 import { ROUTES } from '@/constants/routes';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 
@@ -12,23 +12,27 @@ export function RouteErrorFallback() {
     ? `${error.status} ${error.statusText}`
     : 'An unexpected error occurred while loading this page.';
 
+  const handleRetry = () => {
+    window.location.reload();
+  };
+
   return (
     <Container className="py-12">
-      <Surface variant="elevated" padding="lg" role="alert" className="mx-auto max-w-xl space-y-4">
-        <div className="flex items-center gap-2.5 text-[var(--color-status-danger)]">
-          <AlertCircle className="h-5 w-5" aria-hidden="true" />
-          <h1 className="text-2xl font-semibold">Unable to display this page</h1>
-        </div>
-        <p className="text-[var(--color-text-secondary)]">{message}</p>
-        <div>
+      <ErrorState
+        headingLevel="h1"
+        title="Unable to display this page"
+        message={message}
+        preservedInputNote="Your locally saved personal data remains intact."
+        onRetry={handleRetry}
+        secondaryAction={
           <Link
             to={ROUTES.EXPLORE}
-            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-on-accent)] hover:bg-[var(--color-accent-primary-hover)]"
+            className="inline-flex min-h-11 items-center rounded-[var(--radius-md)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-primary)] no-underline transition-colors hover:bg-[var(--cb-beige-200)]"
           >
             Back to Explore
           </Link>
-        </div>
-      </Surface>
+        }
+      />
     </Container>
   );
 }

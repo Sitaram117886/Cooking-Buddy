@@ -56,6 +56,25 @@
   }
 }
 
+@keyframes cb-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+.cb-skeleton {
+  background: linear-gradient(90deg, var(--cb-beige-200) 0%, var(--cb-neutral-200) 100%);
+  animation: cb-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.cb-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

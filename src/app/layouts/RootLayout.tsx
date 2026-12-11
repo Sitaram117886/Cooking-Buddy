@@ -1,79 +1,58 @@
 import { Suspense } from 'react';
-import { Link, NavLink, Outlet, ScrollRestoration } from 'react-router';
-import { Settings } from 'lucide-react';
-import { LoadingFallback, SkipLink } from '@/components/common';
+import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
+import { DesktopTopNav, MobileBottomNav, ProfileSettingsButton } from '@/components/navigation';
 import { Container } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
-import { PRIMARY_NAV_DESTINATIONS, ROUTES } from '@/constants/routes';
-import { cn } from '@/utils/cn';
+import { ROUTES } from '@/constants/routes';
 
 /**
- * Minimal Stage 1 root layout to support client-side routing verification.
- * Full responsive desktop top navigation and mobile fixed bottom navigation
- * are implemented in Stage 3 (Shared UI & Shell).
+ * Responsive V1.0 application shell (Blueprint §3, §4.1):
+ * - >=640px: horizontal top navigation + top-right Profile icon opening Settings
+ * - <640px: compact brand header + top-right Profile icon + fixed bottom navigation
+ * - Global offline banner and mobile bottom clearance
  */
 export function RootLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
 
-      <header className="border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/90 backdrop-blur-xs">
-        <Container className="flex flex-wrap items-center justify-between gap-4 py-3.5">
+      <header className="sticky top-0 z-[var(--z-nav)] border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/95 backdrop-blur-sm">
+        <Container className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 sm:py-3 lg:flex-nowrap">
           <Link
             to={ROUTES.EXPLORE}
-            className="flex items-baseline gap-2.5 text-[var(--color-text-primary)] no-underline"
+            className="order-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[var(--radius-sm)] text-[var(--color-text-primary)] no-underline"
           >
-            <span className="font-[family-name:var(--font-heading)] text-xl font-bold tracking-tight">
+            <span className="font-[family-name:var(--font-heading)] text-xl font-bold tracking-tight sm:text-2xl">
               {APP_NAME}
             </span>
-            <span className="hidden text-xs text-[var(--color-text-muted)] sm:inline">
+            <span className="hidden text-xs text-[var(--color-text-muted)] xl:inline">
               {APP_TAGLINE}
             </span>
           </Link>
 
-          <nav aria-label="Primary navigation" className="flex flex-wrap items-center gap-1.5">
-            {PRIMARY_NAV_DESTINATIONS.map((destination) => (
-              <NavLink
-                key={destination.id}
-                to={destination.path}
-                end={destination.path === ROUTES.EXPLORE}
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-[var(--radius-sm)] px-3 py-1.5 text-sm font-medium transition-colors duration-[var(--motion-fast)]',
-                    isActive
-                      ? 'bg-[var(--color-accent-primary-soft)] text-[var(--color-accent-primary-hover)]'
-                      : 'text-[var(--color-text-secondary)] hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)]',
-                  )
-                }
-              >
-                {destination.label}
-              </NavLink>
-            ))}
+          <div className="order-3 hidden w-full min-w-0 sm:block lg:order-2 lg:w-auto">
+            <DesktopTopNav />
+          </div>
 
-            <NavLink
-              to={ROUTES.SETTINGS}
-              aria-label="Settings"
-              className={({ isActive }) =>
-                cn(
-                  'ml-1 inline-flex min-h-9 min-w-9 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] p-2 transition-colors duration-[var(--motion-fast)]',
-                  isActive
-                    ? 'bg-[var(--color-accent-primary-soft)] text-[var(--color-accent-primary-hover)]'
-                    : 'bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)]',
-                )
-              }
-            >
-              <Settings className="h-4 w-4" aria-hidden="true" />
-            </NavLink>
-          </nav>
+          <div className="order-2 flex shrink-0 items-center lg:order-3">
+            <ProfileSettingsButton />
+          </div>
         </Container>
       </header>
 
-      <main id="main-content" className="flex-1">
+      <OfflineBanner />
+
+      <main
+        id="main-content"
+        className="flex-1 pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+1rem)] sm:pb-8"
+      >
         <Suspense fallback={<LoadingFallback />}>
           <Outlet />
         </Suspense>
       </main>
 
+      <MobileBottomNav />
       <ScrollRestoration />
     </div>
   );
