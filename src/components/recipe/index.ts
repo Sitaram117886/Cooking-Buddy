@@ -1,3 +1,4 @@
+export { FavouriteButton, type FavouriteButtonProps } from './FavouriteButton';
 export {
   RecipeCard,
   type RecipeCardAllergyIndicator,
