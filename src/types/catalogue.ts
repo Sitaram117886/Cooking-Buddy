@@ -22,6 +22,11 @@ export interface ManifestSearchIndexEntry extends ManifestFileEntry {
   readonly recipeCount: number;
 }
 
+export interface ManifestMatchingIndexEntry extends ManifestFileEntry {
+  readonly recipeCount: number;
+  readonly ingredientRowCount: number;
+}
+
 export interface CatalogueManifest {
   readonly schemaVersion: string;
   readonly catalogueVersion: string;
@@ -42,6 +47,7 @@ export interface CatalogueManifest {
     readonly includesEquipmentFields: boolean;
   };
   readonly searchIndex: ManifestSearchIndexEntry;
+  readonly matchingIndex: ManifestMatchingIndexEntry;
   readonly chunks: readonly ManifestChunkEntry[];
   readonly referenceData: {
     readonly ingredientDictionary: ManifestFileEntry;
@@ -96,9 +102,16 @@ export interface CatalogueIngredientEntry {
   readonly distinctFrom: readonly string[];
 }
 
+export interface CatalogueIngredientCategory {
+  readonly categoryId: string;
+  readonly displayName: string;
+  readonly description?: string;
+}
+
 export interface CatalogueIngredientDictionary {
   readonly schemaVersion: string;
   readonly assumesStaplesAvailable: boolean;
+  readonly categories: readonly CatalogueIngredientCategory[];
   readonly ingredients: readonly CatalogueIngredientEntry[];
 }
 
@@ -111,9 +124,64 @@ export interface CatalogueAliasMapping {
   readonly isCanonical: boolean;
 }
 
+export interface CatalogueAmbiguousTerm {
+  readonly term: string;
+  readonly normalizedTerm: string;
+  readonly reason: string;
+  readonly candidateIngredientIds: readonly string[];
+  readonly handlingPolicy: string;
+}
+
 export interface CatalogueNormalizationMappings {
   readonly schemaVersion: string;
   readonly aliasToIngredient: readonly CatalogueAliasMapping[];
+  readonly ambiguousOrCompoundTerms: readonly CatalogueAmbiguousTerm[];
+}
+
+export type SubstitutionApprovalStatus = 'approved' | 'pending_review' | 'rejected';
+
+export interface CatalogueSubstitutionEntry {
+  readonly substitutionId: string;
+  readonly recipeId: string;
+  readonly originalIngredientId: string;
+  readonly substituteIngredientId: string;
+  readonly ratio: number;
+  readonly notes: string;
+  readonly approvalStatus: SubstitutionApprovalStatus;
+}
+
+export interface CatalogueSubstitutionsFile {
+  readonly schemaVersion: string;
+  readonly policy: string;
+  readonly approvedSubstitutions: readonly CatalogueSubstitutionEntry[];
+}
+
+export interface MatchingRecipeIngredientRow {
+  readonly ingredientId: string;
+  readonly role: IngredientRole;
+  readonly quantity: number | null;
+  readonly quantityMax: number | null;
+  readonly unit: string | null;
+  readonly unitNormalized: string | null;
+  readonly quantityType: QuantityType;
+}
+
+export interface MatchingRecipeEntry {
+  readonly recipeId: string;
+  readonly ingredients: readonly MatchingRecipeIngredientRow[];
+}
+
+export interface CatalogueMatchingIndex {
+  readonly schemaVersion: string;
+  readonly catalogueVersion: string;
+  readonly recipeCount: number;
+  readonly ingredientRowCount: number;
+  readonly recipes: readonly MatchingRecipeEntry[];
+}
+
+export interface CatalogueMatchingBundle {
+  readonly matchingIndex: CatalogueMatchingIndex;
+  readonly substitutions: CatalogueSubstitutionsFile;
 }
 
 export interface CatalogueCuisineTopLevelGroup {

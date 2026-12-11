@@ -14,7 +14,7 @@
 | Output File | Contents | Record Count |
 | :--- | :--- | ---: |
 | `recipe-data/ingredients/dictionary.json` | Categories (`14`) + canonical ingredients | 266 ingredients |
-| `recipe-data/ingredients/normalization_mappings.json` | Exact alias lookup (`1094` keys; `828` non-canonical aliases) + ambiguous/compound review list (`14`) | 1,094 lookup keys |
+| `recipe-data/ingredients/normalization_mappings.json` | Exact alias lookup (`1096` keys; `830` non-canonical aliases) + ambiguous/compound review list (`15`) | 1,096 lookup keys |
 | `recipe-data/ingredients/substitutions.json` | Approved recipe-specific substitution schema (zero fabricated substitutes) | 0 approved entries |
 | `recipe-data/allergens/allergens.json` | Central allergen catalogue (peanuts strictly separate from tree nuts) | 13 allergens |
 | `recipe-data/allergens/ingredient_allergen_mappings.json` | Ingredient-to-allergen mappings (`51` verified, `16` needs_review) | 67 mappings |
@@ -30,9 +30,9 @@ Every ingredient mention across the `5,705` Part 1 `Approved` recipes was evalua
 
 | Metric | Mentions | Share | Unique Stripped Phrases |
 | :--- | ---: | ---: | ---: |
-| Mapped to canonical `ingredientId` | 64,631 | 93.00% | 409 |
+| Mapped to canonical `ingredientId` | 64,634 | 93.01% | 410 |
 | Flagged as ambiguous / compound (not silently guessed) | 989 | 1.42% | 12 |
-| Unresolved / unmapped (preserved as original text for iterative expansion) | 3,872 | 5.57% | 1,285 |
+| Unresolved / unmapped (preserved as original text for iterative expansion) | 3,869 | 5.57% | 1,284 |
 | **Total Approved-Pool Ingredient Mentions** | **69,492** | **100.00%** | **1,706** |
 
 ---
@@ -48,6 +48,7 @@ Every ingredient mention across the `5,705` Part 1 `Approved` recipes was evalua
 | `dhania` | 0 | `ing-coriander-leaves`, `ing-coriander-seeds`, `ing-coriander-powder` | `require_context_or_manual_review` |
 | `dhaniya` | 0 | `ing-coriander-leaves`, `ing-coriander-seeds`, `ing-coriander-powder` | `require_context_or_manual_review` |
 | `ginger garlic paste` | 292 | `ing-ginger-fresh`, `ing-garlic` | `compound_ingredient_review` |
+| `lal mirch` | 0 | `ing-red-chilli-fresh`, `ing-red-chilli-dry`, `ing-red-chilli-powder` | `require_context_or_manual_review` |
 | `mixed dry fruits` | 14 | `ing-raisins`, `ing-dates`, `ing-dried-figs`, `ing-almond`, `ing-cashew`, `ing-pistachio`, `ing-walnut` | `compound_allergen_review` |
 | `mixed herbs` | 71 | `ing-oregano-dried`, `ing-thyme-dried`, `ing-rosemary`, `ing-basil-leaves` | `compound_ingredient_review` |
 | `mixed nuts` | 51 | `ing-almond`, `ing-cashew`, `ing-walnut`, `ing-pistachio`, `ing-peanut` | `compound_allergen_review` |

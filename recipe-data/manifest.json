@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "catalogueVersion": "1.0.0",
-  "catalogueContentSha256": "0962adc1cb138f6b3055e3878f5a30e6b0a4a12c5c85274983384272fe7bfe6e",
+  "catalogueContentSha256": "5000a6c2678a5ef54998efaf3c2072d0c9f36c921e1e9a37baf3968bff4b2e26",
   "provenance": {
     "sourceFile": "data/raw/IndianFoodDatasetCSV.csv",
     "sourceCsvSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
@@ -48,6 +48,13 @@
     "recipeCount": 2594,
     "sha256": "e17df0f7e105f8128d7d46046d46428c03031ce267c2dc2eea1709bca2031cf2",
     "byteSize": 1667093
+  },
+  "matchingIndex": {
+    "path": "matching-index.json",
+    "recipeCount": 2594,
+    "ingredientRowCount": 28924,
+    "sha256": "41f63d005b87d0ad9dbcefa2e668c5f42ce024b50e69df9675f76d9d0ca1d2dd",
+    "byteSize": 1908789
   },
   "chunks": [
     {
@@ -153,13 +160,13 @@
   "referenceData": {
     "ingredientDictionary": {
       "path": "ingredients/dictionary.json",
-      "sha256": "9ec8cd13140c6993f4da0849937fe1136b714f23ac1a511ebf6a9ca088106c66",
-      "byteSize": 188883
+      "sha256": "f469af90db720a3a4ce16446b0f111df83f428d8ad120b33900b22fed262799e",
+      "byteSize": 189121
     },
     "ingredientNormalization": {
       "path": "ingredients/normalization_mappings.json",
-      "sha256": "d3601c6d3bfc26a1339f8b45b0729298ed69266fc353159e642540fe966e506c",
-      "byteSize": 252569
+      "sha256": "35b942ab9a34b4144b6c2f7b2ee00dc43de394d98d2f9b69fa00bc08e0cae09e",
+      "byteSize": 253478
     },
     "ingredientSubstitutions": {
       "path": "ingredients/substitutions.json",

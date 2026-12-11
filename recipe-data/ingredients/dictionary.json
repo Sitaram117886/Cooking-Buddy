@@ -5937,6 +5937,16 @@
           "language": "en"
         },
         {
+          "alias": "red chili",
+          "normalized": "red chili",
+          "language": "en"
+        },
+        {
+          "alias": "red chilies",
+          "normalized": "red chilies",
+          "language": "en"
+        },
+        {
           "alias": "taza lal mirch",
           "normalized": "taza lal mirch",
           "language": "hi"
@@ -5947,7 +5957,7 @@
         "ing-red-chilli-dry",
         "ing-red-chilli-powder"
       ],
-      "approvedPoolMentions": 59
+      "approvedPoolMentions": 62
     },
     {
       "ingredientId": "ing-red-chilli-powder",

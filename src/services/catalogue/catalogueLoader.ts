@@ -6,9 +6,13 @@ import type {
   CatalogueDiscoveryBundle,
   CatalogueIngredientDictionary,
   CatalogueManifest,
+  CatalogueMatchingBundle,
+  CatalogueMatchingIndex,
   CatalogueNormalizationMappings,
   CatalogueRecipeChunk,
   CatalogueSearchIndex,
+  CatalogueSubstitutionsFile,
+  MatchingRecipeEntry,
 } from '@/types/catalogue';
 
 export type FetchLike = (input: string) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
@@ -63,6 +67,10 @@ const manifestSchema = z.object({
   searchIndex: manifestFileEntrySchema.extend({
     recipeCount: z.number().int().nonnegative(),
   }),
+  matchingIndex: manifestFileEntrySchema.extend({
+    recipeCount: z.number().int().nonnegative(),
+    ingredientRowCount: z.number().int().nonnegative(),
+  }),
   chunks: z.array(
     manifestFileEntrySchema.extend({
       chunkId: z.string().min(1),
@@ -111,6 +119,13 @@ const searchIndexSchema = z.object({
 const dictionarySchema = z.object({
   schemaVersion: z.string().min(1),
   assumesStaplesAvailable: z.boolean(),
+  categories: z.array(
+    z.object({
+      categoryId: z.string().min(1),
+      displayName: z.string().min(1),
+      description: z.string().optional(),
+    }),
+  ),
   ingredients: z.array(
     z.object({
       ingredientId: z.string().min(1),
@@ -140,6 +155,73 @@ const normalizationSchema = z.object({
       canonicalName: z.string().min(1),
       language: z.string().min(1),
       isCanonical: z.boolean(),
+    }),
+  ),
+  ambiguousOrCompoundTerms: z.array(
+    z.object({
+      term: z.string().min(1),
+      normalizedTerm: z.string().min(1),
+      reason: z.string().min(1),
+      candidateIngredientIds: z.array(z.string().min(1)),
+      handlingPolicy: z.string().min(1),
+    }),
+  ),
+});
+
+const substitutionEntrySchema = z.object({
+  substitutionId: z.string().min(1),
+  recipeId: z.string().min(1),
+  originalIngredientId: z.string().min(1),
+  substituteIngredientId: z.string().min(1),
+  ratio: z.number().positive(),
+  notes: z.string(),
+  approvalStatus: z.enum(['approved', 'pending_review', 'rejected']),
+});
+
+const substitutionsFileSchema = z.object({
+  schemaVersion: z.string().min(1),
+  policy: z.string().min(1),
+  approvedSubstitutions: z.array(substitutionEntrySchema),
+});
+
+const quantityTypeSchema = z.enum([
+  'exact',
+  'approximate',
+  'range',
+  'to_taste',
+  'as_required',
+  'unspecified',
+  'unknown',
+]);
+
+const matchingIngredientTupleSchema = z.tuple([
+  z.string().min(1), // ingredientId
+  z.enum(['essential', 'optional']), // role
+  z.number().positive().nullable(), // quantity
+  z.number().positive().nullable(), // quantityMax
+  z.string().min(1).nullable(), // unit (original)
+  z.string().min(1).nullable(), // unitNormalized
+  quantityTypeSchema, // quantityType
+]);
+
+const rawMatchingIndexSchema = z.object({
+  schemaVersion: z.string().min(1),
+  catalogueVersion: z.string().min(1),
+  recipeCount: z.number().int().nonnegative(),
+  ingredientRowCount: z.number().int().nonnegative(),
+  tupleFields: z.tuple([
+    z.literal('ingredientId'),
+    z.literal('role'),
+    z.literal('quantity'),
+    z.literal('quantityMax'),
+    z.literal('unit'),
+    z.literal('unitNormalized'),
+    z.literal('quantityType'),
+  ]),
+  recipes: z.array(
+    z.object({
+      recipeId: z.string().min(1),
+      ingredients: z.array(matchingIngredientTupleSchema),
     }),
   ),
 });
@@ -202,6 +284,8 @@ const DEFAULT_BASE_URL = '/recipe-data';
 
 let cachedBundle: CatalogueDiscoveryBundle | null = null;
 let inFlightBundlePromise: Promise<CatalogueDiscoveryBundle> | null = null;
+let cachedMatchingBundle: CatalogueMatchingBundle | null = null;
+let inFlightMatchingPromise: Promise<CatalogueMatchingBundle> | null = null;
 const chunkCache = new Map<string, Promise<CatalogueRecipeChunk>>();
 
 function resolveUrl(baseUrl: string, relPath: string): string {
@@ -398,6 +482,104 @@ export async function loadRecipeChunk(
   return promise;
 }
 
+/**
+ * Lazily loads and caches the compact ingredient-matching index and substitutions reference
+ * (Stage 5 S5-D1). Never loads full recipe chunks.
+ * Deduplicates concurrent requests and evicts rejected promises so retry works cleanly.
+ */
+export function loadMatchingBundle(
+  options?: CatalogueLoaderOptions,
+): Promise<CatalogueMatchingBundle> {
+  if (cachedMatchingBundle) {
+    return Promise.resolve(cachedMatchingBundle);
+  }
+  if (inFlightMatchingPromise) {
+    return inFlightMatchingPromise;
+  }
+
+  const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+
+  const promise = (async (): Promise<CatalogueMatchingBundle> => {
+    const discovery = await loadDiscoveryBundle(options);
+
+    const [rawMatching, substitutions] = await Promise.all([
+      fetchJsonValidated(
+        baseUrl,
+        discovery.manifest.matchingIndex.path,
+        rawMatchingIndexSchema,
+        fetchFn,
+      ),
+      fetchJsonValidated(
+        baseUrl,
+        discovery.manifest.referenceData.ingredientSubstitutions.path,
+        substitutionsFileSchema,
+        fetchFn,
+      ) as Promise<CatalogueSubstitutionsFile>,
+    ]);
+
+    if (rawMatching.recipeCount !== rawMatching.recipes.length) {
+      throw new CatalogueLoadError(
+        'INVALID_DATA',
+        discovery.manifest.matchingIndex.path,
+        `Matching index recipeCount (${rawMatching.recipeCount}) did not match loaded array length (${rawMatching.recipes.length}).`,
+      );
+    }
+
+    let countedRows = 0;
+    const unpackedRecipes: MatchingRecipeEntry[] = rawMatching.recipes.map((entry) => {
+      countedRows += entry.ingredients.length;
+      return {
+        recipeId: entry.recipeId,
+        ingredients: entry.ingredients.map(
+          ([ingredientId, role, quantity, quantityMax, unit, unitNormalized, quantityType]) => ({
+            ingredientId,
+            role,
+            quantity,
+            quantityMax,
+            unit,
+            unitNormalized,
+            quantityType,
+          }),
+        ),
+      };
+    });
+
+    if (rawMatching.ingredientRowCount !== countedRows) {
+      throw new CatalogueLoadError(
+        'INVALID_DATA',
+        discovery.manifest.matchingIndex.path,
+        `Matching index ingredientRowCount (${rawMatching.ingredientRowCount}) did not match unpacked row count (${countedRows}).`,
+      );
+    }
+
+    const matchingIndex: CatalogueMatchingIndex = {
+      schemaVersion: rawMatching.schemaVersion,
+      catalogueVersion: rawMatching.catalogueVersion,
+      recipeCount: rawMatching.recipeCount,
+      ingredientRowCount: rawMatching.ingredientRowCount,
+      recipes: unpackedRecipes,
+    };
+
+    const result: CatalogueMatchingBundle = {
+      matchingIndex,
+      substitutions,
+    };
+    cachedMatchingBundle = result;
+    return result;
+  })().catch((error: unknown) => {
+    inFlightMatchingPromise = null;
+    throw error;
+  });
+
+  inFlightMatchingPromise = promise;
+  return promise;
+}
+
+export function getCachedMatchingBundle(): CatalogueMatchingBundle | null {
+  return cachedMatchingBundle;
+}
+
 export function getCachedDiscoveryBundle(): CatalogueDiscoveryBundle | null {
   return cachedBundle;
 }
@@ -405,5 +587,7 @@ export function getCachedDiscoveryBundle(): CatalogueDiscoveryBundle | null {
 export function resetCatalogueLoaderCache(): void {
   cachedBundle = null;
   inFlightBundlePromise = null;
+  cachedMatchingBundle = null;
+  inFlightMatchingPromise = null;
   chunkCache.clear();
 }

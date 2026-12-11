@@ -29,7 +29,7 @@ class TestReferenceDefinitionsAndNormalization(unittest.TestCase):
         validate_reference_definitions()
         alias_map, ambiguous_map = build_alias_lookup()
         self.assertGreaterEqual(len(alias_map), 1000)
-        self.assertEqual(len(ambiguous_map), 14)
+        self.assertEqual(len(ambiguous_map), 15)
         self.assertEqual(set(alias_map.keys()) & set(ambiguous_map.keys()), set())
 
         # Option 1 alias, ambiguous terms, and kept-unresolved brand/alternative phrases
@@ -99,10 +99,18 @@ class TestReferenceDefinitionsAndNormalization(unittest.TestCase):
             alias_map["egg"]["ingredientId"],
         )
 
-        # Bare ambiguous coriander / dhaniya must be flagged rather than guessed
-        for bare in ("coriander", "dhaniya", "dhania"):
+        # Bare ambiguous coriander / dhaniya and lal mirch must be flagged rather than guessed
+        for bare in ("coriander", "dhaniya", "dhania", "lal mirch"):
             self.assertIn(bare, ambiguous_map)
             self.assertNotIn(bare, alias_map)
+
+        # S5-D6 US spelling variants for fresh red chilli and lal mirch candidates
+        self.assertEqual(alias_map["red chili"]["ingredientId"], "ing-red-chilli-fresh")
+        self.assertEqual(alias_map["red chilies"]["ingredientId"], "ing-red-chilli-fresh")
+        self.assertEqual(
+            ambiguous_map["lal mirch"]["candidateIngredientIds"],
+            ["ing-red-chilli-fresh", "ing-red-chilli-dry", "ing-red-chilli-powder"],
+        )
 
 
 class TestGeneratedReferenceArtifacts(unittest.TestCase):

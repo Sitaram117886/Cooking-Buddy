@@ -8,7 +8,7 @@
 - **Source SHA-256:** `273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`
 - **Source bytes:** `24,151,935`
 - **Licence:** CC0 1.0 Universal (Public Domain Dedication)
-- **Catalogue content SHA-256:** `0962adc1cb138f6b3055e3878f5a30e6b0a4a12c5c85274983384272fe7bfe6e`
+- **Catalogue content SHA-256:** `5000a6c2678a5ef54998efaf3c2072d0c9f36c921e1e9a37baf3968bff4b2e26`
 - **Dietary filtering (D07):** Disabled (`dietaryFilteringEnabled: false`)
 - **Allergy safety guarantee:** Disabled (`canGuaranteeAllergySafety: false`)
 - **Immutable source layer:** Dedicated top-level `recipe.source` preserving all 15 original CSV columns verbatim as strings, separate from derived fields
