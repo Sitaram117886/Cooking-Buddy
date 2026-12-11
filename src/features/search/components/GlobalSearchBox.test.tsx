@@ -54,7 +54,7 @@ function SearchHarness({
   onSelectCuisine = vi.fn(),
 }: {
   onSubmitQuery?: (q: string) => void;
-  onSelectRecipe?: (id: string) => void;
+  onSelectRecipe?: (recipe: { recipeId: string; name: string }) => void;
   onSelectIngredient?: (ing: { ingredientId: string; canonicalName: string }) => void;
   onSelectCuisine?: (c: { cuisineDisplay: string }) => void;
 }) {
@@ -106,13 +106,34 @@ describe('GlobalSearchBox (live grouped suggestions & keyboard navigation)', () 
     expect(onSubmitQuery).not.toHaveBeenCalled();
   });
 
-  it('submits full query when Enter is pressed with no active suggestion highlighted', async () => {
+  it('submits full query when Enter is pressed with no active suggestion highlighted, even after Home/End cursor keys', async () => {
     const user = userEvent.setup();
     const onSubmitQuery = vi.fn();
-    render(<SearchHarness onSubmitQuery={onSubmitQuery} />);
+    const onSelectRecipe = vi.fn();
+    render(<SearchHarness onSubmitQuery={onSubmitQuery} onSelectRecipe={onSelectRecipe} />);
 
     const input = screen.getByRole('combobox', { name: 'Search recipes' });
-    await user.type(input, 'aloo{Enter}');
+    await user.type(input, 'aloo');
+    await user.keyboard('{Home}{End}{Enter}');
     expect(onSubmitQuery).toHaveBeenCalledWith('aloo');
+    expect(onSelectRecipe).not.toHaveBeenCalled();
+  });
+
+  it('passes full recipe suggestion metadata on both keyboard and mouse recipe suggestion selection', async () => {
+    const user = userEvent.setup();
+    const onSelectRecipe = vi.fn();
+    render(<SearchHarness onSelectRecipe={onSelectRecipe} />);
+
+    const input = screen.getByRole('combobox', { name: 'Search recipes' });
+    await user.type(input, 'aloo');
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(onSelectRecipe).toHaveBeenLastCalledWith(
+      expect.objectContaining({ recipeId: 'cb-in-00010', name: 'Aloo Gobi Recipe' }),
+    );
+
+    await user.clear(input);
+    await user.type(input, 'aloo');
+    await user.click(screen.getByRole('option', { name: /Aloo Gobi Recipe/i }));
+    expect(onSelectRecipe).toHaveBeenCalledTimes(2);
   });
 });

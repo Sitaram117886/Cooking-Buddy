@@ -19,7 +19,7 @@ export interface GlobalSearchBoxProps {
   value: string;
   onChange: (value: string) => void;
   onSubmitQuery: (query: string) => void;
-  onSelectRecipe: (recipeId: string) => void;
+  onSelectRecipe: (recipe: RecipeSuggestion) => void;
   onSelectIngredient: (ingredient: IngredientSuggestion) => void;
   onSelectCuisine: (cuisine: CuisineSuggestion) => void;
   engine: DiscoverySearchEngine | null;
@@ -100,7 +100,7 @@ export function GlobalSearchBox({
     setIsOpen(false);
     setActiveIndex(-1);
     if (entry.kind === 'recipe') {
-      onSelectRecipe(entry.item.recipeId);
+      onSelectRecipe(entry.item);
     } else if (entry.kind === 'ingredient') {
       onSelectIngredient(entry.item);
     } else {
@@ -131,18 +131,6 @@ export function GlobalSearchBox({
     if (event.key === 'ArrowUp') {
       event.preventDefault();
       setActiveIndex((prev) => (prev <= 0 ? flatItems.length - 1 : prev - 1));
-      return;
-    }
-
-    if (event.key === 'Home') {
-      event.preventDefault();
-      setActiveIndex(0);
-      return;
-    }
-
-    if (event.key === 'End') {
-      event.preventDefault();
-      setActiveIndex(flatItems.length - 1);
       return;
     }
 

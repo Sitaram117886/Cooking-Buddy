@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { SearchX, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { EmptyState, ErrorState, PageHeader, RecipeCardSkeleton } from '@/components/common';
 import { FavouriteButton, RecipeCard, type RecipeDifficulty } from '@/components/recipe';
@@ -36,7 +36,6 @@ function toggleInArray<T>(list: readonly T[], value: T): T[] {
  */
 export function SearchPage() {
   useDocumentTitle('Search Recipes');
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const catalogue = useCatalogue();
@@ -202,7 +201,7 @@ export function SearchPage() {
               onSubmitQuery={(submitted) =>
                 updateFilters((cur) => ({ ...cur, query: submitted.trim() }))
               }
-              onSelectRecipe={(recipeId) => void navigate(buildRecipeDetailsPath(recipeId))}
+              onSelectRecipe={(recipe) => updateFilters((cur) => ({ ...cur, query: recipe.name }))}
               onSelectIngredient={(ing) =>
                 updateFilters((cur) => ({ ...cur, query: ing.canonicalName }))
               }
@@ -301,14 +300,23 @@ export function SearchPage() {
             onRetry={catalogue.retry}
           />
         ) : (
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_minmax(0,1fr)]">
-            {/* Desktop sidebar filters */}
-            <aside aria-label="Search filters" className="hidden lg:block">
-              <Surface variant="elevated" padding="md" radius="lg" className="sticky top-20">
-                <h2 className="mb-4 text-lg font-semibold">Filters</h2>
-                {filterControlsElement ?? (
-                  <p className="text-sm text-[var(--color-text-muted)]">Loading filters…</p>
-                )}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:items-start">
+            {/* Desktop sidebar filters: sticky below header with independent vertical scrolling */}
+            <aside aria-label="Search filters" className="hidden lg:sticky lg:top-20 lg:block">
+              <Surface
+                variant="elevated"
+                padding="none"
+                radius="lg"
+                className="flex max-h-[calc(100dvh-6rem)] flex-col overflow-hidden"
+              >
+                <div className="shrink-0 border-b border-[var(--color-border-subtle)] px-4 py-3">
+                  <h2 className="text-lg font-semibold">Filters</h2>
+                </div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
+                  {filterControlsElement ?? (
+                    <p className="text-sm text-[var(--color-text-muted)]">Loading filters…</p>
+                  )}
+                </div>
               </Surface>
             </aside>
 
@@ -331,7 +339,9 @@ export function SearchPage() {
                     <p aria-live="polite">
                       {searchResult.totalCount === 0
                         ? 'No matching recipes found'
-                        : `Showing ${visibleRecipes.length.toLocaleString()} of ${searchResult.totalCount.toLocaleString()} recipes`}
+                        : searchResult.totalCount === 1
+                          ? 'Showing 1 of 1 recipe'
+                          : `Showing ${visibleRecipes.length.toLocaleString()} of ${searchResult.totalCount.toLocaleString()} recipes`}
                       {filters.query.trim() ? ` for "${filters.query.trim()}"` : ''}
                     </p>
                   </div>

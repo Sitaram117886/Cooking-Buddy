@@ -99,7 +99,7 @@ export function ExplorePage() {
                 onChange={setHeroQuery}
                 engine={catalogue.engine}
                 onSubmitQuery={(q) => void navigate(buildSearchUrl({ query: q }))}
-                onSelectRecipe={(recipeId) => void navigate(buildRecipeDetailsPath(recipeId))}
+                onSelectRecipe={(recipe) => void navigate(buildSearchUrl({ query: recipe.name }))}
                 onSelectIngredient={(ing) =>
                   void navigate(buildSearchUrl({ query: ing.canonicalName }))
                 }

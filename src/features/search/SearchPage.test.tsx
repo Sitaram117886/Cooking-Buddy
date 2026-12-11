@@ -150,4 +150,46 @@ describe('SearchPage (Blueprint §5.2; Decisions D04, D06, D07, S4-D4..S4-D6)', 
 
     notifier.close();
   });
+
+  it('displays single-result searches on /search without auto-opening Recipe Details and keeps filter sidebar independently scrollable', async () => {
+    mockRealCatalogueFetch();
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={['/search?q=Pain+Viennois']}>
+        <Routes>
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/recipes/:recipeId" element={<h1>Recipe Details Route</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    // Direct load of a single-result URL stays on /search and renders the card
+    expect(await screen.findByText(/Showing 1 of 1 recipe/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recipe Details Route' })).not.toBeInTheDocument();
+
+    const recipeLink = screen.getByRole('link', { name: 'Pain Viennois | Vienna Bread Recipe' });
+    expect(recipeLink).toHaveAttribute('href', '/recipes/cb-in-00087');
+
+    // Desktop sidebar has sticky positioning, viewport-bounded max-height, and independent scroll without nested scroll traps
+    const aside = screen.getByRole('complementary', { name: 'Search filters' });
+    expect(aside).toHaveClass('lg:sticky', 'lg:top-20');
+    expect(aside.querySelectorAll('.overflow-y-auto')).toHaveLength(1);
+
+    // Typing recipe name and selecting live recipe suggestion stays on /search
+    const searchInput = screen.getByRole('combobox', { name: 'Search recipes' });
+    await user.clear(searchInput);
+    await user.type(searchInput, 'Pain Viennois');
+    await user.click(
+      await screen.findByRole('option', { name: /Pain Viennois \| Vienna Bread Recipe/i }),
+    );
+    expect(screen.getByText(/Showing 1 of 1 recipe/i)).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Recipe Details Route' })).not.toBeInTheDocument();
+
+    // Only explicit click on the recipe card opens /recipes/:recipeId
+    await user.click(screen.getByRole('link', { name: 'Pain Viennois | Vienna Bread Recipe' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Recipe Details Route' }),
+    ).toBeInTheDocument();
+  });
 });

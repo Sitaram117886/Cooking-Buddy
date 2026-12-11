@@ -22,7 +22,10 @@ export function FavouriteButton({
   return (
     <button
       type="button"
-      onClick={onToggle}
+      onClick={(event) => {
+        event.stopPropagation();
+        onToggle();
+      }}
       disabled={isPending}
       aria-pressed={isFavourite}
       aria-label={

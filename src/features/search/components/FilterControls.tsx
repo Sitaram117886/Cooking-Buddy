@@ -160,7 +160,7 @@ export function FilterControls({
 
       <fieldset className="space-y-2 border-t border-[var(--color-border-subtle)] pt-4">
         <legend className="text-sm font-semibold text-[var(--color-text-primary)]">Course</legend>
-        <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+        <div className="space-y-1">
           {facets.courses.map((opt) => {
             const checked = filters.courses.includes(opt.value);
             return (
@@ -196,7 +196,7 @@ export function FilterControls({
           onChange={(e) => setCuisineFilterText(e.target.value)}
           className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
         />
-        <div className="max-h-56 space-y-1 overflow-y-auto pr-1">
+        <div className="space-y-1">
           {visibleCuisines.map((opt) => {
             const checked = filters.cuisines.includes(opt.value);
             return (

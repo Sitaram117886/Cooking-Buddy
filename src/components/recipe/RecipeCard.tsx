@@ -64,6 +64,14 @@ export function RecipeCard({
   className,
 }: RecipeCardProps) {
   const timeText = formatDurationMinutes(totalTimeMins);
+  const isInteractive = Boolean(to || onSelect);
+
+  const interactiveSurfaceClasses = isInteractive
+    ? 'group relative cursor-pointer transition-[transform,box-shadow,border-color] duration-[var(--motion-normal)] ease-[var(--motion-ease-organic)] hover:-translate-y-1 hover:border-[var(--color-border-strong)] hover:shadow-[var(--shadow-elevated)] active:translate-y-0 active:scale-[0.99] active:shadow-[var(--shadow-subtle)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100'
+    : 'relative';
+
+  const stretchedTriggerClasses =
+    "text-[var(--color-text-primary)] transition-colors duration-[var(--motion-fast)] group-hover:text-[var(--color-accent-primary)] focus-visible:text-[var(--color-accent-primary)] focus-visible:underline after:absolute after:inset-0 after:z-[1] after:rounded-[var(--radius-lg)] after:content-['']";
 
   const allergyBadge =
     allergyIndicator === 'conflict' ? (
@@ -79,17 +87,14 @@ export function RecipeCard({
     ) : null;
 
   const titleElement = to ? (
-    <Link
-      to={to}
-      className="text-[var(--color-text-primary)] no-underline transition-colors hover:text-[var(--color-accent-primary)] focus-visible:underline"
-    >
+    <Link to={to} className={cn('no-underline', stretchedTriggerClasses)}>
       {name}
     </Link>
   ) : onSelect ? (
     <button
       type="button"
       onClick={() => onSelect(recipeId)}
-      className="cursor-pointer text-left text-[var(--color-text-primary)] transition-colors hover:text-[var(--color-accent-primary)]"
+      className={cn('cursor-pointer text-left', stretchedTriggerClasses)}
     >
       {name}
     </button>
@@ -104,7 +109,7 @@ export function RecipeCard({
           variant="card"
           padding="sm"
           radius="lg"
-          className="flex items-center gap-3.5 transition-shadow duration-[var(--motion-fast)] hover:shadow-[var(--shadow-elevated)]"
+          className={cn('flex items-center gap-3.5', interactiveSurfaceClasses)}
         >
           <div className="w-20 shrink-0 sm:w-24">
             <RecipePlaceholderImage placeholderKey={placeholderKey} aspectRatio="square" />
@@ -133,7 +138,7 @@ export function RecipeCard({
             )}
           </div>
 
-          {action && <div className="shrink-0">{action}</div>}
+          {action && <div className="relative z-10 shrink-0">{action}</div>}
         </Surface>
       </article>
     );
@@ -145,11 +150,11 @@ export function RecipeCard({
         variant="card"
         padding="none"
         radius="lg"
-        className="flex h-full flex-col overflow-hidden transition-shadow duration-[var(--motion-fast)] hover:shadow-[var(--shadow-elevated)]"
+        className={cn('flex h-full flex-col overflow-hidden', interactiveSurfaceClasses)}
       >
         <div className="relative p-3 pb-0">
           <RecipePlaceholderImage placeholderKey={placeholderKey} aspectRatio="4/3" />
-          {action && <div className="absolute top-5 right-5">{action}</div>}
+          {action && <div className="absolute top-5 right-5 z-10">{action}</div>}
         </div>
 
         <div className="flex flex-1 flex-col justify-between gap-3 p-4">

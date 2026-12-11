@@ -1,8 +1,9 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 import { Button } from '@/components/ui';
+import { FavouriteButton } from './FavouriteButton';
 import { RecipeCard } from './RecipeCard';
 
 describe('RecipeCard (Standard & Compact variants)', () => {
@@ -96,5 +97,63 @@ describe('RecipeCard (Standard & Compact variants)', () => {
 
     const rects = Array.from(container.querySelectorAll('svg rect'));
     expect(rects.map((node) => node.getAttribute('fill'))).toEqual(ids.map((id) => `url(#${id})`));
+  });
+
+  it('provides full-surface hover/active/reduced-motion affordance, keyboard Enter navigation, and isolates FavouriteButton clicks', async () => {
+    const user = userEvent.setup();
+    const onToggleFav = vi.fn();
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <RecipeCard
+                recipeId="cb-in-00001"
+                name="Masala Karela Recipe"
+                cuisineDisplay="Indian"
+                totalTimeMins={45}
+                difficulty="Medium"
+                to="/recipes/cb-in-00001"
+                action={
+                  <FavouriteButton
+                    recipeName="Masala Karela Recipe"
+                    isFavourite={false}
+                    onToggle={onToggleFav}
+                  />
+                }
+              />
+            }
+          />
+          <Route path="/recipes/:recipeId" element={<h1>Recipe Detail Destination</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    const surface = container.querySelector('article > div');
+    expect(surface).toHaveClass(
+      'cursor-pointer',
+      'hover:-translate-y-1',
+      'active:scale-[0.99]',
+      'motion-reduce:hover:translate-y-0',
+    );
+
+    // Favourite button click stays isolated (does not trigger recipe navigation)
+    const favBtn = screen.getByRole('button', { name: 'Save Masala Karela Recipe to favourites' });
+    await user.click(favBtn);
+    expect(onToggleFav).toHaveBeenCalledTimes(1);
+    expect(
+      screen.queryByRole('heading', { name: 'Recipe Detail Destination' }),
+    ).not.toBeInTheDocument();
+
+    // Card link is keyboard-focusable and activates on Enter
+    const cardLink = screen.getByRole('link', { name: 'Masala Karela Recipe' });
+    cardLink.focus();
+    expect(cardLink).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(
+      await screen.findByRole('heading', { name: 'Recipe Detail Destination' }),
+    ).toBeInTheDocument();
   });
 });
