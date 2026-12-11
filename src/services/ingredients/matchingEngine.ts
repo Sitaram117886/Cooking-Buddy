@@ -6,9 +6,11 @@ import type {
   CatalogueNormalizationMappings,
   CatalogueRecipeSummary,
   CatalogueSubstitutionEntry,
+  FullCatalogueRecipe,
   MatchingRecipeIngredientRow,
 } from '@/types/catalogue';
 import type { SelectedIngredient } from './ingredientRecognizer';
+import { classifyNonlinearIngredient } from './quantityScaler';
 import {
   compareAvailableToRequirements,
   formatRecipeRequirementSummary,
@@ -202,6 +204,161 @@ function compareMatchResults(a: RecipeMatchResult, b: RecipeMatchResult): number
   );
 }
 
+interface EvaluateGroupRowsContext {
+  readonly recipeId: string;
+  readonly mode: MatchingMode;
+  readonly selectedCanonicalMap: ReadonlyMap<string, SelectedIngredient>;
+  readonly canonicalNameById: ReadonlyMap<string, string>;
+  readonly approvedSubsByKey: ReadonlyMap<string, readonly CatalogueSubstitutionEntry[]>;
+  readonly scaleRatio: number;
+  readonly forceUnverifiableQuantity?: boolean;
+}
+
+function evaluateIngredientGroupRows(
+  ingId: string,
+  role: 'essential' | 'optional',
+  rows: readonly MatchingRecipeIngredientRow[],
+  ctx: EvaluateGroupRowsContext,
+): MatchedIngredientDetail {
+  const canonicalName = ctx.canonicalNameById.get(ingId) ?? ingId;
+  const requirementSummary = formatRecipeRequirementSummary(rows);
+  const directSelection = ctx.selectedCanonicalMap.get(ingId);
+
+  const buildUnverifiableOutcome = (): QuantityComparisonOutcome => ({
+    status: 'unverifiable',
+    message: UNABLE_TO_VERIFY_QUANTITY_MESSAGE,
+    hasAdditionalUncertainty: false,
+    availableInBase: null,
+    requiredMinInBase: null,
+    shortageInBase: null,
+    baseUnit: null,
+  });
+
+  // 1. Direct canonical match
+  if (directSelection) {
+    if (ctx.mode === 'quick') {
+      return {
+        ingredientId: ingId,
+        canonicalName,
+        role,
+        state: 'available',
+        requirementRows: rows,
+        requirementSummary,
+        quantityOutcome: null,
+        quantityNotice: null,
+        substitution: null,
+      };
+    }
+
+    const outcome = ctx.forceUnverifiableQuantity
+      ? buildUnverifiableOutcome()
+      : compareAvailableToRequirements(
+          directSelection.quantity,
+          directSelection.unit,
+          rows,
+          ctx.scaleRatio,
+        );
+    const state: MatchedIngredientState = outcome.status === 'partial' ? 'partial' : 'available';
+    return {
+      ingredientId: ingId,
+      canonicalName,
+      role,
+      state,
+      requirementRows: rows,
+      requirementSummary,
+      quantityOutcome: outcome,
+      quantityNotice: outcome.status === 'unverifiable' ? UNABLE_TO_VERIFY_QUANTITY_MESSAGE : null,
+      substitution: null,
+    };
+  }
+
+  // 2. Approved recipe-specific substitution check (S5-D6)
+  const candidates = ctx.approvedSubsByKey.get(`${ctx.recipeId}::${ingId}`);
+  if (candidates) {
+    let bestDetail: MatchedIngredientDetail | null = null;
+    let bestRank = -1;
+
+    for (const sub of candidates) {
+      const subSelection = ctx.selectedCanonicalMap.get(sub.substituteIngredientId);
+      if (!subSelection) {
+        continue;
+      }
+
+      const subMeta = {
+        substitutionId: sub.substitutionId,
+        substituteIngredientId: sub.substituteIngredientId,
+        substituteCanonicalName:
+          ctx.canonicalNameById.get(sub.substituteIngredientId) ?? sub.substituteIngredientId,
+        ratio: sub.ratio,
+        notes: sub.notes,
+      };
+
+      if (ctx.mode === 'quick') {
+        bestDetail = {
+          ingredientId: ingId,
+          canonicalName,
+          role,
+          state: 'substituted',
+          requirementRows: rows,
+          requirementSummary,
+          quantityOutcome: null,
+          quantityNotice: null,
+          substitution: subMeta,
+        };
+        break;
+      }
+
+      const outcome = ctx.forceUnverifiableQuantity
+        ? buildUnverifiableOutcome()
+        : compareAvailableToRequirements(
+            subSelection.quantity,
+            subSelection.unit,
+            rows,
+            sub.ratio * ctx.scaleRatio,
+          );
+      const rank =
+        outcome.status === 'sufficient' || outcome.status === 'presence_only'
+          ? 3
+          : outcome.status === 'unverifiable'
+            ? 2
+            : 1;
+
+      if (rank > bestRank) {
+        bestRank = rank;
+        bestDetail = {
+          ingredientId: ingId,
+          canonicalName,
+          role,
+          state: outcome.status === 'partial' ? 'partial' : 'substituted',
+          requirementRows: rows,
+          requirementSummary,
+          quantityOutcome: outcome,
+          quantityNotice:
+            outcome.status === 'unverifiable' ? UNABLE_TO_VERIFY_QUANTITY_MESSAGE : null,
+          substitution: subMeta,
+        };
+      }
+    }
+
+    if (bestDetail) {
+      return bestDetail;
+    }
+  }
+
+  // 3. Not covered -> Missing
+  return {
+    ingredientId: ingId,
+    canonicalName,
+    role,
+    state: 'missing',
+    requirementRows: rows,
+    requirementSummary,
+    quantityOutcome: null,
+    quantityNotice: null,
+    substitution: null,
+  };
+}
+
 /**
  * Pure, deterministic Ingredient Intelligence matching engine
  * (Blueprint §5.3, §7.2, §7.3; Decisions S5-D2, S5-D3, S5-D4, S5-D6).
@@ -352,134 +509,15 @@ export function matchRecipesByIngredients(options: MatchRecipesOptions): Ingredi
       ingId: string,
       role: 'essential' | 'optional',
       rows: readonly MatchingRecipeIngredientRow[],
-    ): MatchedIngredientDetail => {
-      const canonicalName = canonicalNameById.get(ingId) ?? ingId;
-      const requirementSummary = formatRecipeRequirementSummary(rows);
-      const directSelection = selectedCanonicalMap.get(ingId);
-
-      // 1. Direct canonical match
-      if (directSelection) {
-        if (mode === 'quick') {
-          return {
-            ingredientId: ingId,
-            canonicalName,
-            role,
-            state: 'available',
-            requirementRows: rows,
-            requirementSummary,
-            quantityOutcome: null,
-            quantityNotice: null,
-            substitution: null,
-          };
-        }
-
-        const outcome = compareAvailableToRequirements(
-          directSelection.quantity,
-          directSelection.unit,
-          rows,
-          1,
-        );
-        const state: MatchedIngredientState =
-          outcome.status === 'partial' ? 'partial' : 'available';
-        return {
-          ingredientId: ingId,
-          canonicalName,
-          role,
-          state,
-          requirementRows: rows,
-          requirementSummary,
-          quantityOutcome: outcome,
-          quantityNotice:
-            outcome.status === 'unverifiable' ? UNABLE_TO_VERIFY_QUANTITY_MESSAGE : null,
-          substitution: null,
-        };
-      }
-
-      // 2. Approved recipe-specific substitution check (S5-D6)
-      const candidates = approvedSubsByKey.get(`${recipe.recipeId}::${ingId}`);
-      if (candidates) {
-        // Choose best available approved substitute (sufficient > unverifiable > partial)
-        let bestDetail: MatchedIngredientDetail | null = null;
-        let bestRank = -1;
-
-        for (const sub of candidates) {
-          const subSelection = selectedCanonicalMap.get(sub.substituteIngredientId);
-          if (!subSelection) {
-            continue;
-          }
-
-          const subMeta = {
-            substitutionId: sub.substitutionId,
-            substituteIngredientId: sub.substituteIngredientId,
-            substituteCanonicalName:
-              canonicalNameById.get(sub.substituteIngredientId) ?? sub.substituteIngredientId,
-            ratio: sub.ratio,
-            notes: sub.notes,
-          };
-
-          if (mode === 'quick') {
-            bestDetail = {
-              ingredientId: ingId,
-              canonicalName,
-              role,
-              state: 'substituted',
-              requirementRows: rows,
-              requirementSummary,
-              quantityOutcome: null,
-              quantityNotice: null,
-              substitution: subMeta,
-            };
-            break;
-          }
-
-          const outcome = compareAvailableToRequirements(
-            subSelection.quantity,
-            subSelection.unit,
-            rows,
-            sub.ratio,
-          );
-          const rank =
-            outcome.status === 'sufficient' || outcome.status === 'presence_only'
-              ? 3
-              : outcome.status === 'unverifiable'
-                ? 2
-                : 1;
-
-          if (rank > bestRank) {
-            bestRank = rank;
-            bestDetail = {
-              ingredientId: ingId,
-              canonicalName,
-              role,
-              state: outcome.status === 'partial' ? 'partial' : 'substituted',
-              requirementRows: rows,
-              requirementSummary,
-              quantityOutcome: outcome,
-              quantityNotice:
-                outcome.status === 'unverifiable' ? UNABLE_TO_VERIFY_QUANTITY_MESSAGE : null,
-              substitution: subMeta,
-            };
-          }
-        }
-
-        if (bestDetail) {
-          return bestDetail;
-        }
-      }
-
-      // 3. Not covered -> Missing
-      return {
-        ingredientId: ingId,
-        canonicalName,
-        role,
-        state: 'missing',
-        requirementRows: rows,
-        requirementSummary,
-        quantityOutcome: null,
-        quantityNotice: null,
-        substitution: null,
-      };
-    };
+    ): MatchedIngredientDetail =>
+      evaluateIngredientGroupRows(ingId, role, rows, {
+        recipeId: recipe.recipeId,
+        mode,
+        selectedCanonicalMap,
+        canonicalNameById,
+        approvedSubsByKey,
+        scaleRatio: 1,
+      });
 
     for (const agg of grouped.values()) {
       // If an ingredient has ANY essential row in the recipe, its essential requirement is evaluated
@@ -579,5 +617,256 @@ export function matchRecipesByIngredients(options: MatchRecipesOptions): Ingredi
     ready,
     almostReady,
     exploreMore,
+  };
+}
+
+export interface AnalyzeRecipeIngredientsOptions {
+  readonly recipe: Pick<FullCatalogueRecipe, 'recipeId' | 'servings' | 'ingredients'>;
+  readonly mode: MatchingMode;
+  readonly selectedIngredients: readonly SelectedIngredient[];
+  readonly selectedServings: number;
+  readonly dictionary: CatalogueIngredientDictionary;
+  readonly normalization: CatalogueNormalizationMappings;
+  readonly substitutions?: readonly CatalogueSubstitutionEntry[];
+  readonly dislikedIngredients?: readonly DislikedIngredientEntry[];
+}
+
+export interface SingleRecipeIngredientAnalysis {
+  readonly hasActiveSelection: boolean;
+  readonly mode: MatchingMode;
+  readonly selectedCount: number;
+  readonly essentialIngredients: readonly MatchedIngredientDetail[];
+  readonly optionalIngredients: readonly MatchedIngredientDetail[];
+  readonly totalEssentialCount: number;
+  readonly availableEssentialCount: number;
+  readonly substitutedEssentialCount: number;
+  readonly partialEssentialCount: number;
+  readonly missingEssentialCount: number;
+  readonly unverifiableEssentialCount: number;
+  readonly hasQuantityUncertainty: boolean;
+  /** Keyed by `${ingredientId}::${role}` for O(1) lookup per ingredient row on Recipe Details. */
+  readonly detailByIngredientAndRole: ReadonlyMap<string, MatchedIngredientDetail>;
+  /** Neutral D02 disliked-ingredient evaluation (strictly separate from allergies). */
+  readonly dislikes: RecipeDislikeEvaluation;
+}
+
+/**
+ * Pure single-recipe ingredient analyzer for Recipe Details (Blueprint §5.4, §7.2–§7.3; S6-D3, S6-D11).
+ * Reuses the exact Stage 5 deduplication, substitution, unit-conversion, and D02 dislike engine.
+ *
+ * When servings are scaled in Detailed Mode, nonlinear ingredients (which retain their authored
+ * quantity per S6-D3 for user-discretionary adjustment) report `Unable to verify quantity`
+ * rather than falsely asserting an exact shortage or proven sufficiency.
+ */
+export function analyzeRecipeIngredients(
+  options: AnalyzeRecipeIngredientsOptions,
+): SingleRecipeIngredientAnalysis {
+  const {
+    recipe,
+    mode,
+    selectedIngredients,
+    selectedServings,
+    dictionary,
+    normalization,
+    substitutions = [],
+    dislikedIngredients = [],
+  } = options;
+
+  const canonicalNameById = new Map<string, string>();
+  const canonicalNormNameById = new Map<string, string>();
+  for (const ing of dictionary.ingredients) {
+    canonicalNameById.set(ing.ingredientId, ing.canonicalName);
+    canonicalNormNameById.set(ing.ingredientId, normalizeSearchText(ing.canonicalName));
+  }
+
+  const aliasToIngredientId = new Map<string, string>();
+  for (const entry of normalization.aliasToIngredient) {
+    const norm = normalizeSearchText(entry.normalizedAlias);
+    if (norm && !aliasToIngredientId.has(norm)) {
+      aliasToIngredientId.set(norm, entry.ingredientId);
+    }
+  }
+  const ambiguousNormTerms = new Set<string>(
+    normalization.ambiguousOrCompoundTerms.map((t) => normalizeSearchText(t.normalizedTerm)),
+  );
+
+  const allRecipeIngredientIds = new Set<string>();
+  for (const ing of recipe.ingredients) {
+    if (ing.ingredientId) {
+      allRecipeIngredientIds.add(ing.ingredientId);
+    }
+  }
+
+  const dislikes = evaluateRecipeDislikes(
+    allRecipeIngredientIds,
+    dislikedIngredients,
+    aliasToIngredientId,
+    ambiguousNormTerms,
+    canonicalNormNameById,
+  );
+
+  const selectedCanonicalMap = new Map<string, SelectedIngredient>();
+  for (const item of selectedIngredients) {
+    if (item.kind === 'canonical' && item.ingredientId !== null) {
+      if (!selectedCanonicalMap.has(item.ingredientId)) {
+        selectedCanonicalMap.set(item.ingredientId, item);
+      }
+    }
+  }
+
+  const detailByIngredientAndRole = new Map<string, MatchedIngredientDetail>();
+
+  if (selectedIngredients.length === 0) {
+    return {
+      hasActiveSelection: false,
+      mode,
+      selectedCount: 0,
+      essentialIngredients: [],
+      optionalIngredients: [],
+      totalEssentialCount: 0,
+      availableEssentialCount: 0,
+      substitutedEssentialCount: 0,
+      partialEssentialCount: 0,
+      missingEssentialCount: 0,
+      unverifiableEssentialCount: 0,
+      hasQuantityUncertainty: false,
+      detailByIngredientAndRole,
+      dislikes,
+    };
+  }
+
+  const approvedSubsByKey = new Map<string, CatalogueSubstitutionEntry[]>();
+  for (const sub of substitutions) {
+    if (sub.approvalStatus !== 'approved' || sub.recipeId !== recipe.recipeId) {
+      continue;
+    }
+    const key = `${sub.recipeId}::${sub.originalIngredientId}`;
+    const list = approvedSubsByKey.get(key) ?? [];
+    list.push(sub);
+    approvedSubsByKey.set(key, list);
+  }
+
+  const grouped = new Map<
+    string,
+    {
+      ingredientId: string;
+      essentialRows: MatchingRecipeIngredientRow[];
+      optionalRows: MatchingRecipeIngredientRow[];
+      isNonlinear: boolean;
+    }
+  >();
+
+  for (const ing of recipe.ingredients) {
+    if (!ing.ingredientId) {
+      continue;
+    }
+    let agg = grouped.get(ing.ingredientId);
+    if (!agg) {
+      agg = {
+        ingredientId: ing.ingredientId,
+        essentialRows: [],
+        optionalRows: [],
+        isNonlinear: classifyNonlinearIngredient(ing).isNonlinear,
+      };
+      grouped.set(ing.ingredientId, agg);
+    }
+    const row: MatchingRecipeIngredientRow = {
+      ingredientId: ing.ingredientId,
+      role: ing.role,
+      quantity: ing.quantity,
+      quantityMax: ing.quantityMax,
+      unit: ing.unit,
+      unitNormalized: ing.unitNormalized,
+      quantityType: ing.quantityType,
+    };
+    if (ing.role === 'optional') {
+      agg.optionalRows.push(row);
+    } else {
+      agg.essentialRows.push(row);
+    }
+  }
+
+  const baseServings = recipe.servings > 0 ? recipe.servings : 1;
+  const isScaled = selectedServings !== baseServings;
+  const scaleRatio = selectedServings > 0 ? selectedServings / baseServings : 1;
+
+  const essentialIngredients: MatchedIngredientDetail[] = [];
+  const optionalIngredients: MatchedIngredientDetail[] = [];
+
+  let availableEssentialCount = 0;
+  let substitutedEssentialCount = 0;
+  let partialEssentialCount = 0;
+  let missingEssentialCount = 0;
+  let unverifiableEssentialCount = 0;
+
+  for (const agg of grouped.values()) {
+    const forceUnverifiableNonlinear = mode === 'detailed' && isScaled && agg.isNonlinear;
+
+    if (agg.essentialRows.length > 0) {
+      const hasNumericRows = agg.essentialRows.some(
+        (r) => r.quantityType !== 'to_taste' && r.quantityType !== 'as_required',
+      );
+      const detail = evaluateIngredientGroupRows(agg.ingredientId, 'essential', agg.essentialRows, {
+        recipeId: recipe.recipeId,
+        mode,
+        selectedCanonicalMap,
+        canonicalNameById,
+        approvedSubsByKey,
+        scaleRatio: agg.isNonlinear ? 1 : scaleRatio,
+        forceUnverifiableQuantity: forceUnverifiableNonlinear && hasNumericRows,
+      });
+      essentialIngredients.push(detail);
+      detailByIngredientAndRole.set(`${agg.ingredientId}::essential`, detail);
+
+      if (detail.state === 'missing') {
+        missingEssentialCount += 1;
+      } else if (detail.state === 'partial') {
+        partialEssentialCount += 1;
+      } else if (detail.state === 'substituted') {
+        substitutedEssentialCount += 1;
+        if (detail.quantityOutcome?.status === 'unverifiable') {
+          unverifiableEssentialCount += 1;
+        }
+      } else {
+        availableEssentialCount += 1;
+        if (detail.quantityOutcome?.status === 'unverifiable') {
+          unverifiableEssentialCount += 1;
+        }
+      }
+    }
+
+    if (agg.optionalRows.length > 0) {
+      const hasNumericRows = agg.optionalRows.some(
+        (r) => r.quantityType !== 'to_taste' && r.quantityType !== 'as_required',
+      );
+      const detail = evaluateIngredientGroupRows(agg.ingredientId, 'optional', agg.optionalRows, {
+        recipeId: recipe.recipeId,
+        mode,
+        selectedCanonicalMap,
+        canonicalNameById,
+        approvedSubsByKey,
+        scaleRatio: agg.isNonlinear ? 1 : scaleRatio,
+        forceUnverifiableQuantity: forceUnverifiableNonlinear && hasNumericRows,
+      });
+      optionalIngredients.push(detail);
+      detailByIngredientAndRole.set(`${agg.ingredientId}::optional`, detail);
+    }
+  }
+
+  return {
+    hasActiveSelection: true,
+    mode,
+    selectedCount: selectedIngredients.length,
+    essentialIngredients,
+    optionalIngredients,
+    totalEssentialCount: essentialIngredients.length,
+    availableEssentialCount,
+    substitutedEssentialCount,
+    partialEssentialCount,
+    missingEssentialCount,
+    unverifiableEssentialCount,
+    hasQuantityUncertainty: unverifiableEssentialCount > 0,
+    detailByIngredientAndRole,
+    dislikes,
   };
 }

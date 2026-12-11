@@ -191,6 +191,8 @@ export function DatabaseProvider({
 
   const value = useMemo<DatabaseContextValue>(
     () => ({
+      database,
+      notifier,
       isReady,
       dbError,
       favouritesByRecipeId,
@@ -201,6 +203,8 @@ export function DatabaseProvider({
       refreshDiscoveryState,
     }),
     [
+      database,
+      notifier,
       isReady,
       dbError,
       favouritesByRecipeId,

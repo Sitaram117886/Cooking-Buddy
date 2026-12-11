@@ -31,15 +31,23 @@ function getOrCreateRecognizer(bundle: CatalogueDiscoveryBundle): IngredientReco
  * Never persisted to IndexedDB (not a Pantry feature); a fresh page load always starts
  * in Quick Mode with no selected ingredients.
  */
-interface WhatCanICookSessionState {
-  mode: MatchingMode;
-  selectedIngredients: SelectedIngredient[];
+export interface WhatCanICookSessionState {
+  readonly mode: MatchingMode;
+  readonly selectedIngredients: readonly SelectedIngredient[];
 }
 
 let inMemorySessionState: WhatCanICookSessionState = {
   mode: 'quick',
   selectedIngredients: [],
 };
+
+/**
+ * Read-only accessor for Recipe Details Ingredient Analysis (Blueprint §5.4).
+ * Returns the active in-memory What Can I Cook? session without introducing IndexedDB persistence.
+ */
+export function getWhatCanICookSessionState(): WhatCanICookSessionState {
+  return inMemorySessionState;
+}
 
 export function resetWhatCanICookSessionState(): void {
   inMemorySessionState = {
@@ -92,9 +100,9 @@ export function useWhatCanICook({
   // Blueprint §5.3: Quick Mode is always the default on a fresh load;
   // in-memory session state restores selections/mode when returning via browser Back (AUD-07).
   const [mode, setModeState] = useState<MatchingMode>(() => inMemorySessionState.mode);
-  const [selectedIngredients, setSelectedIngredientsState] = useState<SelectedIngredient[]>(
-    () => inMemorySessionState.selectedIngredients,
-  );
+  const [selectedIngredients, setSelectedIngredientsState] = useState<SelectedIngredient[]>(() => [
+    ...inMemorySessionState.selectedIngredients,
+  ]);
   const [pendingAmbiguous, setPendingAmbiguous] = useState<AmbiguousIngredientResolution | null>(
     null,
   );

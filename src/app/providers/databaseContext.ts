@@ -1,7 +1,17 @@
 import { createContext, useContext } from 'react';
-import type { AllergyPreferenceRecord, FavouriteRecord, PreferencesRecord } from '@/database';
+import {
+  db,
+  dbChangeNotifier,
+  type AllergyPreferenceRecord,
+  type CookingBuddyDatabase,
+  type CrossTabChangeNotifier,
+  type FavouriteRecord,
+  type PreferencesRecord,
+} from '@/database';
 
 export interface DatabaseContextValue {
+  readonly database: CookingBuddyDatabase;
+  readonly notifier: CrossTabChangeNotifier;
   readonly isReady: boolean;
   readonly dbError: Error | null;
   readonly favouritesByRecipeId: ReadonlyMap<string, FavouriteRecord>;
@@ -15,6 +25,8 @@ export interface DatabaseContextValue {
 export const DatabaseContext = createContext<DatabaseContextValue | null>(null);
 
 const DEFAULT_FALLBACK_CONTEXT: DatabaseContextValue = {
+  database: db,
+  notifier: dbChangeNotifier,
   isReady: true,
   dbError: null,
   favouritesByRecipeId: new Map(),

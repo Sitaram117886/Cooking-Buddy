@@ -179,11 +179,15 @@ test.describe('Stage 5 — What Can I Cook? (Ingredient Intelligence)', () => {
       readyAfterVerify.getByRole('link', { name: 'Aamras Recipe - Ripe Mango Ras' }),
     ).toBeVisible();
 
-    // 4b. Navigate away to Recipe Details and press Browser Back -> preserves Detailed Mode, ingredients, and quantities (AUD-07, AUD-08 #9)
+    // 4b. Verify zero recipe chunks were fetched during all What Can I Cook? matching (S5-D1),
+    // then navigate to Recipe Details (which lazily loads its own single chunk in Stage 6)
+    // and press Browser Back -> preserves Detailed Mode, ingredients, and quantities (AUD-07, AUD-08 #9)
+    expect(requestedChunkUrls).toEqual([]);
     await readyAfterVerify.getByRole('link', { name: 'Aamras Recipe - Ripe Mango Ras' }).click();
     await expect(page).toHaveURL(/\/recipes\/cb-in-00054$/);
     await page.goBack();
     await expect(page).toHaveURL(/\/what-can-i-cook$/);
+    const chunksAfterRecipeDetailsVisit = requestedChunkUrls.length;
     await expect(page.getByRole('button', { name: 'Detailed Mode' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -237,8 +241,8 @@ test.describe('Stage 5 — What Can I Cook? (Ingredient Intelligence)', () => {
     await page.getByRole('button', { name: 'Undo', exact: true }).click();
     await expect(favBtn).toHaveAttribute('aria-pressed', 'true');
 
-    // 7. Verify zero recipe chunks were fetched for matching and zero horizontal overflow
-    expect(requestedChunkUrls).toEqual([]);
+    // 7. Verify zero additional recipe chunks were fetched for matching after returning and zero horizontal overflow
+    expect(requestedChunkUrls).toHaveLength(chunksAfterRecipeDetailsVisit);
     const bodyBox = await page.locator('body').boundingBox();
     expect(bodyBox).not.toBeNull();
     expect(bodyBox!.width).toBeLessThanOrEqual(1440);

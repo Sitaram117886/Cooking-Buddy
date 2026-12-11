@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type {
+  CatalogueAllergenMappingsFile,
   CatalogueAllergensFile,
   CatalogueCourseMetadata,
   CatalogueCuisineMetadata,
@@ -12,6 +13,7 @@ import type {
   CatalogueRecipeChunk,
   CatalogueSearchIndex,
   CatalogueSubstitutionsFile,
+  FullCatalogueRecipe,
   MatchingRecipeEntry,
 } from '@/types/catalogue';
 
@@ -269,6 +271,119 @@ const allergensSchema = z.object({
   ),
 });
 
+const allergenMappingsFileSchema = z.object({
+  schemaVersion: z.string().min(1),
+  safetyDisclaimer: z.string().min(1),
+  runtimeInterpretationRules: z.record(z.string(), z.string()),
+  unresolvedAllergenPolicyNotes: z.array(
+    z.object({
+      topic: z.string().min(1),
+      affectedIngredientIds: z.array(z.string().min(1)),
+      status: z.string().min(1),
+      policy: z.string().min(1),
+    }),
+  ),
+  mappings: z.array(
+    z.object({
+      ingredientId: z.string().min(1),
+      allergenId: z.string().min(1),
+      verificationStatus: z.enum(['verified', 'needs_review', 'unverified']),
+      basis: z.string().min(1),
+      evidenceNote: z.string().min(1),
+    }),
+  ),
+});
+
+const fullRecipeIngredientSchema = z.object({
+  position: z.number().int().positive(),
+  ingredientId: z.string().min(1).nullable(),
+  categoryId: z.string().min(1).nullable(),
+  resolutionStatus: z.string().min(1),
+  originalText: z.string().min(1),
+  displayName: z.string().min(1),
+  normalizedName: z.string().min(1),
+  quantity: z.number().positive().nullable(),
+  quantityMax: z.number().positive().nullable(),
+  unit: z.string().min(1).nullable(),
+  unitNormalized: z.string().min(1).nullable(),
+  quantityType: quantityTypeSchema,
+  prepNote: z.string().nullable(),
+  role: z.enum(['essential', 'optional']),
+});
+
+const fullRecipeStepSchema = z.object({
+  stepId: z.string().min(1),
+  order: z.number().int().positive(),
+  text: z.string().min(1),
+  durationSeconds: z.number().int().nonnegative().nullable(),
+  durationSource: z.enum(['extracted', 'unspecified']),
+  tips: z.array(z.string()).optional(),
+  warnings: z.array(z.string()).optional(),
+  ingredientReferences: z.array(z.string()).optional(),
+});
+
+const fullRecipeTaskSchema = z.object({
+  taskId: z.string().min(1),
+  stepId: z.string().min(1),
+  order: z.number().int().positive(),
+  dependsOn: z.array(z.string().min(1)),
+  durationSeconds: z.number().int().nonnegative().nullable(),
+  durationSource: z.enum(['extracted', 'unspecified']),
+});
+
+const fullRecipeSchema = z.object({
+  recipeId: z.string().min(1),
+  catalogueVersion: z.string().min(1),
+  source: z.record(z.string(), z.string()),
+  name: z.string().min(1),
+  description: z.string().nullable(),
+  prepTimeMins: z.number().int().nonnegative().nullable(),
+  cookTimeMins: z.number().int().nonnegative().nullable(),
+  totalTimeMins: z.number().int().positive(),
+  servings: z.number().int().positive(),
+  difficulty: z.enum(['Easy', 'Medium', 'Hard']),
+  quickEasyBucket: z.enum(['under_15', '15_to_30', '30_to_45', 'over_45']),
+  image: z.object({
+    type: z.literal('placeholder'),
+    sourceImageAvailable: z.boolean(),
+    placeholderKey: z.string().min(1),
+  }),
+  cuisine: z.object({
+    rawLabel: z.string().min(1),
+    displayLabel: z.string().min(1),
+    topLevelGroup: z.enum(['Indian', 'Continental', 'Other']),
+    reviewFlag: z.string().min(1),
+  }),
+  course: z.object({
+    rawLabel: z.string().min(1),
+    displayLabel: z.string().min(1),
+    isDietLikeSourceLabel: z.boolean(),
+  }),
+  dietProvenance: z.object({
+    rawLabel: z.string(),
+    dietaryFilteringEnabled: z.boolean(),
+    isVerifiedClaim: z.boolean(),
+  }),
+  ingredients: z.array(fullRecipeIngredientSchema).min(1),
+  allergenInfo: z.object({
+    verifiedAllergenIds: z.array(z.string().min(1)),
+    needsReviewAllergenIds: z.array(z.string().min(1)),
+    hasUnresolvedOrAmbiguousIngredients: z.boolean(),
+    canGuaranteeAllergySafety: z.literal(false),
+  }),
+  stepSplitBasis: z.string().min(1),
+  steps: z.array(fullRecipeStepSchema).min(1),
+  tasks: z.array(fullRecipeTaskSchema).min(1),
+  sourceTraceability: z.object({
+    sourceSrno: z.number().int().positive(),
+    sourceUrl: z.string(),
+    sourceOrigin: z.string().min(1),
+    qualificationStatus: z.string().min(1),
+    auditFlags: z.array(z.string()),
+    duplicateCanonicalForSrnos: z.array(z.number().int()),
+  }),
+});
+
 const chunkSchema = z.object({
   schemaVersion: z.string().min(1),
   catalogueVersion: z.string().min(1),
@@ -277,7 +392,7 @@ const chunkSchema = z.object({
   recipeCount: z.number().int().positive(),
   firstRecipeId: z.string().min(1),
   lastRecipeId: z.string().min(1),
-  recipes: z.array(z.record(z.string(), z.unknown())),
+  recipes: z.array(fullRecipeSchema),
 });
 
 const DEFAULT_BASE_URL = '/recipe-data';
@@ -286,6 +401,10 @@ let cachedBundle: CatalogueDiscoveryBundle | null = null;
 let inFlightBundlePromise: Promise<CatalogueDiscoveryBundle> | null = null;
 let cachedMatchingBundle: CatalogueMatchingBundle | null = null;
 let inFlightMatchingPromise: Promise<CatalogueMatchingBundle> | null = null;
+let cachedAllergenMappings: CatalogueAllergenMappingsFile | null = null;
+let inFlightAllergenMappingsPromise: Promise<CatalogueAllergenMappingsFile> | null = null;
+let cachedSubstitutions: CatalogueSubstitutionsFile | null = null;
+let inFlightSubstitutionsPromise: Promise<CatalogueSubstitutionsFile> | null = null;
 const chunkCache = new Map<string, Promise<CatalogueRecipeChunk>>();
 
 function resolveUrl(baseUrl: string, relPath: string): string {
@@ -483,6 +602,103 @@ export async function loadRecipeChunk(
 }
 
 /**
+ * Lazily loads a single full recipe by its stable `recipeId` (Stage 6).
+ * Resolves `chunkId` via the cached discovery search index, fetches only that single chunk,
+ * and returns `null` when `recipeId` is absent from the curated catalogue.
+ */
+export async function loadRecipeById(
+  recipeId: string,
+  options?: CatalogueLoaderOptions,
+): Promise<FullCatalogueRecipe | null> {
+  const trimmedId = recipeId.trim();
+  if (!trimmedId) {
+    return null;
+  }
+
+  const discovery = await loadDiscoveryBundle(options);
+  const summary = discovery.searchIndex.recipes.find((entry) => entry.recipeId === trimmedId);
+  if (!summary) {
+    return null;
+  }
+
+  const chunk = await loadRecipeChunk(summary.chunkId, options);
+  return chunk.recipes.find((recipe) => recipe.recipeId === trimmedId) ?? null;
+}
+
+/**
+ * Lazily loads and caches `ingredient_allergen_mappings.json` (18 KB) for Recipe Details
+ * per-ingredient allergen attribution (S6-D5). Never fetches `matching-index.json`.
+ */
+export function loadAllergenMappings(
+  options?: CatalogueLoaderOptions,
+): Promise<CatalogueAllergenMappingsFile> {
+  if (cachedAllergenMappings) {
+    return Promise.resolve(cachedAllergenMappings);
+  }
+  if (inFlightAllergenMappingsPromise) {
+    return inFlightAllergenMappingsPromise;
+  }
+
+  const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+
+  const promise = (async (): Promise<CatalogueAllergenMappingsFile> => {
+    const discovery = await loadDiscoveryBundle(options);
+    const mappings = (await fetchJsonValidated(
+      baseUrl,
+      discovery.manifest.referenceData.ingredientAllergenMappings.path,
+      allergenMappingsFileSchema,
+      fetchFn,
+    )) as CatalogueAllergenMappingsFile;
+    cachedAllergenMappings = mappings;
+    return mappings;
+  })().catch((error: unknown) => {
+    inFlightAllergenMappingsPromise = null;
+    throw error;
+  });
+
+  inFlightAllergenMappingsPromise = promise;
+  return promise;
+}
+
+/**
+ * Lazily loads and caches `ingredients/substitutions.json` (766 B) independently of
+ * `matching-index.json`, so Recipe Details can evaluate approved recipe-specific substitutions
+ * without downloading the full 1.9 MB matching index.
+ */
+export function loadSubstitutions(
+  options?: CatalogueLoaderOptions,
+): Promise<CatalogueSubstitutionsFile> {
+  if (cachedSubstitutions) {
+    return Promise.resolve(cachedSubstitutions);
+  }
+  if (inFlightSubstitutionsPromise) {
+    return inFlightSubstitutionsPromise;
+  }
+
+  const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+
+  const promise = (async (): Promise<CatalogueSubstitutionsFile> => {
+    const discovery = await loadDiscoveryBundle(options);
+    const subs = (await fetchJsonValidated(
+      baseUrl,
+      discovery.manifest.referenceData.ingredientSubstitutions.path,
+      substitutionsFileSchema,
+      fetchFn,
+    )) as CatalogueSubstitutionsFile;
+    cachedSubstitutions = subs;
+    return subs;
+  })().catch((error: unknown) => {
+    inFlightSubstitutionsPromise = null;
+    throw error;
+  });
+
+  inFlightSubstitutionsPromise = promise;
+  return promise;
+}
+
+/**
  * Lazily loads and caches the compact ingredient-matching index and substitutions reference
  * (Stage 5 S5-D1). Never loads full recipe chunks.
  * Deduplicates concurrent requests and evicts rejected promises so retry works cleanly.
@@ -510,12 +726,7 @@ export function loadMatchingBundle(
         rawMatchingIndexSchema,
         fetchFn,
       ),
-      fetchJsonValidated(
-        baseUrl,
-        discovery.manifest.referenceData.ingredientSubstitutions.path,
-        substitutionsFileSchema,
-        fetchFn,
-      ) as Promise<CatalogueSubstitutionsFile>,
+      loadSubstitutions(options),
     ]);
 
     if (rawMatching.recipeCount !== rawMatching.recipes.length) {
@@ -584,10 +795,22 @@ export function getCachedDiscoveryBundle(): CatalogueDiscoveryBundle | null {
   return cachedBundle;
 }
 
+export function getCachedAllergenMappings(): CatalogueAllergenMappingsFile | null {
+  return cachedAllergenMappings;
+}
+
+export function getCachedSubstitutions(): CatalogueSubstitutionsFile | null {
+  return cachedSubstitutions;
+}
+
 export function resetCatalogueLoaderCache(): void {
   cachedBundle = null;
   inFlightBundlePromise = null;
   cachedMatchingBundle = null;
   inFlightMatchingPromise = null;
+  cachedAllergenMappings = null;
+  inFlightAllergenMappingsPromise = null;
+  cachedSubstitutions = null;
+  inFlightSubstitutionsPromise = null;
   chunkCache.clear();
 }

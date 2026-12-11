@@ -1,11 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CatalogueLoadError,
+  getCachedAllergenMappings,
   getCachedDiscoveryBundle,
   getCachedMatchingBundle,
+  getCachedSubstitutions,
+  loadAllergenMappings,
   loadDiscoveryBundle,
   loadMatchingBundle,
+  loadRecipeById,
   loadRecipeChunk,
+  loadSubstitutions,
   resetCatalogueLoaderCache,
   type FetchLike,
 } from './catalogueLoader';
@@ -210,6 +215,24 @@ function makeMockFixtures() {
         { allergenId: 'alg-dairy', displayName: 'Milk & Dairy', description: 'Dairy products.' },
       ],
     },
+    '/recipe-data/allergens/ingredient_allergen_mappings.json': {
+      schemaVersion: '1.0.0',
+      safetyDisclaimer: 'Cannot guarantee allergy safety.',
+      runtimeInterpretationRules: {
+        verified: 'Confirmed listed allergen source.',
+        needs_review: 'Verify product label.',
+      },
+      unresolvedAllergenPolicyNotes: [],
+      mappings: [
+        {
+          ingredientId: 'ing-bitter-gourd',
+          allergenId: 'alg-dairy',
+          verificationStatus: 'needs_review',
+          basis: 'test',
+          evidenceNote: 'Fixture note.',
+        },
+      ],
+    },
     '/recipe-data/recipes/recipes-001.json': {
       schemaVersion: '1.0.0',
       catalogueVersion: '1.0.0',
@@ -218,7 +241,110 @@ function makeMockFixtures() {
       recipeCount: 1,
       firstRecipeId: 'cb-in-00001',
       lastRecipeId: 'cb-in-00001',
-      recipes: [{ recipeId: 'cb-in-00001', name: 'Masala Karela Recipe' }],
+      recipes: [
+        {
+          recipeId: 'cb-in-00001',
+          catalogueVersion: '1.0.0',
+          source: {
+            Srno: '1',
+            RecipeName: 'Masala Karela Recipe',
+            TranslatedRecipeName: 'Masala Karela Recipe',
+            Ingredients: '6 Karela',
+            TranslatedIngredients: '6 Karela',
+            PrepTimeInMins: '15',
+            CookTimeInMins: '30',
+            TotalTimeInMins: '45',
+            Servings: '6',
+            Cuisine: 'Indian',
+            Course: 'Side Dish',
+            Diet: 'Diabetic Friendly',
+            Instructions: 'Cook karela.',
+            TranslatedInstructions: 'Cook karela.',
+            URL: 'https://example.com/karela',
+          },
+          name: 'Masala Karela Recipe',
+          description: null,
+          prepTimeMins: 15,
+          cookTimeMins: 30,
+          totalTimeMins: 45,
+          servings: 6,
+          difficulty: 'Medium',
+          quickEasyBucket: '30_to_45',
+          image: {
+            type: 'placeholder',
+            sourceImageAvailable: false,
+            placeholderKey: 'placeholder-indian',
+          },
+          cuisine: {
+            rawLabel: 'Indian',
+            displayLabel: 'Indian',
+            topLevelGroup: 'Indian',
+            reviewFlag: 'standard',
+          },
+          course: {
+            rawLabel: 'Side Dish',
+            displayLabel: 'Side Dish',
+            isDietLikeSourceLabel: false,
+          },
+          dietProvenance: {
+            rawLabel: 'Diabetic Friendly',
+            dietaryFilteringEnabled: false,
+            isVerifiedClaim: false,
+          },
+          ingredients: [
+            {
+              position: 1,
+              ingredientId: 'ing-bitter-gourd',
+              categoryId: 'cat-vegetables',
+              resolutionStatus: 'mapped',
+              originalText: '6 Karela (Bitter Gourd)',
+              displayName: 'Bitter Gourd',
+              normalizedName: 'bitter gourd',
+              quantity: 6,
+              quantityMax: null,
+              unit: null,
+              unitNormalized: null,
+              quantityType: 'exact',
+              prepNote: null,
+              role: 'essential',
+            },
+          ],
+          allergenInfo: {
+            verifiedAllergenIds: [],
+            needsReviewAllergenIds: [],
+            hasUnresolvedOrAmbiguousIngredients: false,
+            canGuaranteeAllergySafety: false,
+          },
+          stepSplitBasis: 'single_unsplit_block',
+          steps: [
+            {
+              stepId: 'step-1',
+              order: 1,
+              text: 'Cook karela.',
+              durationSeconds: null,
+              durationSource: 'unspecified',
+            },
+          ],
+          tasks: [
+            {
+              taskId: 'task-1',
+              stepId: 'step-1',
+              order: 1,
+              dependsOn: [],
+              durationSeconds: null,
+              durationSource: 'unspecified',
+            },
+          ],
+          sourceTraceability: {
+            sourceSrno: 1,
+            sourceUrl: 'https://example.com/karela',
+            sourceOrigin: 'english_original',
+            qualificationStatus: 'Approved',
+            auditFlags: [],
+            duplicateCanonicalForSrnos: [],
+          },
+        },
+      ],
     },
   };
 
@@ -406,5 +532,57 @@ describe('catalogueLoader', () => {
     failMatching = false;
     const loaded = await loadMatchingBundle({ fetchFn: fetchSpy });
     expect(loaded.matchingIndex.ingredientRowCount).toBe(3);
+  });
+
+  it('lazily loads a single recipe by ID, allergen mappings, and substitutions without fetching matching-index.json', async () => {
+    const payloads = makeMockFixtures();
+    const fetchSpy = vi.fn<FetchLike>(async (url) => ({
+      ok: url in payloads,
+      status: url in payloads ? 200 : 404,
+      json: async () => payloads[url],
+    }));
+
+    const [recipe, missing, mappings, subs] = await Promise.all([
+      loadRecipeById('cb-in-00001', { fetchFn: fetchSpy }),
+      loadRecipeById('cb-in-99999', { fetchFn: fetchSpy }),
+      loadAllergenMappings({ fetchFn: fetchSpy }),
+      loadSubstitutions({ fetchFn: fetchSpy }),
+    ]);
+
+    expect(recipe?.recipeId).toBe('cb-in-00001');
+    expect(recipe?.steps[0]?.stepId).toBe('step-1');
+    expect(missing).toBeNull();
+    expect(mappings.mappings).toHaveLength(1);
+    expect(subs.approvedSubstitutions).toEqual([]);
+    expect(getCachedAllergenMappings()).toBe(mappings);
+    expect(getCachedSubstitutions()).toBe(subs);
+
+    const requestedUrls = fetchSpy.mock.calls.map(([u]) => u);
+    expect(requestedUrls).not.toContain('/recipe-data/matching-index.json');
+  });
+
+  it('rejects malformed full recipe records inside chunks via strict Zod validation', async () => {
+    const payloads = makeMockFixtures();
+    payloads['/recipe-data/recipes/recipes-001.json'] = {
+      schemaVersion: '1.0.0',
+      catalogueVersion: '1.0.0',
+      chunkIndex: 1,
+      chunkId: 'recipes-001',
+      recipeCount: 1,
+      firstRecipeId: 'cb-in-00001',
+      lastRecipeId: 'cb-in-00001',
+      recipes: [{ recipeId: 'cb-in-00001', name: 'Incomplete Recipe Stub' }],
+    };
+
+    const fetchSpy = vi.fn<FetchLike>(async (url) => ({
+      ok: url in payloads,
+      status: url in payloads ? 200 : 404,
+      json: async () => payloads[url],
+    }));
+
+    await expect(loadRecipeById('cb-in-00001', { fetchFn: fetchSpy })).rejects.toMatchObject({
+      name: 'CatalogueLoadError',
+      code: 'INVALID_DATA',
+    });
   });
 });

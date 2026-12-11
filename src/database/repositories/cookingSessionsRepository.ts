@@ -85,6 +85,67 @@ export function createCookingSessionsRepository(
       }
     },
 
+    /**
+     * Lists non-deleted Active or Paused sessions for a recipe in deterministic priority order:
+     * Active session first, then most recently updated Paused session (S6-D10).
+     */
+    async listActiveOrPausedByRecipeId(recipeId: string): Promise<CookingSessionRecord[]> {
+      const validId = validateOrThrow(nonEmptyIdSchema, recipeId, 'cookingSessions.recipeId');
+      try {
+        const rows = await database.cookingSessions.where('recipeId').equals(validId).toArray();
+        return rows
+          .filter((s) => s.deletedAt === null && (s.status === 'Active' || s.status === 'Paused'))
+          .sort((a, b) => {
+            if (a.status !== b.status) {
+              return a.status === 'Active' ? -1 : 1;
+            }
+            return (
+              b.lastUpdatedAt.localeCompare(a.lastUpdatedAt) ||
+              a.sessionId.localeCompare(b.sessionId)
+            );
+          });
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /**
+     * Validates whether a requested sessionId can be safely resumed for `recipeId` (S6-D10).
+     * Never throws on missing/invalid/mismatched/completed/deleted sessions.
+     */
+    async getResumableSession(
+      sessionId: string,
+      recipeId: string,
+    ): Promise<
+      | { status: 'valid'; session: CookingSessionRecord }
+      | {
+          status: 'invalid_or_unavailable';
+          reason: 'invalid_id' | 'not_found' | 'recipe_mismatch' | 'not_resumable';
+        }
+    > {
+      const parsedSessionId = nonEmptyIdSchema.safeParse(sessionId);
+      const parsedRecipeId = nonEmptyIdSchema.safeParse(recipeId);
+      if (!parsedSessionId.success || !parsedRecipeId.success) {
+        return { status: 'invalid_or_unavailable', reason: 'invalid_id' };
+      }
+
+      try {
+        const row = await database.cookingSessions.get(parsedSessionId.data);
+        if (!row || row.deletedAt !== null) {
+          return { status: 'invalid_or_unavailable', reason: 'not_found' };
+        }
+        if (row.recipeId !== parsedRecipeId.data) {
+          return { status: 'invalid_or_unavailable', reason: 'recipe_mismatch' };
+        }
+        if (row.status !== 'Active' && row.status !== 'Paused') {
+          return { status: 'invalid_or_unavailable', reason: 'not_resumable' };
+        }
+        return { status: 'valid', session: row };
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
     async listNonDeleted(): Promise<CookingSessionRecord[]> {
       try {
         const rows = await database.cookingSessions.toArray();

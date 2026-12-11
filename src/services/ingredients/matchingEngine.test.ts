@@ -16,7 +16,7 @@ import type {
   MatchingRecipeIngredientRow,
 } from '@/types/catalogue';
 import { createIngredientRecognizer, type SelectedIngredient } from './ingredientRecognizer';
-import { matchRecipesByIngredients } from './matchingEngine';
+import { analyzeRecipeIngredients, matchRecipesByIngredients } from './matchingEngine';
 import { UNABLE_TO_VERIFY_QUANTITY_MESSAGE } from './unitConverter';
 
 const dictionary = dictionaryJson as unknown as CatalogueIngredientDictionary;
@@ -849,5 +849,116 @@ describe('matchingEngine (Blueprint §5.3, §7.2, §7.3; S5-D2..S5-D6)', () => {
     expect(wholeNull.essentialIngredients[0]?.quantityNotice).toBe(
       UNABLE_TO_VERIFY_QUANTITY_MESSAGE,
     );
+  });
+
+  it('analyzes a single recipe for Recipe Details across Quick Mode, scaled Detailed Mode, and scaled nonlinear ingredients', () => {
+    const recipe = {
+      recipeId: 'cb-in-test-s6',
+      servings: 4,
+      ingredients: [
+        {
+          position: 1,
+          ingredientId: 'ing-paneer',
+          categoryId: 'cat-dairy',
+          resolutionStatus: 'mapped',
+          originalText: '200 grams Paneer',
+          displayName: 'Paneer',
+          normalizedName: 'paneer',
+          quantity: 200,
+          quantityMax: null,
+          unit: 'grams',
+          unitNormalized: 'g',
+          quantityType: 'exact' as const,
+          prepNote: 'cubed',
+          role: 'essential' as const,
+        },
+        {
+          position: 2,
+          ingredientId: 'ing-turmeric-powder',
+          categoryId: 'cat-spices',
+          resolutionStatus: 'mapped',
+          originalText: '1 tsp Turmeric powder',
+          displayName: 'Turmeric Powder',
+          normalizedName: 'turmeric powder',
+          quantity: 1,
+          quantityMax: null,
+          unit: 'tsp',
+          unitNormalized: 'tsp',
+          quantityType: 'exact' as const,
+          prepNote: null,
+          role: 'essential' as const,
+        },
+        {
+          position: 3,
+          ingredientId: 'ing-coriander-leaves',
+          categoryId: 'cat-herbs-aromatics',
+          resolutionStatus: 'mapped',
+          originalText: '2 tbsp Coriander leaves - for garnish',
+          displayName: 'Coriander Leaves',
+          normalizedName: 'coriander leaves',
+          quantity: 2,
+          quantityMax: null,
+          unit: 'tbsp',
+          unitNormalized: 'tbsp',
+          quantityType: 'exact' as const,
+          prepNote: 'chopped',
+          role: 'optional' as const,
+        },
+      ],
+    };
+
+    // Empty selection returns hasActiveSelection = false without false missing flags
+    const empty = analyzeRecipeIngredients({
+      recipe,
+      mode: 'quick',
+      selectedIngredients: [],
+      selectedServings: 4,
+      dictionary,
+      normalization,
+    });
+    expect(empty.hasActiveSelection).toBe(false);
+    expect(empty.missingEssentialCount).toBe(0);
+
+    // Detailed Mode at 1x servings (4): 250g paneer >= 200g & 1 tsp turmeric >= 1 tsp -> both available
+    const baseDetailed = analyzeRecipeIngredients({
+      recipe,
+      mode: 'detailed',
+      selectedIngredients: [
+        makeSelection('ing-paneer', 250, 'g'),
+        makeSelection('ing-turmeric-powder', 1, 'tsp'),
+      ],
+      selectedServings: 4,
+      dictionary,
+      normalization,
+    });
+    expect(baseDetailed.hasActiveSelection).toBe(true);
+    expect(baseDetailed.availableEssentialCount).toBe(2);
+    expect(baseDetailed.partialEssentialCount).toBe(0);
+    expect(baseDetailed.unverifiableEssentialCount).toBe(0);
+
+    // Detailed Mode scaled to 8 servings (2x):
+    // - Paneer now requires 400g -> 250g is a confirmed partial shortage!
+    // - Turmeric is nonlinear (retains original per S6-D3) -> reports Unable to verify quantity!
+    const scaledDetailed = analyzeRecipeIngredients({
+      recipe,
+      mode: 'detailed',
+      selectedIngredients: [
+        makeSelection('ing-paneer', 250, 'g'),
+        makeSelection('ing-turmeric-powder', 1, 'tsp'),
+      ],
+      selectedServings: 8,
+      dictionary,
+      normalization,
+    });
+    expect(scaledDetailed.partialEssentialCount).toBe(1);
+    expect(scaledDetailed.detailByIngredientAndRole.get('ing-paneer::essential')?.state).toBe(
+      'partial',
+    );
+    const turmericDetail = scaledDetailed.detailByIngredientAndRole.get(
+      'ing-turmeric-powder::essential',
+    );
+    expect(turmericDetail?.state).toBe('available');
+    expect(turmericDetail?.quantityNotice).toBe(UNABLE_TO_VERIFY_QUANTITY_MESSAGE);
+    expect(scaledDetailed.unverifiableEssentialCount).toBe(1);
   });
 });
