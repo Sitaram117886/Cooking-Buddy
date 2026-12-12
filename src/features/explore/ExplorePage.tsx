@@ -22,13 +22,15 @@ import {
   type QuickEasyExploreBucket,
 } from '@/services/explore';
 import { cn } from '@/utils/cn';
+import { TodaysMealPlanSection } from './components/TodaysMealPlanSection';
 
 /**
- * Explore Homepage (Blueprint §5.1) — exact four approved sections in order:
+ * Explore Homepage (Blueprint §5.1, Stage 9 S9-UI-2) — exact five approved sections in order:
  * (1) Hero + Search
- * (2) Browse by Cuisine (Indian, Continental, Other)
- * (3) Featured Collections (vertical grid of 6 verified rule-based collections, no carousel)
- * (4) Quick & Easy Recipes (Under 15, 15-30, 30-45 minutes)
+ * (2) Today's Meal Plan (compact, read-only local-weekday snapshot)
+ * (3) Browse by Cuisine (Indian, Continental, Other)
+ * (4) Featured Collections (vertical grid of 6 verified rule-based collections, no carousel)
+ * (5) Quick & Easy Recipes (Under 15, 15-30, 30-45 minutes)
  */
 export function ExplorePage() {
   useDocumentTitle('Explore');
@@ -46,6 +48,8 @@ export function ExplorePage() {
   }, [catalogue.bundle]);
 
   const recipes = catalogue.bundle?.searchIndex.recipes;
+
+  const recipeById = useMemo(() => new Map((recipes ?? []).map((r) => [r.recipeId, r])), [recipes]);
 
   const cuisineGroups = useMemo(
     () => (recipes ? getBrowseByCuisineSummaries(recipes, preferredCuisines) : []),
@@ -143,7 +147,13 @@ export function ExplorePage() {
         </Container>
       ) : (
         <>
-          {/* Section 2: Browse by Cuisine (Blueprint §5.1) */}
+          {/* Section 2: Today's Meal Plan (Stage 9 S9-UI-2) */}
+          <TodaysMealPlanSection
+            recipeById={recipeById}
+            isCatalogueReady={catalogue.status === 'ready'}
+          />
+
+          {/* Section 3: Browse by Cuisine (Blueprint §5.1) */}
           <PageSection
             id="browse-by-cuisine"
             title="Browse by Cuisine"
@@ -201,7 +211,7 @@ export function ExplorePage() {
             )}
           </PageSection>
 
-          {/* Section 3: Featured Collections — vertical grid, not carousel (Blueprint §5.1, S4-D3) */}
+          {/* Section 4: Featured Collections — vertical grid, not carousel (Blueprint §5.1, S4-D3) */}
           <PageSection
             id="featured-collections"
             title="Featured Collections"
@@ -258,7 +268,7 @@ export function ExplorePage() {
             )}
           </PageSection>
 
-          {/* Section 4: Quick & Easy Recipes (Blueprint §5.1: Under 15, 15-30, 30-45 mins) */}
+          {/* Section 5: Quick & Easy Recipes (Blueprint §5.1: Under 15, 15-30, 30-45 mins) */}
           <PageSection
             id="quick-and-easy"
             title="Quick & Easy Recipes"
