@@ -279,15 +279,22 @@ export function RecipeDetailsPage() {
         {/* Ingredient Analysis immediately follows Overview (Blueprint §5.4) */}
         <IngredientAnalysisSummary analysis={ingredientAnalysis} isScaled={scaled.isScaled} />
 
-        {/* 2. Ingredients */}
-        <IngredientsSection
-          scaled={scaled}
-          analysis={ingredientAnalysis}
-          allergyEvaluation={allergyEvaluation}
-        />
-
-        {/* 3. Allergy Information */}
-        <AllergyInformationSection evaluation={allergyEvaluation} />
+        {/* 2. Ingredients (Left on Desktop) & 3. Allergy Information (Right on Desktop) */}
+        <div
+          data-testid="ingredients-allergy-grid"
+          className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8"
+        >
+          <div className="min-w-0 lg:col-span-7">
+            <IngredientsSection
+              scaled={scaled}
+              analysis={ingredientAnalysis}
+              allergyEvaluation={allergyEvaluation}
+            />
+          </div>
+          <div className="min-w-0 lg:col-span-5">
+            <AllergyInformationSection evaluation={allergyEvaluation} />
+          </div>
+        </div>
 
         {/* 4. Instructions */}
         <InstructionsSection recipe={recipe} />

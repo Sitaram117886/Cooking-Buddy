@@ -27,6 +27,7 @@ export interface StickySectionNavProps {
  */
 export function StickySectionNav({ onOffsetChange }: StickySectionNavProps) {
   const navRef = useRef<HTMLElement | null>(null);
+  const manualJumpLockUntilRef = useRef<number>(0);
   const [headerHeight, setHeaderHeight] = useState(64);
   const [activeId, setActiveId] = useState<RecipeSectionNavItem['id']>('overview');
 
@@ -89,7 +90,7 @@ export function StickySectionNav({ onOffsetChange }: StickySectionNavProps) {
             bestId = section.id;
           }
         }
-        if (bestId) {
+        if (bestId && Date.now() >= manualJumpLockUntilRef.current) {
           setActiveId(bestId);
         }
       },
@@ -107,6 +108,7 @@ export function StickySectionNav({ onOffsetChange }: StickySectionNavProps) {
   }, [headerHeight]);
 
   const handleJump = (sectionId: RecipeSectionNavItem['id']) => {
+    manualJumpLockUntilRef.current = Date.now() + 700;
     setActiveId(sectionId);
     const target = document.getElementById(sectionId);
     if (!target || typeof target.scrollIntoView !== 'function') {

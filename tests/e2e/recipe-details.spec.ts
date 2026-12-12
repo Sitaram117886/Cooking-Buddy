@@ -44,6 +44,14 @@ test.describe('Stage 6 — Recipe Details (Milestone M5)', () => {
     await expect(sectionNav.getByRole('link', { name: 'Allergy Information' })).toBeVisible();
     await expect(sectionNav.getByRole('link', { name: 'Instructions' })).toBeVisible();
 
+    // Verify desktop side-by-side layout: Ingredients left, Allergy Information right
+    const ingredientsBox = await page.locator('#ingredients').boundingBox();
+    const allergyBox = await page.locator('#allergy-information').boundingBox();
+    expect(ingredientsBox).not.toBeNull();
+    expect(allergyBox).not.toBeNull();
+    expect(allergyBox!.x).toBeGreaterThan(ingredientsBox!.x + ingredientsBox!.width - 4);
+    expect(Math.abs(allergyBox!.y - ingredientsBox!.y)).toBeLessThan(40);
+
     // Verify no Nutrition / Equipment / Shopping List action
     await expect(page.getByText(/Nutrition Facts/i)).toHaveCount(0);
     await expect(page.getByText(/Add to Shopping List/i)).toHaveCount(0);
@@ -205,6 +213,13 @@ test.describe('Stage 6 — Recipe Details (Milestone M5)', () => {
 
     await expect(page.getByRole('heading', { name: 'Ingredient Analysis' })).toBeVisible();
     await expect(page.getByText(/Edit selected ingredients \(1\)/i)).toBeVisible();
+
+    // Verify mobile stacked layout: Allergy Information below Ingredients
+    const mobileIngredientsBox = await page.locator('#ingredients').boundingBox();
+    const mobileAllergyBox = await page.locator('#allergy-information').boundingBox();
+    expect(mobileIngredientsBox).not.toBeNull();
+    expect(mobileAllergyBox).not.toBeNull();
+    expect(mobileAllergyBox!.y).toBeGreaterThan(mobileIngredientsBox!.y);
 
     expect(await hasHorizontalOverflow(page)).toBe(false);
 
