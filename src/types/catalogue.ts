@@ -27,6 +27,10 @@ export interface ManifestMatchingIndexEntry extends ManifestFileEntry {
   readonly ingredientRowCount: number;
 }
 
+export interface ManifestCuratedTasksEntry extends ManifestFileEntry {
+  readonly recipeCount: number;
+}
+
 export interface CatalogueManifest {
   readonly schemaVersion: string;
   readonly catalogueVersion: string;
@@ -35,6 +39,8 @@ export interface CatalogueManifest {
     readonly sourceTotal: number;
     readonly approvedPoolTotal: number;
     readonly selectedCatalogueTotal: number;
+    readonly curatedMultiTaskTotal?: number;
+    readonly actionOnlyRecipeTotal?: number;
     readonly chunkCount: number;
     readonly chunkSize: number;
   };
@@ -48,6 +54,7 @@ export interface CatalogueManifest {
   };
   readonly searchIndex: ManifestSearchIndexEntry;
   readonly matchingIndex: ManifestMatchingIndexEntry;
+  readonly curatedTasks?: ManifestCuratedTasksEntry;
   readonly chunks: readonly ManifestChunkEntry[];
   readonly referenceData: {
     readonly ingredientDictionary: ManifestFileEntry;
@@ -265,9 +272,12 @@ export interface FullCatalogueRecipeStep {
 
 export interface FullCatalogueRecipeTask {
   readonly taskId: string;
+  readonly title?: string;
   readonly stepId: string;
+  readonly stepIds?: readonly string[];
   readonly order: number;
   readonly dependsOn: readonly string[];
+  readonly stopwatchEligible?: boolean;
   readonly durationSeconds: number | null;
   readonly durationSource: 'extracted' | 'unspecified';
 }

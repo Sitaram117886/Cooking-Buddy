@@ -98,7 +98,7 @@ export function DataManagementPage() {
   const handleExport = async () => {
     setIsExporting(true);
     try {
-      await dataMgmt.exportBackup(catalogue.bundle?.manifest.catalogueVersion ?? '1.0.0');
+      await dataMgmt.exportBackup(catalogue.bundle?.manifest.catalogueVersion ?? '1.1.0');
     } finally {
       setIsExporting(false);
     }

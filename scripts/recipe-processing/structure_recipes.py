@@ -14,6 +14,7 @@ from typing import Any, Literal
 
 from build_reference_data import extract_candidate_ingredient_phrase, normalize_lookup_key
 from clean_data import NormalizedRecipeRecord, SourceRecord
+from curated_tasks_definitions import validate_curated_entry
 from qualify_recipes import QualificationDecision
 
 QuantityType = Literal[
@@ -27,7 +28,12 @@ QuantityType = Literal[
 ]
 IngredientRole = Literal["essential", "optional"]
 DurationSource = Literal["extracted", "unspecified"]
-StepSplitBasis = Literal["newline_boundaries", "explicit_numbering", "single_unsplit_block"]
+StepSplitBasis = Literal[
+    "newline_boundaries",
+    "explicit_numbering",
+    "deterministic_sentence_segmentation",
+    "single_unsplit_block",
+]
 
 UNICODE_FRACTION_MAP: dict[str, str] = {
     "¼": "1/4",
@@ -145,9 +151,23 @@ DECIMAL_OR_INT_RE = re.compile(r"^(?P<val>\d+(?:\.\d+)?)\b")
 LEADING_UNIT_RE = re.compile(rf"^(?P<unit>{UNIT_TOKENS_PATTERN})\.?\b", re.IGNORECASE)
 LEADING_NUMERIC_NOISE_RE = re.compile(r"^[\d/.\-–—]+")
 
-# Explicit numbering step splitters (locked policy: never split sentences merely to manufacture steps)
+# Explicit numbering step splitters
 EXPLICIT_STEP_LABEL_RE = re.compile(r"(?:^|\s)Step\s+(\d+)\s*[:.)-]\s+", re.IGNORECASE)
 EXPLICIT_NUMBERED_LIST_RE = re.compile(r"(?:^|\n)\s*(\d+)\s*[.)]\s+")
+
+# Deterministic lossless sentence-segmentation guards (UX-D2)
+PROTECTED_ABBREV_RE = re.compile(
+    r"\b(tsp|tbsp|min|mins|hr|hrs|sec|secs|approx|etc|no|nos|oz|lb|lbs|gm|gms|kg|ml|deg|temp|vs|st|dr)\.",
+    re.IGNORECASE,
+)
+LEADING_CONJUNCTION_RE = re.compile(r"^(?:But|And|Or)\s+")
+THERMAL_OR_REST_ACTIVITY_RE = re.compile(
+    r"\b(?:cook|boil|simmer|heat|microwave|bake|roast|fry|saute|sauté|steam|grill|toast|"
+    r"pressure\s+cook|whistle|soak|rest|marinate|ferment|chill|freeze|refrigerate|preheat|"
+    r"temper|sizzle|broil|blanch|poach|stew|braise|caramelize|caramelise|melt|warm|reheat|"
+    r"dry-roast|tadka)\b",
+    re.IGNORECASE,
+)
 
 # Duration extraction (locked policy: extract ONLY a single unambiguous explicit duration)
 DURATION_UNIT_RE = r"(?:hours?|hrs?|hr|minutes?|mins?|min|seconds?|secs?|sec)"
@@ -436,10 +456,75 @@ def extract_unambiguous_duration_seconds(
     return seconds, "extracted"
 
 
-def split_instruction_steps(raw_translated: str) -> tuple[list[str], StepSplitBasis]:
-    """Split instructions ONLY on reliable newline boundaries or explicit sequential numbering.
+def compute_default_stopwatch_eligibility(
+    cook_time_mins: int | None,
+    raw_translated: str,
+) -> bool:
+    """Explicit UX-D3 stopwatch-eligibility rule for default single-task recipes.
 
-    Never splits sentences merely to manufacture artificial steps.
+    Returns False for pure action-only / no-cook recipes (cook_time_mins == 0 and
+    no thermal, cooking, or resting activity) so they render Finish Task with no stopwatch.
+    """
+    if cook_time_mins is not None and cook_time_mins > 0:
+        return True
+    return bool(THERMAL_OR_REST_ACTIVITY_RE.search(raw_translated))
+
+
+def segment_prose_losslessly(raw_translated: str) -> list[str]:
+    """Deterministically segment prose into readable ordered instructions without dropping text.
+
+    Preserves 100% of original wording and exact order while handling:
+    - Non-breaking spaces (U+00A0 -> regular space in derived display text only)
+    - Decimal numbers (e.g. 1.5, 2.5), ellipses (...), and cooking abbreviations (min., tsp.)
+    - Missing-space sentence joins caused by upstream HTML stripping (e.g. 'used.Pour')
+    - Devanagari danda (।) sentence terminators
+    - Trailing short fragments (<4 words, e.g. 'Mix well.', 'Keep aside.') and leading
+      coordinating-conjunction continuations ('But ...', 'And ...', 'Or ...') merged cleanly
+      onto their preceding instruction.
+    """
+    normalized = re.sub(r" +", " ", raw_translated.replace("\u00a0", " ").strip())
+    if not normalized:
+        return []
+
+    protected = re.sub(r"(\d)\.(\d)", r"\1<DOT>\2", normalized)
+    protected = re.sub(r"\.{2,}", "<ELLIPSIS>", protected)
+    protected = re.sub(r"\be\.g\.", "e<DOT>g<DOT>", protected, flags=re.IGNORECASE)
+    protected = re.sub(r"\bi\.e\.", "i<DOT>e<DOT>", protected, flags=re.IGNORECASE)
+    protected = PROTECTED_ABBREV_RE.sub(r"\1<DOT>", protected)
+
+    raw_parts = re.split(r"(?:\r?\n+|(?<=[.!?।])\s+|(?<=[a-z][.!?])(?=[A-Z]))", protected)
+    sentences = [
+        part.replace("<DOT>", ".").replace("<ELLIPSIS>", "...").strip()
+        for part in raw_parts
+        if part.strip()
+    ]
+    if not sentences:
+        return [normalized]
+
+    merged: list[str] = []
+    for sentence in sentences:
+        if merged and (len(sentence.split()) < 4 or LEADING_CONJUNCTION_RE.match(sentence)):
+            merged[-1] = f"{merged[-1]} {sentence}"
+        else:
+            merged.append(sentence)
+
+    # Lossless invariant check: every non-whitespace char must match in exact order
+    orig_compact = re.sub(r"\s+", "", normalized)
+    merged_compact = re.sub(r"\s+", "", "".join(merged))
+    if orig_compact != merged_compact:
+        return [normalized]
+
+    return merged
+
+
+def split_instruction_steps(raw_translated: str) -> tuple[list[str], StepSplitBasis]:
+    """Split instructions deterministically while preserving 100% of original wording and order.
+
+    Priority:
+    1. Reliable newline-separated step boundaries (2+ lines)
+    2. Explicit sequential numbering ('Step 1: ...' or '1. ...')
+    3. Deterministic lossless sentence segmentation (UX-D2) for single-block prose
+    4. Safe single_unsplit_block fallback when only one instruction exists or text is ambiguous
     """
     trimmed = raw_translated.strip()
     if not trimmed:
@@ -480,7 +565,12 @@ def split_instruction_steps(raw_translated: str) -> tuple[list[str], StepSplitBa
             if len(segments) >= 2:
                 return segments, "explicit_numbering"
 
-    # 4. Preserve single unnumbered prose block verbatim (never invent splits)
+    # 4. UX-D2 deterministic lossless sentence segmentation for single-block prose
+    segmented = segment_prose_losslessly(trimmed)
+    if len(segmented) >= 2:
+        return segmented, "deterministic_sentence_segmentation"
+
+    # 5. Safe single-block fallback
     return [trimmed], "single_unsplit_block"
 
 
@@ -507,18 +597,30 @@ def build_immutable_source_layer(source: SourceRecord) -> dict[str, str]:
 
 def structure_instructions_and_tasks(
     raw_translated: str,
+    cook_time_mins: int | None = None,
+    curated_entry: dict[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], StepSplitBasis]:
-    """Build structured Recipe Steps and separate sequential Cooking Tasks from translated text."""
+    """Build structured Recipe Steps and separate Cooking Tasks (UX-D2, UX-D3, UX-D4).
+
+    - Universal instruction segmentation creates ordered `steps[]` (used identically by
+      Recipe Details numbered instructions and Cooking Studio one-at-a-time guidance).
+    - UX-D4: Sentence-level durations are NOT exposed as countdown suggestions
+      (`durationSeconds: None`, `durationSource: "unspecified"` on segmented prose).
+    - Curated multi-task entries are strictly validated against exact step count and DAG
+      acyclicity; missing or invalid curated metadata falls back safely to 1 sequential task.
+    """
     step_texts, split_basis = split_instruction_steps(raw_translated)
 
     steps: list[dict[str, Any]] = []
-    tasks: list[dict[str, Any]] = []
     for order, text in enumerate(step_texts, start=1):
         step_id = f"step-{order}"
-        task_id = f"task-{order}"
-        duration_seconds, duration_source = extract_unambiguous_duration_seconds(
-            text, split_basis=split_basis
-        )
+        # UX-D4: Do not expose sentence-level extracted durations as countdown suggestions
+        if split_basis in ("newline_boundaries", "explicit_numbering"):
+            duration_seconds, duration_source = extract_unambiguous_duration_seconds(
+                text, split_basis=split_basis
+            )
+        else:
+            duration_seconds, duration_source = None, "unspecified"
 
         steps.append(
             {
@@ -529,18 +631,75 @@ def structure_instructions_and_tasks(
                 "durationSource": duration_source,
             }
         )
-        tasks.append(
-            {
-                "taskId": task_id,
-                "stepId": step_id,
-                "order": order,
-                "dependsOn": [f"task-{order - 1}"] if order > 1 else [],
-                "durationSeconds": duration_seconds,
-                "durationSource": duration_source,
-            }
-        )
 
-    return steps, tasks, split_basis
+    # Apply human-validated curated multi-task overlay when present and valid (UX-D2)
+    if curated_entry is not None and steps:
+        try:
+            validate_curated_entry(curated_entry, len(steps))
+            curated_tasks: list[dict[str, Any]] = []
+            for task_def in sorted(curated_entry["tasks"], key=lambda t: (t["order"], t["taskId"])):
+                step_ids = [steps[idx]["stepId"] for idx in task_def["instructionIndices"]]
+                curated_tasks.append(
+                    {
+                        "taskId": task_def["taskId"],
+                        "title": task_def["title"],
+                        "stepId": step_ids[0],
+                        "stepIds": step_ids,
+                        "order": task_def["order"],
+                        "dependsOn": list(task_def["dependsOn"]),
+                        "stopwatchEligible": bool(task_def["stopwatchEligible"]),
+                        "durationSeconds": None,
+                        "durationSource": "unspecified",
+                    }
+                )
+            return steps, curated_tasks, split_basis
+        except ValueError:
+            # Safe deterministic fallback to 1 sequential task on invalid curated metadata
+            pass
+
+    # Explicit multi-step (newline / numbered) legacy behavior preserves 1:1 sequential tasks
+    if split_basis in ("newline_boundaries", "explicit_numbering"):
+        tasks = [
+            {
+                "taskId": f"task-{s['order']}",
+                "title": f"Step {s['order']}",
+                "stepId": s["stepId"],
+                "stepIds": [s["stepId"]],
+                "order": s["order"],
+                "dependsOn": [f"task-{s['order'] - 1}"] if s["order"] > 1 else [],
+                "stopwatchEligible": compute_default_stopwatch_eligibility(
+                    cook_time_mins, s["text"]
+                ),
+                "durationSeconds": s["durationSeconds"],
+                "durationSource": s["durationSource"],
+            }
+            for s in steps
+        ]
+        return steps, tasks, split_basis
+
+    # Default UX-D2 / UX-D3 safe sequential single task covering all segmented instructions
+    all_step_ids = [s["stepId"] for s in steps]
+    default_stopwatch_eligible = compute_default_stopwatch_eligibility(
+        cook_time_mins, raw_translated
+    )
+    default_task = (
+        [
+            {
+                "taskId": "task-1",
+                "title": "Prepare & Cook" if default_stopwatch_eligible else "Prepare & Assemble",
+                "stepId": all_step_ids[0],
+                "stepIds": all_step_ids,
+                "order": 1,
+                "dependsOn": [],
+                "stopwatchEligible": default_stopwatch_eligible,
+                "durationSeconds": None,
+                "durationSource": "unspecified",
+            }
+        ]
+        if all_step_ids
+        else []
+    )
+    return steps, default_task, split_basis
 
 
 def build_allergen_summary(
@@ -593,6 +752,7 @@ def structure_recipe_record(
     dictionary_by_id: dict[str, dict[str, Any]],
     allergen_mappings_by_ingredient: dict[str, list[dict[str, Any]]],
     catalogue_version: str,
+    curated_task_entry: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Construct a Blueprint-compliant V1.0 processed recipe record."""
     if decision.status != "Approved":
@@ -611,6 +771,8 @@ def structure_recipe_record(
 
     steps, tasks, step_split_basis = structure_instructions_and_tasks(
         rec.source.translated_instructions,
+        cook_time_mins=rec.derived.cook_time_mins,
+        curated_entry=curated_task_entry,
     )
     allergen_info = build_allergen_summary(ingredients, allergen_mappings_by_ingredient)
 

@@ -55,6 +55,8 @@ const manifestSchema = z.object({
     sourceTotal: z.number().int().nonnegative(),
     approvedPoolTotal: z.number().int().nonnegative(),
     selectedCatalogueTotal: z.number().int().nonnegative(),
+    curatedMultiTaskTotal: z.number().int().nonnegative().optional(),
+    actionOnlyRecipeTotal: z.number().int().nonnegative().optional(),
     chunkCount: z.number().int().positive(),
     chunkSize: z.number().int().positive(),
   }),
@@ -73,6 +75,11 @@ const manifestSchema = z.object({
     recipeCount: z.number().int().nonnegative(),
     ingredientRowCount: z.number().int().nonnegative(),
   }),
+  curatedTasks: manifestFileEntrySchema
+    .extend({
+      recipeCount: z.number().int().nonnegative(),
+    })
+    .optional(),
   chunks: z.array(
     manifestFileEntrySchema.extend({
       chunkId: z.string().min(1),
@@ -324,9 +331,12 @@ const fullRecipeStepSchema = z.object({
 
 const fullRecipeTaskSchema = z.object({
   taskId: z.string().min(1),
+  title: z.string().min(1).optional(),
   stepId: z.string().min(1),
+  stepIds: z.array(z.string().min(1)).min(1).optional(),
   order: z.number().int().positive(),
   dependsOn: z.array(z.string().min(1)),
+  stopwatchEligible: z.boolean().optional(),
   durationSeconds: z.number().int().nonnegative().nullable(),
   durationSource: z.enum(['extracted', 'unspecified']),
 });
