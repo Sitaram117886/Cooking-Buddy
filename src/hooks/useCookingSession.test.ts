@@ -170,7 +170,9 @@ describe('useCookingSession (V1 instruction-driven workflow, manual timers, conf
             safetyDisclaimer: 'Disclaimer',
             allergens: [],
           },
-        })) as unknown as Parameters<typeof useCookingSession>[2] extends { loadDiscovery?: infer T }
+        })) as unknown as Parameters<typeof useCookingSession>[2] extends {
+          loadDiscovery?: infer T;
+        }
           ? T
           : never,
         loadAllergensMap: async () => ({

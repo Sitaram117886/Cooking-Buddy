@@ -151,7 +151,11 @@ export interface UseCookingSessionResult {
   readonly skipStepById: (stepId: string) => void;
   readonly undoStepById: (stepId: string) => void;
   // Manual instruction-linked timer actions
-  readonly createAndStartStepTimer: (stepId: string, durationSeconds: number, label?: string) => void;
+  readonly createAndStartStepTimer: (
+    stepId: string,
+    durationSeconds: number,
+    label?: string,
+  ) => void;
   readonly pauseStepTimer: (timerId: string) => void;
   readonly resumeStepTimer: (timerId: string) => void;
   readonly cancelStepTimer: (timerId: string) => void;
@@ -1237,7 +1241,12 @@ export function useCookingSession(
         return;
       }
       const steps = current.recipeSnapshot.steps;
-      const nextStepStates = finishInstruction(steps, current.taskStates, stepId, clock.wallNowIso());
+      const nextStepStates = finishInstruction(
+        steps,
+        current.taskStates,
+        stepId,
+        clock.wallNowIso(),
+      );
       const nextProgress = computeInstructionProgress(steps, nextStepStates);
       const nextPending = getNextPendingStepId(steps, nextStepStates, stepId);
 
@@ -1318,9 +1327,7 @@ export function useCookingSession(
         currentTaskId: stepId,
       });
       setStatusAnnouncement(
-        prevStatus === 'Completed'
-          ? 'Instruction completion undone.'
-          : 'Instruction skip undone.',
+        prevStatus === 'Completed' ? 'Instruction completion undone.' : 'Instruction skip undone.',
       );
       enqueueAutosave();
     },
@@ -1402,7 +1409,9 @@ export function useCookingSession(
       const nextTimerState = snoozeTimer(timerStateRef.current, timerId, snoozeSecs, clock);
       syncTimerState(nextTimerState);
       syncSessionState({ ...current, timerStates: { ...nextTimerState.timers } });
-      setStatusAnnouncement(`Timer snoozed for ${Math.max(1, Math.round(snoozeSecs / 60))} minute.`);
+      setStatusAnnouncement(
+        `Timer snoozed for ${Math.max(1, Math.round(snoozeSecs / 60))} minute.`,
+      );
       enqueueAutosave();
     },
     [clock, enqueueAutosave, syncSessionState, syncTimerState],
@@ -1553,7 +1562,9 @@ export function useCookingSession(
    * confirmation when `canFinishCooking` is true (all steps terminal, >= 1 completed).
    */
   const completeCookingSession = useCallback(
-    async (params: { personalRating?: number | null; finalNote?: string } = {}): Promise<boolean> => {
+    async (
+      params: { personalRating?: number | null; finalNote?: string } = {},
+    ): Promise<boolean> => {
       if (completingRef.current) {
         return false;
       }

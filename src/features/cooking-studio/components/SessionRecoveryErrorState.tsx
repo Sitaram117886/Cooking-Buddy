@@ -13,10 +13,7 @@ import { CompletionCelebration } from './CompletionCelebration';
 
 export interface SessionRecoveryErrorStateProps {
   readonly variant:
-    | 'invalid_session'
-    | 'recipe_unavailable'
-    | 'corrupted_snapshot'
-    | 'storage_unavailable';
+    'invalid_session' | 'recipe_unavailable' | 'corrupted_snapshot' | 'storage_unavailable';
   readonly recipeId: string;
   readonly details?: readonly string[];
   readonly onStartFresh?: () => void;

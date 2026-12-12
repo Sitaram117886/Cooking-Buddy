@@ -49,9 +49,27 @@ function createFakeClock(
 
 const VALID_STEPS = new Set(['step-1', 'step-2', 'step-3']);
 const SAMPLE_STEPS: SnapshotStep[] = [
-  { stepId: 'step-1', order: 1, text: 'Boil water', durationSeconds: null, durationSource: 'unspecified' },
-  { stepId: 'step-2', order: 2, text: 'Simmer curry', durationSeconds: null, durationSource: 'unspecified' },
-  { stepId: 'step-3', order: 3, text: 'Rest and garnish', durationSeconds: null, durationSource: 'unspecified' },
+  {
+    stepId: 'step-1',
+    order: 1,
+    text: 'Boil water',
+    durationSeconds: null,
+    durationSource: 'unspecified',
+  },
+  {
+    stepId: 'step-2',
+    order: 2,
+    text: 'Simmer curry',
+    durationSeconds: null,
+    durationSource: 'unspecified',
+  },
+  {
+    stepId: 'step-3',
+    order: 3,
+    text: 'Rest and garnish',
+    durationSeconds: null,
+    durationSource: 'unspecified',
+  },
 ];
 
 describe('timerEngine (V1 manual instruction-linked timers, D13 monotonic, D10 simultaneous alerts)', () => {

@@ -10,12 +10,7 @@ export interface SkipTaskDialogProps {
   readonly onConfirmSkip: () => void;
 }
 
-export function SkipTaskDialog({
-  isOpen,
-  stepOrder,
-  onClose,
-  onConfirmSkip,
-}: SkipTaskDialogProps) {
+export function SkipTaskDialog({ isOpen, stepOrder, onClose, onConfirmSkip }: SkipTaskDialogProps) {
   return (
     <ConfirmDialog
       isOpen={isOpen}

@@ -32,8 +32,20 @@ describe('instructionEngine (V1 instruction-driven Cooking Studio)', () => {
     expect(() => validateSnapshotSteps([])).toThrowError(InvalidInstructionSetError);
     expect(() =>
       validateSnapshotSteps([
-        { stepId: 'step-1', order: 1, text: 'A', durationSeconds: null, durationSource: 'unspecified' },
-        { stepId: 'step-1', order: 2, text: 'B', durationSeconds: null, durationSource: 'unspecified' },
+        {
+          stepId: 'step-1',
+          order: 1,
+          text: 'A',
+          durationSeconds: null,
+          durationSource: 'unspecified',
+        },
+        {
+          stepId: 'step-1',
+          order: 2,
+          text: 'B',
+          durationSeconds: null,
+          durationSource: 'unspecified',
+        },
       ]),
     ).toThrowError(/Duplicate step IDs/);
   });
@@ -111,7 +123,12 @@ describe('instructionEngine (V1 instruction-driven Cooking Studio)', () => {
   });
 
   it('supports pure non-mutating previous/next/next-pending step navigation and excerpts', () => {
-    const states = finishInstruction(TEN_STEPS, buildInitialInstructionStates(TEN_STEPS), 'step-2', NOW);
+    const states = finishInstruction(
+      TEN_STEPS,
+      buildInitialInstructionStates(TEN_STEPS),
+      'step-2',
+      NOW,
+    );
     expect(getPreviousStepId(TEN_STEPS, 'step-1')).toBeNull();
     expect(getPreviousStepId(TEN_STEPS, 'step-2')).toBe('step-1');
     expect(getNextStepId(TEN_STEPS, 'step-10')).toBeNull();

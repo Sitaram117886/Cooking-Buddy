@@ -101,10 +101,7 @@ export function InstructionLadder({
                 : 'bg-[var(--cb-beige-300)]';
 
           return (
-            <li
-              key={step.stepId}
-              className="flex shrink-0 flex-row items-center lg:flex-col"
-            >
+            <li key={step.stepId} className="flex shrink-0 flex-row items-center lg:flex-col">
               <button
                 ref={isCurrent ? activeButtonRef : undefined}
                 type="button"

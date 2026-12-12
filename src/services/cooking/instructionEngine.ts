@@ -440,7 +440,8 @@ export function normalizeSessionToInstructionModel(
       targetStepId = owned[safeIdx] ?? owned[0]!;
     }
     const stepOrder = stepOrderById.get(targetStepId) ?? 1;
-    const derivedLabel = timer.label ?? taskTitleById.get(timer.taskId) ?? `Step ${stepOrder} Timer`;
+    const derivedLabel =
+      timer.label ?? taskTitleById.get(timer.taskId) ?? `Step ${stepOrder} Timer`;
     timerStates[timerId] = {
       ...timer,
       taskId: targetStepId,

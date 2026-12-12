@@ -101,13 +101,25 @@ describe('Stage 7 Cooking Studio — V1 Instruction-Driven Persistence & Reliabi
     let timerState = createEmptyTimerEngineState();
     ({ state: timerState } = createStepTimer(
       timerState,
-      { taskId: 'step-2', durationSeconds: 120, label: 'Simmer gravy', timerId: 'tmr-gravy', autoStart: true },
+      {
+        taskId: 'step-2',
+        durationSeconds: 120,
+        label: 'Simmer gravy',
+        timerId: 'tmr-gravy',
+        autoStart: true,
+      },
       validStepIds,
       clock,
     ));
     ({ state: timerState } = createStepTimer(
       timerState,
-      { taskId: 'step-3', durationSeconds: 120, label: 'Toast spices', timerId: 'tmr-spices', autoStart: true },
+      {
+        taskId: 'step-3',
+        durationSeconds: 120,
+        label: 'Toast spices',
+        timerId: 'tmr-spices',
+        autoStart: true,
+      },
       validStepIds,
       clock,
     ));

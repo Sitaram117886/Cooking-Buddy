@@ -213,8 +213,7 @@ export function ActiveTimersPanel({
                           onSnoozeTimer(timer.timerId);
                         }}
                       >
-                        <Bell className="h-3.5 w-3.5" aria-hidden="true" />
-                        +{snoozeMins}m
+                        <Bell className="h-3.5 w-3.5" aria-hidden="true" />+{snoozeMins}m
                       </Button>
                     </>
                   )}

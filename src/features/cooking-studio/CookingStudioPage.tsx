@@ -197,7 +197,9 @@ export function CookingStudioPage() {
         `${visibleTimers.length} active ${visibleTimers.length === 1 ? 'timer' : 'timers'} will be stopped when you finish.`,
       );
     }
-    parts.push('Choose Finish Cooking to save this session to Cooking History, or Not Yet to keep reviewing.');
+    parts.push(
+      'Choose Finish Cooking to save this session to Cooking History, or Not Yet to keep reviewing.',
+    );
     return parts.join(' ');
   })();
 
