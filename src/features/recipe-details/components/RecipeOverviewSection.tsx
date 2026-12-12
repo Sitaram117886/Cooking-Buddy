@@ -5,7 +5,6 @@ import {
   Clock,
   Play,
   ShieldAlert,
-  Star,
   StickyNote,
   Users,
 } from 'lucide-react';
@@ -14,6 +13,7 @@ import { FavouriteButton, RecipePlaceholderImage } from '@/components/recipe';
 import { Badge, Button, Surface } from '@/components/ui';
 import { buildCookingStudioPath } from '@/constants/routes';
 import type { CookingSessionRecord, PersonalRatingRecord } from '@/database';
+import { PersonalRatingControl } from '@/features/cookbook/components';
 import type { DetailedRecipeAllergyEvaluation } from '@/services/allergy';
 import type { RecipeDislikeEvaluation } from '@/services/ingredients';
 import type { FullCatalogueRecipe } from '@/types/catalogue';
@@ -31,6 +31,8 @@ export interface RecipeOverviewSectionProps {
   readonly notesCount: number;
   readonly onOpenNotes: () => void;
   readonly personalRating: PersonalRatingRecord | null;
+  readonly onSetPersonalRating?: (rating: number) => void | Promise<void>;
+  readonly onClearPersonalRating?: () => void | Promise<void>;
   readonly resumableSession: CookingSessionRecord | null;
   readonly allergyEvaluation: DetailedRecipeAllergyEvaluation;
   readonly dislikes: RecipeDislikeEvaluation;
@@ -64,6 +66,8 @@ export function RecipeOverviewSection({
   notesCount,
   onOpenNotes,
   personalRating,
+  onSetPersonalRating,
+  onClearPersonalRating,
   resumableSession,
   allergyEvaluation,
   dislikes,
@@ -244,16 +248,24 @@ export function RecipeOverviewSection({
               </div>
             </dl>
 
-            {/* S6-D9 & D06: Private personal rating displayed read-only ONLY if recorded */}
-            {personalRating && (
-              <div className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[var(--cb-gold-100)]/60 px-3 py-1.5 text-xs font-medium text-[var(--color-text-primary)]">
-                <Star
-                  className="h-3.5 w-3.5 fill-[var(--cb-gold-600)] text-[var(--cb-gold-600)]"
-                  aria-hidden="true"
-                />
-                <span>Your rating: {personalRating.rating}/5</span>
-                <span className="text-[var(--color-text-muted)]">(Private)</span>
-              </div>
+            {/* S8-D3 & D06: Interactive private overall rating synced with My Cookbook */}
+            {onSetPersonalRating ? (
+              <PersonalRatingControl
+                recipeName={recipe.name}
+                value={personalRating?.rating ?? null}
+                size="sm"
+                onChange={onSetPersonalRating}
+                onClear={
+                  personalRating && onClearPersonalRating ? onClearPersonalRating : undefined
+                }
+              />
+            ) : (
+              personalRating && (
+                <div className="inline-flex items-center gap-2 rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[var(--cb-gold-100)]/60 px-3 py-1.5 text-xs font-medium text-[var(--color-text-primary)]">
+                  <span>Your rating: {personalRating.rating}/5</span>
+                  <span className="text-[var(--color-text-muted)]">(Private)</span>
+                </div>
+              )
             )}
 
             {/* Servings Stepper (1..100, S6-D2) */}

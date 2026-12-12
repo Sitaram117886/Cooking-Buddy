@@ -5,6 +5,7 @@ import {
   db,
   dbChangeNotifier,
   initializeDatabase,
+  RecordNotFoundError,
   restoreRecentlyDeletedRecord,
   type AllergyPreferenceRecord,
   type CookingBuddyDatabase,
@@ -164,10 +165,22 @@ export function DatabaseProvider({
           showUndoToast(`Removed ${label} from favourites`, {
             onUndo: async () => {
               try {
-                await restoreRecentlyDeletedRecord(database, deletedRecordId, { notifier });
+                const res = await restoreRecentlyDeletedRecord(database, deletedRecordId, {
+                  notifier,
+                });
                 await loadSnapshot();
-                showSuccessToast(`Restored ${label} to favourites`);
-              } catch {
+                if (res.restored.length > 0) {
+                  showSuccessToast(`Restored ${label} to favourites`);
+                }
+              } catch (undoError) {
+                if (undoError instanceof RecordNotFoundError) {
+                  const activeNow = await favouritesRepo.getByRecipeId(recipeId);
+                  await loadSnapshot();
+                  if (activeNow) {
+                    // Already restored via manual re-favourite; benign no-op (Stage 8 audit fix).
+                    return;
+                  }
+                }
                 showErrorToast('Could not restore favourite. Please try again.');
               }
             },

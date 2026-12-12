@@ -33,7 +33,23 @@ export function createSessionNotesRepository(
         const rows = await database.sessionNotes.where('historyId').equals(validId).toArray();
         return rows
           .filter((r) => r.deletedAt === null)
-          .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+          .sort(
+            (a, b) => a.createdAt.localeCompare(b.createdAt) || a.noteId.localeCompare(b.noteId),
+          );
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /** Lists all active session notes linked to a completed cookingHistory entry (excludes unlinked active-session notes). */
+    async listAllActiveLinkedToHistory(): Promise<SessionNoteRecord[]> {
+      try {
+        const rows = await database.sessionNotes.toArray();
+        return rows
+          .filter((r) => r.deletedAt === null && r.historyId !== null)
+          .sort(
+            (a, b) => a.createdAt.localeCompare(b.createdAt) || a.noteId.localeCompare(b.noteId),
+          );
       } catch (error) {
         throw normalizeDatabaseError(error);
       }

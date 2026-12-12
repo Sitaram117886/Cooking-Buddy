@@ -265,6 +265,12 @@ export function RecipeDetailsPage() {
           notesCount={personal.notes.length}
           onOpenNotes={openNotes}
           personalRating={personal.personalRating}
+          onSetPersonalRating={(rating) => {
+            void personal.setPersonalRating(rating, recipe.name);
+          }}
+          onClearPersonalRating={() => {
+            void personal.clearPersonalRating(recipe.name);
+          }}
           resumableSession={personal.resumableSession}
           allergyEvaluation={allergyEvaluation}
           dislikes={ingredientAnalysis.dislikes}

@@ -17,6 +17,7 @@ import {
   DATABASE_SCHEMA_VERSION,
   initializeDatabase,
   RecordNotFoundError,
+  restoreRecentlyDeletedRecord,
   RevisionConflictError,
   StorageQuotaError,
   ValidationError,
@@ -1065,5 +1066,129 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
       'cb-in-00050',
     );
     expect(completedCheck).toEqual({ status: 'invalid_or_unavailable', reason: 'not_resumable' });
+  });
+
+  it('Stage 8 batch helpers, S8-D7 favourite sorting, stale Undo conflicts, and history/note preservation', async () => {
+    // 1. S8-D7: Favourites sort by updatedAt desc; re-favouriting restores existing row, preserves createdAt, moves to top
+    const fav1 = await favouritesRepo.addFavourite('cb-in-00101', { now: T0 });
+    await favouritesRepo.addFavourite('cb-in-00102', { now: T1 });
+    expect((await favouritesRepo.listActive()).map((f) => f.recipeId)).toEqual([
+      'cb-in-00102',
+      'cb-in-00101',
+    ]);
+    await favouritesRepo.removeFavourite('cb-in-00101', fav1.revision, { now: T1 });
+    const restoredFav1 = await favouritesRepo.addFavourite('cb-in-00101', { now: T2 });
+    expect(restoredFav1.createdAt).toBe(T0);
+    expect(restoredFav1.updatedAt).toBe(T2);
+    expect((await favouritesRepo.listActive()).map((f) => f.recipeId)).toEqual([
+      'cb-in-00101',
+      'cb-in-00102',
+    ]);
+
+    // 2. personalRatingsRepository.listAllActive(): active only, updatedAt desc, deterministic
+    const r1 = await personalRatingsRepo.setRating('cb-in-00101', 4, { now: T0 });
+    const r2 = await personalRatingsRepo.setRating('cb-in-00102', 5, { now: T1 });
+    await personalRatingsRepo.setRating('cb-in-00101', 3, {
+      expectedRevision: r1.revision,
+      now: T2,
+    });
+    const delR2 = await personalRatingsRepo.softDeleteRating(r2.ratingId, r2.revision, { now: T2 });
+    const activeRatings = await personalRatingsRepo.listAllActive();
+    expect(activeRatings).toHaveLength(1);
+    expect(activeRatings[0]?.recipeId).toBe('cb-in-00101');
+    expect(activeRatings[0]?.rating).toBe(3);
+
+    // Re-rating cb-in-00102 then attempting stale Undo on delR2 skips cleanly without creating duplicate active rating
+    await personalRatingsRepo.setRating('cb-in-00102', 2, { now: T2 });
+    const staleRatingUndo = await restoreRecentlyDeletedRecord(db, delR2.deletedRecordId, {
+      now: T2,
+    });
+    expect(staleRatingUndo.restored).toHaveLength(0);
+    expect(staleRatingUndo.skippedDependents).toHaveLength(1);
+    expect((await personalRatingsRepo.listAllActive()).map((r) => r.recipeId)).toEqual([
+      'cb-in-00101',
+      'cb-in-00102',
+    ]);
+
+    // 3. collectionsRepository.listAllActiveMemberships(): active only, addedAt asc + stale Undo conflict on re-add
+    const c1 = await collectionsRepo.createCollection({ name: 'Same Name' }, { now: T0 });
+    const c2 = await collectionsRepo.createCollection({ name: 'Same Name' }, { now: T1 });
+    expect(c1.collectionId).not.toBe(c2.collectionId);
+    const m1 = await collectionsRepo.addRecipeToCollection(c1.collectionId, 'cb-in-00101', {
+      now: T1,
+    });
+    const m2 = await collectionsRepo.addRecipeToCollection(c2.collectionId, 'cb-in-00102', {
+      now: T0,
+    });
+    expect((await collectionsRepo.listAllActiveMemberships()).map((m) => m.id)).toEqual([
+      m2.id,
+      m1.id,
+    ]);
+    const removedM1 = await collectionsRepo.removeRecipeFromCollection(m1.id, m1.revision, {
+      now: T2,
+    });
+    await collectionsRepo.addRecipeToCollection(c1.collectionId, 'cb-in-00101', { now: T2 });
+    const staleMemberUndo = await restoreRecentlyDeletedRecord(db, removedM1.deletedRecordId, {
+      now: T2,
+    });
+    expect(staleMemberUndo.restored).toHaveLength(0);
+    expect(staleMemberUndo.skippedDependents).toHaveLength(1);
+
+    // 4. sessionNotesRepository.listAllActiveLinkedToHistory(): excludes unlinked active-session notes & soft-deleted notes
+    const activeSess = await cookingSessionsRepo.startSession(
+      {
+        recipeId: 'cb-in-00101',
+        servings: 2,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00101', '1.0.0'),
+      },
+      { now: T0 },
+    );
+    await sessionNotesRepo.createNote(
+      { sessionId: activeSess.sessionId, content: 'Unlinked in-progress note' },
+      { now: T0 },
+    );
+    const doneSess = await cookingSessionsRepo.startSession(
+      {
+        recipeId: 'cb-in-00102',
+        servings: 4,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00102', '1.0.0'),
+      },
+      { now: T0 },
+    );
+    const linkedNote = await sessionNotesRepo.createNote(
+      { sessionId: doneSess.sessionId, content: 'Linked completed note' },
+      { now: T0 },
+    );
+    const { history } = await cookingSessionsRepo.completeSession(
+      doneSess.sessionId,
+      doneSess.revision,
+      { activeDurationSeconds: 900, personalRating: 5 },
+      { now: T1 },
+    );
+    const historyNotes = await sessionNotesRepo.listAllActiveLinkedToHistory();
+    expect(historyNotes).toHaveLength(1);
+    expect(historyNotes[0]?.noteId).toBe(linkedNote.noteId);
+    expect(historyNotes[0]?.historyId).toBe(history.historyId);
+
+    // Deleting history entry cascades to linked session note, preserves personalNotes/personalRatings/cookingSessions, and Undo restores both
+    const pNote = await personalNotesRepo.createNote('cb-in-00102', 'Recipe-wide note', {
+      now: T1,
+    });
+    const delHist = await cookingHistoryRepo.softDeleteHistoryEntry(
+      history.historyId,
+      history.revision,
+      { now: T2 },
+    );
+    expect(await sessionNotesRepo.listAllActiveLinkedToHistory()).toHaveLength(0);
+    expect(await personalNotesRepo.listByRecipeId('cb-in-00102')).toHaveLength(1);
+    expect(await personalRatingsRepo.getActiveByRecipeId('cb-in-00102')).toBeDefined();
+    expect(await cookingSessionsRepo.getById(doneSess.sessionId)).toBeDefined();
+
+    const restoredHist = await restoreRecentlyDeletedRecord(db, delHist.deletedRecordId, {
+      now: T2,
+    });
+    expect(restoredHist.restored).toHaveLength(2);
+    expect(await sessionNotesRepo.listAllActiveLinkedToHistory()).toHaveLength(1);
+    expect((await personalNotesRepo.listByRecipeId('cb-in-00102'))[0]?.noteId).toBe(pNote.noteId);
   });
 });

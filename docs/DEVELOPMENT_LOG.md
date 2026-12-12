@@ -202,7 +202,7 @@
 - **Branch:** `feature/stage-6-recipe-details` (branched from local `develop` at `e1da6ca`)
 - **Decision Record:** `docs/decisions/STAGE_6_DECISION_LOG.md` (`S6-D1` through `S6-D11`; addendum recorded in `docs/decisions/PHASE_2_DECISION_LOG.md` §8)
 - **Implementation Plan:** `docs/planning/STAGE_6_IMPLEMENTATION_PLAN.md`
-- **Status:** Implemented and verified locally (uncommitted on `feature/stage-6-recipe-details`) — awaiting Product Owner review, formal acceptance, and Git commit/merge authorization.
+- **Status:** Accepted and integrated into `develop` (`c18431e`; feature commit preserved on `feature/stage-6-recipe-details` at `92a38fa`).
 
 ### Completed Work
 
@@ -223,11 +223,41 @@
 
 ---
 
+## Stage 8 — My Cookbook (Milestone M7)
+
+- **Date:** 12 December 2026
+- **Branch & Worktree:** `feature/stage-8-my-cookbook` branched cleanly from `develop` (`c18431e`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8` per `S8-D6` (leaving the primary Stage 7 worktree untouched).
+- **Decision Record:** `docs/decisions/STAGE_8_DECISION_LOG.md` (`S8-D1` through `S8-D7`)
+- **Implementation Plan:** `docs/planning/STAGE_8_IMPLEMENTATION_PLAN.md`
+- **Readiness Audit:** `docs/planning/STAGE_8_READINESS_AUDIT.md`
+- **Status:** Implemented and verified locally (uncommitted on `feature/stage-8-my-cookbook`) — awaiting Product Owner review, formal acceptance, and Git commit/merge authorization.
+
+### Completed Work
+
+1. **Unit 1 — Repository Batch Helpers, Route Contracts, Stale-Undo Fix & Pure Cover Utilities**
+   - Updated `favouritesRepository.listActive()` to sort deterministically by `updatedAt` descending with `recipeId` tie-break (`S8-D7`).
+   - Added zero-N+1 batch read helpers: `personalRatingsRepository.listAllActive()`, `collectionsRepository.listAllActiveMemberships()`, and `sessionNotesRepository.listAllActiveLinkedToHistory()` (excluding unlinked active-session notes and soft-deleted notes), with zero Dexie schema migration (`v1` unchanged).
+   - Hardened `DatabaseProvider.tsx` stale Favourite Undo handling so `RecordNotFoundError` after manual re-favourite resolves as a benign no-op.
+   - Extended `src/constants/routes.ts` and `src/app/router/router.tsx` with `ROUTES.COOKBOOK_COLLECTION` (`/cookbook/collections/:collectionId`), `COOKBOOK_TAB_IDS`, `parseCookbookTabParam`, `buildCookbookPath`, and `buildCookbookCollectionPath` (`S8-D1`).
+   - Created `src/services/cookbook/collectionCover.ts` for deterministic `0`/`1`/`2`/`3`/`4+` auto-collage slot derivation (ordered by `addedAt` ascending, handling unavailable recipes cleanly) and JPEG/PNG/WebP `<= 5 MB` custom `Blob` validation (`S8-D2`).
+2. **Unit 2 — My Cookbook Hooks & Recipe Details Interactive Rating Hook**
+   - Implemented `useCookbookData` (single parallel `Promise.all` load, deterministic `S8-D5` note grouping by recipe sorted by newest `updatedAt`, `D05` `expectedRevision` enforcement, `RevisionConflictError` / `ConstraintViolationError` / `StorageQuotaError` recovery, honest stale-Undo conflict inspection of `restored` & `skippedDependents`, and live cross-tab `dbChangeNotifier` sync).
+   - Implemented `useCollectionDetail` for `/cookbook/collections/:collectionId` (multi-recipe batch add skipping existing active pairs, membership-only removal + honest Undo, metadata/cover update, collection soft-delete + Undo, and `not_found` handling).
+   - Extended `useRecipePersonalData` with `setPersonalRating` and `clearPersonalRating` (`S8-D3`) so private overall ratings stay synchronized between Recipe Details and My Cookbook.
+3. **Unit 3 — Complete My Cookbook UI & Recipe Details Rating Upgrade**
+   - Implemented `CookbookPage.tsx` with 5 URL-synchronized WAI-ARIA `tablist` tabs (`Collections` default, `Favourites`, `Notes`, `Ratings`, `History`), roving keyboard navigation (`ArrowLeft`, `ArrowRight`, `Home`, `End`), and browser Back/Forward history sync (`S8-D1`).
+   - Implemented `CollectionCover` (dynamic 2×2 warm-editorial SVG collage with restrained tonal/monogram variation + native `Blob` custom cover via `URL.createObjectURL` / `URL.revokeObjectURL` + decode fallback), 3:1 horizontal `CollectionCard`, `CollectionFormDialog` (custom cover upload, **Revert to Auto Collage**, `UnsavedChangesDialog` guard), `CollectionsSection`, `CollectionDetailPage`, and `AddRecipesToCollectionPanel` reusing Stage 4's deterministic `DiscoverySearchEngine` (`S8-D2`, `S8-D4`).
+   - Implemented `FavouritesSection` (`S8-D7`), `PersonalNotesSection` (`S8-D5`, XSS-safe plain-text rendering, top-level Add Note + inline CRUD, `UnsavedChangesDialog`, strictly separate from Cooking Studio `sessionNotes`), shared `PersonalRatingControl` & `PersonalRatingsSection` (`S8-D3`, also wired into `RecipeOverviewSection.tsx` & `RecipeDetailsPage.tsx` with `(Private)` disclosure and strict independence from session ratings), and `CookingHistorySection` (newest-first rows, active duration, session rating, expandable linked `sessionNotes`, destructive confirmation + atomic Undo).
+   - Preserved `Recipe Unavailable` resilience across all five My Cookbook sections and Collection Detail without orphan cleanup.
+4. **Unit 4 — Verification & Regression Suite**
+   - Added unit, hook, component, integration, and Playwright Chromium E2E tests (`collectionCover.test.ts`, `useCookbookData.test.tsx`, `CookbookPage.test.tsx`, `tests/e2e/cookbook.spec.ts`, plus extensions to `routes.test.ts`, `useFavourites.test.tsx`, and `tests/integration/database.test.ts`).
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 6 Closure & Milestone M5:** Product Owner review, formal acceptance of Stage 6, and authorized commit/merge of `feature/stage-6-recipe-details` into `develop`.
-- **Stage 7 — Cooking Studio:** Task DAG execution UI, independent task timers, exclusive cross-tab session locking via Web Locks + fallback (`D12`), and monotonic clock-safe timer recovery (`D13`).
-- **Stage 8 — My Cookbook:** Favourites, collections, auto 2×2 collage covers, notes, private ratings, and history UI.
+- **Stage 7 — Cooking Studio:** In progress on `feature/stage-7-cooking-studio` in the primary worktree; remains unmerged on `develop`. Once merged alongside Stage 8, completed Cooking Studio sessions will automatically populate My Cookbook History.
+- **Stage 8 Closure & Milestone M7:** Product Owner review, formal acceptance of Stage 8, and authorized commit/merge of `feature/stage-8-my-cookbook` into `develop`.
 - **Stage 9 — Meal Planner & Settings:** Seven-day planner UI, D04 preference surfaces, allergy/dislike/timer settings UI, full multi-batch staged JSON Backup/Restore engine (`D11`), and Recently Deleted UI.
 - **Stage 10 — Integration & Release Preparation:** Cross-browser real-IndexedDB E2E testing across Chrome, Safari, Brave, Edge, and Firefox (including Safari/WebKit `Blob` cover storage and quota behavior), WCAG 2.2 AA accessibility audit, performance verification, and Netlify deployment configuration (`D17`).
 
