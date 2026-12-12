@@ -1,211 +1,252 @@
-# Cooking Buddy — Stage 7 UX & Behaviour Specification (Cooking Studio)
+# Cooking Buddy — Revised Stage 7 UX & Behaviour Specification (V1 Instruction-Driven Architecture Amendment)
 
-- **Document ID:** CB-S7-UX-001
+- **Document ID:** CB-S7-UX-002
+- **Version:** 2.0 (Supersedes CB-S7-UX-001 v1.1 parallel-task UX sections as an explicit V1 scope amendment; prior recovery audit `STAGE_7_RECOVERY_AUDIT.md` is retained verbatim as historical evidence)
 - **Date:** 12 December 2026
-- **Status:** Approved — Authoritative Stage 7 UX Amendment Specification (`S7-UX-D1`–`S7-UX-D5` Approved 12 December 2026)
-- **Subordinate to:** `docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx`, `docs/decisions/PHASE_2_DECISION_LOG.md`, `docs/decisions/STAGE_6_DECISION_LOG.md`, `docs/decisions/STAGE_7_DECISION_LOG.md`
+- **Status:** Planning Baseline — Pending Product-Owner Review & Implementation Authorization
+- **Scope:** Stage 7 — Cooking Studio (Milestone M6) + Recipe Details Desktop Layout Correction
+- **Authority:** Subordinate to `docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx` and `docs/decisions/PHASE_2_DECISION_LOG.md`, recording the Product Owner's explicit V1 architectural amendment replacing the automatic parallel-task DAG engine with an instruction-driven cooking experience and manual user-controlled timers.
 
 ---
 
-## 1. Preserved Elements & Hard Boundaries
+## 1. Purpose & Scope of the V1 Architectural Revision
 
-### 1.1 Preserved Three Reference Sections (Approved — Do Not Redesign)
-- **Ingredients** (`CookingIngredientsPanel`): Dynamic `1–100` scaling from immutable `recipeSnapshot`, measurement units, allergy & D02 dislike cues.
-- **Instructions** (`RecipeStepsDrawer`, labelled **`Instructions`**): Full readable recipe instructions with active-step highlight and Hindi/English provenance preserved.
-- **Notes** (`SessionNotesDrawer`, labelled **`Notes`**): Strictly session/history-scoped notes (`S7-D4`), never modifying recipe-wide `personalNotes`.
-- All three remain accessible in their existing header drawer bar without interrupting running timers or stopwatches.
+Following hands-on evaluation of the Stage 7 Cooking Studio recovery implementation (`feature/stage-7-cooking-studio-recovery` @ `a25526c`), the Product Owner formally revised the V1 Cooking Studio model to eliminate the complexity and unpredictability of automatic task segmentation, dependency-graph inference, and auto-generated parallel tasks.
 
-### 1.2 Removed Concept (Approved)
-- **Remove the permanent right-side instruction list (`Instructions Outline`) completely.**
-- Remove the redundant `ActiveTasksStrip` top bar once the dedicated Parallel Tasks panel owns active/background parallel task cards (avoids duplicate parallel UI clutter on desktop; on narrow screens the parallel panel adapts cleanly below or as a compact collapsible rail above/below the main task).
-- Remove unused `SessionCompletionDialog.tsx` (replaced by `UX-D1` automatic completion + `SessionCompletedView`).
-
-### 1.3 Preserved Approved Stage 7 Architecture
-- Task-linked timers only (`S7-D1`, zero standalone timers, zero invented durations).
-- `1–100` active-session serving scaling from immutable `recipeSnapshot` (`S7-D2`, `D14`, `S7-D6`).
-- Web Audio synthesis (`S7-D3`, `D10`) + explicit-click browser notifications.
-- Atomic completion into `cookingHistory` + `sessionNotes` (`S7-D4`), automatic completion with **no Finish Cooking button** (`UX-D1`), and safe final-task Undo (`reopenCompletedSessionForFinalTaskUndo`).
-- `D12` cross-tab ownership (Web Locks → `localStorage` → `indexeddb_only` + fencing tokens + cooperative Take Over).
-- `D13` monotonic `performance.now()` timing + `~5s` checkpoints + crash recovery in `Paused` state without `Date.now()` deltas.
-- `UX-D2` lossless segmentation (`catalogueVersion: 1.1.0`, `19` curated multi-task recipes) and `UX-D5` Recipe Details compact bullet ingredients + numbered instructions.
-- Verbatim Blueprint §8.4 browser-close/device-lock notice and active-session offline banner.
+### Core V1 Product Principles
+1. **Recipe instructions (`recipe.steps[]`) are the primary units of cooking.** Every instruction in a recipe (`1..N`, median `13` steps across `2,594` curated recipes) is directly navigable, completable, and skippable.
+2. **Timers are strictly manual, user-created, and linked to their originating instruction.** No automatic duration extraction from recipe prose, no invented recipe durations, and no standalone timers.
+3. **Timers run completely independently of instruction navigation.** Moving to another instruction never pauses, cancels, or completes an active timer.
+4. **The existing Cooking Studio layout and warm-editorial visual system are preserved.** The existing right-hand parallel-task area is repurposed to display active user-created timers—no new permanent panel and no full-page redesign.
+5. **Final recipe completion always requires explicit user confirmation** via *"Are you ready to finish cooking?"* (`Not yet` / `Finish Cooking`). Neither finishing a step, skipping a step, nor timer expiry may silently finish the recipe.
+6. **Voice-assisted timers are explicitly deferred to V2.** Zero microphone UI, zero Web Speech API code, zero voice permissions, and zero voice settings in V1.
 
 ---
 
-## 2. Dynamic Main-Task & Parallel-Task Workspace Layout
+## 2. Preserved Shell, Header, Preparation Screen & Drawers
 
-### 2.1 Desktop (`>= 1024px`) — Approximate 2:1 Ratio
-- **When parallel or other workable/background tasks exist:** Two-column workspace using `lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]` (~67% Main Task / ~33% Parallel Tasks panel).
-- **When zero parallel/other non-completed tasks exist** (e.g., single-task recipes or when only the final task remains): Main task expands smoothly to occupy the primary workspace width (`S7-UX-D3` Option A — Approved).
+The following Stage 7 components and Blueprint §8.4 guarantees remain **intact**:
 
-### 2.2 Tablet (`640px–1023px`) & Mobile (`< 640px`)
-- Single-column stacked layout:
-  - **Main Task** occupies full width first for maximum readability while cooking.
-  - **Parallel Tasks** renders directly below (or compact sticky/scrollable summary cards when an expired or running parallel timer exists so expiry alerts are immediately visible without hunting) — zero horizontal overflow, all interactive controls `>= 44×44px`.
-
-### 2.3 Main Task Block Contents
-- Step / task number (`Task 2 of 4` or step indicator for single-task recipes) & clear Task Name.
-- Task status badge (`Active`, `Ready`, `Waiting`, plus prominent `Timer Expired` indicator when any linked timer is `Expired`).
-- Full focused instruction text (spacious, legible kitchen typography; with `Previous Instruction` / `Next Instruction` when a task contains multiple segmented steps).
-- Live countdown timer(s) and/or eligible task stopwatch (`UX-D3`) with clear status (`Running`, `Paused`, `Expired`) and accessible Pause / Resume / Reset / Add optional countdown controls.
-- Primary actions:
-  - `Start Task` (when `Ready`)
-  - **`Next`** (moves focus to the next workable task without stopping or completing the current task; moves active current task into the parallel panel)
-  - **`Complete Task`** (prominent positive action; triggers Early Completion Confirmation if any linked countdown still has remaining time)
-  - **`Skip Task`** (triggers explicit Skip Confirmation dialog)
-  - `Undo` (only when `Completed`/`Skipped` and no dependent task has started/finished)
-
-### 2.4 Parallel Tasks Panel Contents
-- Shows **only** relevant non-focused tasks:
-  - **Priority 1:** `Expired` tasks (pinned to top of panel with neon-blue blinking glow).
-  - **Priority 2:** Other `Active` tasks (running or paused countdowns/stopwatches).
-  - **Priority 3:** Other `Ready` tasks (available to start in parallel).
-  - **Declutter rule:** `Completed` and `Skipped` tasks are **excluded** from the active parallel panel (accessible in a collapsed `"Completed (N)"` toggle or via Instructions/Progress summary if Undo is needed — never cluttering active cooking). `Waiting` tasks are shown only as a compact collapsed `"Up Next (Waiting)"` disclosure when desired, never mixed into active parallel cards.
-- Each compact parallel task card displays:
-  - Step/task number + Task name.
-  - Live countdown or elapsed stopwatch time (`tabular-nums`).
-  - Status indicator (`Running`, `Paused`, `Ready`, `Expired`).
-  - **Switch to Main** click target (entire card header/body promotes task to Main workspace).
-  - **Compact inline controls** (`stopPropagation` isolated): Pause / Resume (for running/paused timer or stopwatch), Quick Dismiss / Complete on expired card where appropriate.
-
-### 2.5 Dynamic Task Transitions & Smooth Animations
-- **Scenario (Boil Rice → Cut Vegetables → Boil Water):**
-  1. Initially `Boil Rice` occupies the Main workspace (countdown running).
-  2. User presses **`Next`** or activates `Cut Vegetables`:
-     - `Cut Vegetables` promotes into the Main workspace.
-     - `Boil Rice` smoothly transitions into the Parallel Tasks panel (its countdown continues uninterrupted).
-  3. User advances to `Boil Water`:
-     - `Boil Water` becomes the Main task; previously active tasks (`Boil Rice`, `Cut Vegetables`) remain visible in the Parallel panel with independent timers.
-  4. Clicking any task in the Parallel panel swaps it smoothly back into the Main workspace and moves the previous active Main task into the Parallel panel.
-- **Animation Architecture (Zero New Dependencies):**
-  - CSS Grid/Flex width transition (`250ms cubic-bezier(0.22, 1, 0.36, 1)`) + lightweight FLIP (`getBoundingClientRect` transform-only GPU transition) or native `document.startViewTransition` with CSS fallback.
-  - **Hard Rule:** Animation is purely visual and **never** controls timer math, tick intervals, or task-state transitions. Under `prefers-reduced-motion: reduce`, transitions resolve instantaneously (`0ms`).
+1. **Preparation Screen (`PreparationScreen.tsx`):**
+   - Displayed only when starting a **new** session (`/recipes/:recipeId/cook?servings=N`).
+   - 10-second calm countdown with **`Skip & Start Cooking`** and **`Back to Recipe Details`**.
+   - Creates **zero** IndexedDB session records until the countdown completes or `Skip & Start Cooking` is clicked.
+   - Bypassed completely when resuming an existing session (`?sessionId=...`).
+2. **Cooking Studio Header (`CookingStudioHeader.tsx`):**
+   - Recipe title (and original Hindi title where present), `Cooking` / `Paused` status badge, current serving count badge, active running timers badge (when `> 0` timers running), `Screen awake` badge (when Screen Wake Lock is active), local save indicator (`Saved locally` / `Saving…` / error retry banner).
+   - Controls: `Pause Session` / `Resume Session`, `Exit Cooking`.
+   - **Chef-Hat Instruction Progress Bar** (updated from task-based to instruction-based — see §3).
+   - Preserved on-demand drawer triggers: **`Ingredients`**, **`Instructions`**, **`Notes (N)`** — opening or using any drawer never pauses or interrupts running timers.
+   - Persistent verbatim Blueprint §8.4 notice:
+     > *"Closing your browser or locking your phone will pause your cooking progress and timers. Resume when you're ready."*
+3. **Active-Session Offline Banner (`RootLayout.tsx`):**
+   - Exact verbatim Blueprint §8.4 banner when `navigator.onLine === false`:
+     > *"You're offline — your cooking session is saved locally."*
+4. **Exit Cooking Dialog (`CookingStudioPage.tsx`):**
+   - Three explicit actions preserved (`S7-UX-D2` Option A):
+     - **`Continue Cooking`** (closes dialog, stays active)
+     - **`Exit & Save`** (pauses timers & session, saves to IndexedDB, navigates to Recipe Details with `?servings=N`, shows `Resume Cooking`)
+     - **`Exit Without Saving`** (soft-deletes unfinished session and associated `sessionNotes`, creates zero `cookingHistory` row, preserves 30-day recovery in Settings → Data Management → Recently Deleted)
+5. **Cross-Tab Ownership (`CrossTabLockBanner.tsx` / D12):**
+   - Second tab opens strictly read-only with explicit **`Take Over`** button; cooperative pause/save/fencing-token handoff preserved verbatim.
+6. **Simultaneous Expired Timer Alerts (`TimerAlertStack.tsx` / D10):**
+   - Dedicated alert stack strictly separate from Sonner `AppToaster`, Web Audio synthesis (`classic_bell`, `gentle_chime`, `kitchen_buzzer`) respecting Stage 9 `notificationSettings`, visual autoplay fallback, and independent per-timer `View Step`, `Snooze`, and `Dismiss` actions.
 
 ---
 
-## 3. Complete Task & Timer State-Transition Model
+## 3. Instruction-Based Chef-Hat Progress Indicator
 
-### 3.1 Task Lifecycle States
-- `Waiting` → `Ready` (when all `dependsOn` tasks reach `Completed` or `Skipped`).
-- `Ready` → `Active` (on explicit `Start Task`, or single-root initial auto-start per `UX-D3`, or when starting a timer on a `Ready` task).
-- `Ready | Active` → `Completed` (ONLY via explicit user `Complete Task` — plus Early Completion Confirmation if any linked countdown has `remainingSeconds > 0` in `Running`/`Paused` state).
-- `Ready | Active` → `Skipped` (ONLY via explicit user `Skip Task` + Skip Confirmation dialog).
-- `Completed | Skipped` → `Ready` (via `Undo`, allowed iff zero direct/transitive dependents have started or finished).
+Replaces the previous task-based calculation (which caused single-task recipes to sit at `0%` across 8–15 instructions).
 
-### 3.2 Timer Lifecycle States (Per Timer Linked to `taskId`)
-- `Idle` → `Running` (creates monotonic `performance.now()` anchor; marks task `startedAt`).
-- `Running` → `Paused` (freezes exact monotonic `remainingSeconds`; drops anchor).
-- `Paused` → `Running` (re-anchors `performance.now()` from frozen `remainingSeconds`).
-- `Running` → `Expired` (when `remainingMs <= 0`: sets `remainingSeconds: 0`, `status: 'Expired'`, triggers neon-blue glow on linked task, repeating Web Audio alert, `TimerAlertStack` card, and optional browser notification — **NEVER completes task or session**).
-- `Expired` → `Running` (via isolated `Snooze` using `notificationSettings.snoozeDurationSeconds`; clears neon-blue glow for this timer until snooze expires).
-- `Expired` → `Dismissed` (via explicit `Dismiss` OR automatically when the user explicitly completes/skips the owning `taskId`).
-- `Running | Paused` → `Dismissed` with `remainingSeconds: 0` (ONLY after user confirms Early Completion or Skip on the owning `taskId`).
+### Formula & Display Rules
+For a recipe with `totalSteps = snapshot.steps.length`:
+- `completedCount` = count of instructions with `status === 'Completed'`.
+- `skippedCount` = count of instructions with `status === 'Skipped'`.
+- `completedPercent = totalSteps > 0 ? Math.round((completedCount / totalSteps) * 100) : 0`.
+- `skippedPercent = totalSteps > 0 ? Math.round((skippedCount / totalSteps) * 100) : 0` (clamped so `completedPercent + skippedPercent <= 100`).
+- **Skipped instructions NEVER count toward `completedPercent`.**
+- **Elapsed or remaining timer time NEVER drives progress.**
 
-### 3.3 Timer & Task Independence Invariants
-1. Switching Main task (`focusTask` / `Next`) **never** pauses, resets, or completes any timer or task.
-2. Pausing/resuming/snoozing/dismissing timer `T1` **never** affects timer `T2` on another task.
-3. Completing/skipping task `A` resolves **only** timers whose `timer.taskId === A`, leaving all timers on parallel task `B` untouched.
-4. Timer operation lives in `useCookingSession` refs/engine, completely independent of which task is mounted in `ActiveTaskWorkspace` vs `ParallelTasksPanel`.
-
----
-
-## 4. Neon-Blue Expiry Glow (Mandatory Specification)
-
-When **any** timer linked to `taskId` has `status === 'Expired'` (and `taskId` is not terminal):
-- **Visual effect:** The owning task card (whether in the Main workspace OR the Parallel panel) receives class `cb-task-expired-glow`:
-  - Neon-blue border (`#0ea5e9` ↔ `#38bdf8`) + soft-to-bright luminous outer glow (`box-shadow: 0 0 0 2px rgba(14,165,233,0.45), 0 0 18px rgba(56,189,248,0.55)`).
-  - Pure CSS `@keyframes cb-neon-blue-pulse` (`1.0s ease-in-out infinite`): `0%` softer blue → `50%` (`0.5s`) brighter neon-blue glow → `100%` (`0.5s`) back to softer blue.
-- **Per-Task Independence:** Computed purely per task (`hasExpiredTimer(taskId, timerStates)`). If 2+ tasks expire simultaneously, **every** expired task pulses independently with zero suppression.
-- **Lifecycle:** Starts immediately when timer enters `Expired`; stops immediately when all expired timers for that task are `Dismissed`, `Snoozed`, or the task is explicitly `Completed`/`Skipped`.
-- **Performance:** Pure CSS animation — **zero** React state re-renders for the blink cycle; animation never drives the timer engine.
-- **Reduced Motion & Accessibility:**
-  - `@media (prefers-reduced-motion: reduce)`: disables animation and displays a static high-contrast neon-blue border + glow ring.
-  - Non-colour cue: crisp `"Timer Finished — Action Needed"` badge + alarm icon + `aria-live="assertive"` announcement naming the task.
-- **Visual Separation:** Strictly distinct neon-blue hue (`#0ea5e9` / `#38bdf8`), never overlapping with warm golden progress (`#d99a2b` / `#f0b84b`).
+### Visual & Accessibility Specification
+- Preserves the substantial `h-4` rounded track, warm golden gradient completed trail (`--cb-progress-gold-start` → `--cb-progress-gold-end`), separate muted diagonal-striped trailing segment for `skippedPercent`, and custom inline SVG chef-hat pointer positioned cleanly at the golden completed frontier.
+- Primary label:
+  - When `skippedCount === 0`: `"X of Y completed"` (e.g., `"4 of 10 completed"`).
+  - When `skippedCount > 0`: `"X of Y completed (Z skipped)"` (e.g., `"4 of 10 completed (1 skipped)"`).
+- Right-aligned percentage: `"{completedPercent}%"` (strictly completed-only percentage).
+- Removes the redundant `singleTaskInstructionProgress` workaround badge because every instruction now directly advances the progress bar.
+- Full `role="progressbar"`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={completedPercent}`, and descriptive `aria-valuetext`.
+- Persists seamlessly across browser refresh, Pause/Resume, and cross-tab Take Over via `session.taskStates` in IndexedDB.
 
 ---
 
-## 5. Early Completion, Skip & Exit Confirmations
+## 4. Workspace Layout & Left-Side Numbered Instruction Ladder
 
-### 5.1 Early Completion Confirmation (New — Mandatory)
-- **Trigger:** User clicks `Complete Task` on `taskId` while `taskId` has `>= 1` linked countdown timer with `status === 'Running' || status === 'Paused'` and `remainingSeconds > 0`.
-- **Dialog:** Clear title (`"Complete task early?"`), live remaining time shown (`"Boil Rice still has 18:00 remaining on its timer."`), buttons:
-  - `Keep Cooking` (cancels — preserves task & timer state untouched).
-  - `Complete Task Early` (confirms — marks task `Completed`, stops & discards remaining countdown (`remainingSeconds: 0, status: 'Dismissed'`), removes task from active parallel panel, updates progress & persistence, then evaluates session completion).
-- **No Unnecessary Warning When Expired:** If all linked timers on `taskId` are `Expired` (or `Dismissed`/`Idle`, or task has no timer), `Complete Task` completes immediately without an early-completion warning, resolving the expired timer(s) cleanly.
+### Responsive Grid Structure (Preserving Existing Layout)
 
-### 5.2 Skip Task Confirmation (Preserved + Hardened)
-- Uses verbatim Blueprint §8.2 warning (`"Are you sure you want to skip this task? This step might be needed for the recipe."`).
-- Cancel preserves task & timer state untouched.
-- Confirm marks task `Skipped` (never `Completed`), stops/dismisses any linked timers (`remainingSeconds: 0, status: 'Dismissed'`), updates DAG dependents & progress, and preserves `Skipped` distinction in session & history.
+```
+Desktop (>= 1024px) — When ZERO active/paused/expired timers exist:
++------+---------------------------------------------------------------+
+| [1]✓ |  MAIN INSTRUCTION WORKSPACE (expands cleanly across width)    |
+|  |   |  Step 3 of 10  [Current]                                      |
+| [2]✓ |  Instruction text card (large legible warm-editorial type)    |
+|  |   |  [ Finish This Step ]   [ Skip This Step ]                    |
+| (3)★ |  -----------------------------------------------------------  |
+|  |   |  Need a timer for this step?                                  |
+| [4]  |  Presets: [5m*] [10m] [15m] [20m] [30m] [45m]                 |
+|  |   |  Min [ 5 ]  Sec [ 0 ]  Label [ Step 3 Timer ]  [Start Timer]  |
+| [5]⊘ |  -----------------------------------------------------------  |
+| ...  |  [ ← Previous ]                                   [ Next → ]  |
++------+---------------------------------------------------------------+
 
-### 5.3 Exit Cooking Dialog (Fixes Defect #10)
-- `Continue Cooking` (stays in session).
-- `Exit & Save` (pauses timers/stopwatches, saves session `Paused`, releases lock, returns to Recipe Details with `?servings=N`).
-- `Exit Without Saving` (soft-deletes unfinished session and associated `sessionNotes` via `softDeleteSession`, recoverable for 30 days in Recently Deleted, zero `cookingHistory` entry — `S7-UX-D2` Option A — Approved).
+Desktop (>= 1024px) — When >= 1 user-created timer exists (existing 2:1 slot repurposed):
++------+----------------------------------------+----------------------+
+| [1]✓ |  MAIN INSTRUCTION WORKSPACE (2fr)      | ACTIVE TIMERS (1fr)  |
+|  |   |  Step 3 of 10                          | +------------------+ |
+| [2]✓ |  Instruction text                      | | Step 2 Timer     | |
+|  |   |  [ Finish This Step ] [ Skip This Step]| | 04:12  Running   | |
+| (3)★ |  Need a timer for this step?           | | [Pause] [Cancel] | |
+|  |   |  [5m*][10m][15m][20m][30m][45m]        | +------------------+ |
+| [4]  |  Min [5] Sec [0] [Start Timer]         | | Step 1 Timer ⚡  | |
+|  |   |  [ ← Previous ]            [ Next → ]  | | 00:00  Expired   | |
+| ...  |                                        | | [Dismiss][Snooze]| |
++------+----------------------------------------+----------------------+
+
+Tablet & Mobile (< 1024px):
++----------------------------------------------------------------------+
+| Horizontal scrollable numbered step rail: (1)✓--(2)✓--(3)★--(4)--(5) |
++----------------------------------------------------------------------+
+| MAIN INSTRUCTION WORKSPACE                                           |
++----------------------------------------------------------------------+
+| ACTIVE TIMERS PANEL (only rendered when >= 1 user-created timer)     |
++----------------------------------------------------------------------+
+```
+
+### Left-Side Numbered Instruction Ladder (`InstructionLadder.tsx`)
+Inspired by a clean vertical connected-step navigation rail (GeeksforGeeks-style numbered stepper) styled natively in Cooking Buddy's warm editorial tokens:
+
+| Instruction State | Visual Treatment (Color + Non-Color Cue) | Connecting Line | ARIA / Accessibility |
+| :--- | :--- | :--- | :--- |
+| **Completed** | Solid sage green circle (`--cb-sage-600`), crisp white step number (with subtle check indicator badge or tooltip), solid border | Solid sage green segment (`--cb-sage-500`) | `aria-label="Step 2, completed"` |
+| **Current** | Highlighted warm golden/saffron circle (`--cb-progress-gold-start` fill + `--cb-terracotta-600` outer ring + subtle elevated shadow), bold numeral | Warm golden transition | `aria-current="step"`, `aria-label="Step 3, current step"` (or `"Step 3, current step, completed"` if revisiting a completed step!) |
+| **Upcoming (Pending)** | Muted warm beige circle (`--cb-beige-200`), subtle border (`--color-border-strong`), muted secondary numeral | Muted neutral hairline (`--cb-beige-300`) | `aria-label="Step 4, upcoming"` |
+| **Skipped** | Distinct muted stone/cream circle with **dashed border** (`border-dashed border-[var(--color-text-muted)]`) and diagonal slash/skip micro-indicator so it is unmistakably different from both Completed (green) and Upcoming (solid muted) | Dashed muted hairline | `aria-label="Step 5, skipped"` |
+
+#### Ladder Behaviour Rules
+- **Direct Navigation:** Clicking or activating (Enter/Space) any numbered node jumps the Main Instruction Workspace directly to that step (`focusStep(stepId)`).
+- **Non-Destructive Navigation:** Navigating via the ladder **NEVER** marks any step Completed or Skipped and **NEVER** pauses or modifies any running timer.
+- **Timer Presence Indicator:** If a step currently has at least one `Running` or `Paused` timer, a small subtle terracotta dot appears on the corner of its node; if it has an `Expired` timer, a crisp neon-blue dot (`--cb-timer-expired-blue`) highlights that node.
+- **Long Recipes (up to `45` steps in Catalogue `1.1.0`):**
+  - On desktop (`>= 1024px`), the vertical rail sits sticky relative to the viewport with `max-h-[calc(100vh-140px)] overflow-y-auto` so the cook can smoothly scroll through all steps without stretching page height; the active step automatically scrolls into view (`scrollIntoView({ block: 'nearest', behavior: reducedMotion ? 'auto' : 'smooth' })`).
+  - On `< 1024px`, the rail renders as a single-row horizontally scrollable strip with `>= 44×44px` touch targets and zero page-level horizontal overflow.
+- **Single-Step Recipes (`19` recipes with `steps.length === 1`):** Renders a clean single node (`1`) without trailing connector lines.
 
 ---
 
-## 6. Session Completion Protection & Final Timed-Task Edge Case
+## 5. Main Instruction Workspace Control Order & Semantics
 
-### 6.1 Completion Guard Function (`canSessionAutoComplete`)
-A pure domain guard in `taskDagEngine.ts` returns `true` **if and only if**:
-1. `tasks.length > 0`, AND
-2. **Every** task in `tasks` has `status === 'Completed' || status === 'Skipped'`, AND
-3. **Zero** timers in `timerStates` have `status === 'Running'`, `'Paused'`, or `'Expired'` on any non-terminal task (and on completing/skipping a task, its own timers are resolved atomically before evaluating completion).
-- Any running timer, paused timer, expired unacknowledged timer, `Active`, `Ready`, or `Waiting` task **blocks** session completion!
+Inside `InstructionWorkspace.tsx` (replacing `ActiveTaskWorkspace.tsx`), controls are arranged in the **exact top-to-bottom and left-to-right order** approved by the Product Owner:
 
-### 6.2 Final Timed-Task Edge Case (Exact Verified Flow)
-Given `Cut Vegetables` (`Completed`), `Prepare Spices` (`Completed`), `Boil Rice` (`Active`, 30:00 timer):
-1. `Boil Rice` timer reaches `00:00` → timer status becomes `Expired`, `Boil Rice` card shows neon-blue blinking glow, repeating alert sounds, **`Boil Rice` stays `Active`**, session stays `Active`, **NO completion, NO celebration**.
-2. User explicitly clicks **`Complete Task`** on `Boil Rice` (no early-completion dialog since timer already expired):
-   - Resolves `Boil Rice` expired timer (`Dismissed`), stops audio, marks `Boil Rice` `Completed`.
-   - `canSessionAutoComplete(...)` now evaluates `true`!
-   - Triggers `completeCookingSession` **exactly once** (guarded by `completingRef` + `drainSaveQueue`), atomically persisting `cookingSessions` (`Completed`), exactly one `cookingHistory` row, and linked `sessionNotes`.
-   - Transitions to `SessionCompletedView` and triggers the **Final Dish Celebration exactly once** for that `historyId`.
-3. Same flow if user clicks `Complete Task` early on `Boil Rice` (e.g., at `18:00` remaining) and confirms the Early Completion dialog; if cancelled, session and `18:00` timer stay intact!
+1. **Header Metadata:** `Step X of N` + current instruction status badge (`Current` / `Completed` / `Skipped`) + neon-blue `"Timer Finished — Action Needed"` badge whenever any timer linked to the currently viewed step is `Expired`.
+2. **Instruction Body:** Large, readable warm-editorial instruction text (`snapshot.steps[idx].text`), plus any authored `warnings` or `tips` when present.
+3. **Row 1 — Step Status Controls (Left to Right):**
+   - **`Finish This Step`** (left, primary/positive button):
+     - Marks **ONLY** the current instruction as `Completed` (`completedAt = now`).
+     - **Never directly completes the entire recipe.**
+     - If this step is NOT the final trigger for completion confirmation, advances focus smoothly to the next upcoming instruction (if one exists) or stays cleanly positioned if reviewing earlier steps.
+     - If the current step is already `Completed`, replaces `Finish This Step` with a clear **`Undo Completed`** button (reverts step back to `Ready`/`Upcoming`).
+     - If the current step is already `Skipped`, shows **`Finish This Step`** (allows upgrading a skipped step to completed) and **`Undo Skipped`**.
+   - **`Skip This Step`** (right, caution button):
+     - Opens the skip confirmation dialog displaying the Blueprint §8.2 warning.
+     - Upon confirmation, marks **ONLY** the current instruction as `Skipped` (`skippedAt = now`).
+     - **Never directly completes the entire recipe.**
+     - Advances focus to the next upcoming instruction (if one exists).
+   - **When all steps are already resolved after declining `"Not yet"`:** Displays a clear secondary **`Finish Cooking`** call-to-action button (re-opening `"Are you ready to finish cooking?"`) so the user is never stranded after choosing `Not yet`.
+4. **Row 2 — Manual Timer Creation Section (Below Step Status Controls):**
+   - Section prompt: **`"Need a timer for this step?"`**
+   - **Quick Preset Pills:** `5 min` (selected by default), `10 min`, `15 min`, `20 min`, `30 min`, `45 min`.
+     - Clicking any preset sets the editable `Minutes` input to that preset (`5`, `10`, `15`, `20`, `30`, or `45`) and `Seconds` to `0`.
+     - **Explicit User Action Rule:** Clicking a preset NEVER auto-starts a timer—it only populates the editable duration fields until the user clicks **`Start Timer`**.
+   - **Custom Editable Duration Inputs:**
+     - `Minutes` (`0`–`1440`, default `5`) and `Seconds` (`0`–`59`, default `0`).
+     - Optional concise timer name input (placeholder `"Step X Timer"`, pre-blank so empty uses the derived instruction name `"Step X Timer"` plus excerpt).
+     - Validation: rejects `00:00`, negative values, non-integers, `seconds > 59`, and durations exceeding 24 hours (`86,400s`), with an accessible inline `role="alert"` message.
+   - **Primary Action:** **`Start Timer`** button — explicitly creates and starts the timer linked to the current `stepId`, unlocks Web Audio on the user gesture, immediately places the new timer card into the repurposed right-hand **Timers Panel**, and resets the form back to the `5:00` default for creating additional timers if desired.
+   - **Disabled when:** session is `Paused` or current tab is `read_only` (D12).
+5. **Row 3 — Sequential Instruction Navigation (Below Timer Section, Left to Right):**
+   - **`Previous`** (left): Moves view to `step index - 1` (disabled on Step 1). Never changes completion status; never interrupts timers.
+   - **`Next`** (right): Moves view to `step index + 1` (disabled on Step `N`). Never changes completion status; never interrupts timers.
 
 ---
 
-## 7. Distinctive Chef-Hat Cooking Progress Indicator
+## 6. Repurposed Right-Hand Active Timers Panel (`ActiveTimersPanel.tsx`)
 
-- **Component:** `ChefHatProgressBar.tsx` replacing the thin green bar in `CookingStudioHeader.tsx`.
-- **Visual Design:**
-  - Thicker `h-4` (`16px`) rounded horizontal track (`bg-[var(--cb-beige-200)]` with subtle inner border).
-  - Rich warm-golden completed trail (`linear-gradient(90deg, #d99a2b 0%, #eab308 100%)`).
-  - Distinct muted trailing segment for skipped tasks alongside the golden completed trail (`S7-UX-D1` Option C — Approved).
-  - Custom inline `<svg>` **Chef-Hat Pointer** (`32×32px` crisp warm-editorial chef toque inside a subtle golden-ringed circular badge) smoothly tracking the completed progress frontier (`left: clamp(16px, ${completedPercent}%, calc(100% - 16px))`, `transition-[left] duration-300 ease-out`, `motion-reduce:transition-none`).
-- **Honest Progress Calculation:**
-  - Never driven by elapsed timer/stopwatch seconds.
-  - Never driven by `currentInstructionIndex` (single-task recipes display `Instruction X of Y` separately as a reading cue while task completion progress stays honest at `0%` until the task is completed, reaching `100%` on completion!).
-  - Never silently counts `Skipped` tasks as completed (`completedPercent = Math.round((completedCount / totalTasks) * 100)`, displaying `"X of Y completed (Z skipped)"` when skipped > 0 — `S7-UX-D1` Option C — Approved).
-- **Accessibility:** `role="progressbar"`, `aria-label="Cooking progress"`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={completedPercent}`, `aria-valuetext="${completedCount} of ${totalTasks} tasks completed${skippedCount > 0 ? `, ${skippedCount} skipped` : ''}"`.
+Replaces `ParallelTasksPanel.tsx` in the **exact existing right-column `1fr` workspace slot** (zero layout redesign, zero extra permanent panels):
+
+- **Visibility Rule (`S7-UX-D3` preserved):**
+  - When `0` active/paused/expired user-created timers exist → panel returns `null`, and the Main Instruction Workspace expands smoothly across the available width.
+  - When `>= 1` non-dismissed user-created timers exist → workspace smoothly enters the `2:1` desktop grid (`lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]`) and renders `ActiveTimersPanel`.
+- **Card Ordering:** Deterministic priority:
+  1. `Expired` timers pinned at top (sorted by expiry `lastSavedAt` ascending, then `timerId`).
+  2. `Running` timers (sorted by shortest `remainingSeconds` ascending, then `timerId`).
+  3. `Paused` timers (sorted by `lastSavedAt` descending, then `timerId`).
+  - `Dismissed` timers are removed from the active list (never cluttering the panel).
+- **Per-Timer Card Contents:**
+  - **Name:** User-entered label if provided, otherwise `"Step N Timer"` with a truncated one-line instruction excerpt.
+  - **Originating Step Link:** Clickable `"Step N"` chip/button that navigates Main Workspace directly to that instruction without interrupting any timer.
+  - **Duration & Live Countdown:** Prominent tabular `MM:SS` (or `HH:MM:SS`) remaining time + original duration caption (`"of 05:00"`).
+  - **Status Badge:** `Running` (sage green), `Paused` (warning amber), or `Expired` (neon-blue pill).
+  - **Neon-Blue Expiry Highlight:** Every `Expired` timer card receives `.cb-task-expired-glow` (`1.0s` alternating neon-blue pulse; static high-contrast neon-blue border under `prefers-reduced-motion: reduce`), operating independently when 2+ timers expire simultaneously.
+  - **Timer Controls (all `stopPropagation` so clicking controls never navigates unexpectedly):**
+    - When `Running`: **`Pause`**, **`Cancel`**
+    - When `Paused`: **`Resume`**, **`Cancel`**
+    - When `Expired`: **`Acknowledge / Dismiss`**, **`Snooze +Xm`** (using `notificationSettings.snoozeDurationSeconds`)
+    - All mutation buttons disabled when `read_only` (D12); `Resume` disabled when session is `Paused`.
 
 ---
 
-## 8. Final Dish Celebration
+## 7. Final Recipe Completion Confirmation
 
-- **Component:** `CompletionCelebration.tsx` rendered inside `SessionCompletedView` (triggered strictly when `phase === 'completed'` with a verified persisted `history.historyId`).
-- **Visuals (Zero External Packages):**
-  - Full-viewport non-blocking `pointer-events-none` `<canvas>` overlay running a lightweight `~3.2s` burst of colourful confetti pieces and fluttering curved ribbons/streamers in warm Cooking Buddy celebratory tones (saffron, marigold gold, terracotta, sage, sky blue, cream), auto-fading cleanly and cancelling `requestAnimationFrame` on unmount.
-  - Warm celebratory completion card header + summary badges + post-completion session rating (`1–5`) & session note form (`S7-D4`) + `Undo Last Task & Return to Cooking` (`UX-D1`).
+**Mandatory Rule (Restoring Blueprint §8.4 Explicit Confirmation):**
+
+- **Trigger:** When the user explicitly clicks **`Finish This Step`** on the final instruction (or finishes the last remaining unfinished instruction — see Open Decision `S7-REV-Q2` for exact unfinished-step policy), Cooking Buddy marks that instruction `Completed` and immediately opens the explicit confirmation dialog:
+  - **Dialog Title:** **`"Are you ready to finish cooking?"`**
+  - **Body Summary:** Displays completed count (`X of Y instructions completed`), skipped count (if any), and—if any earlier instructions remain unfinished or any user timers are still running/expired—a clear honest notice that unfinished steps will stay uncompleted and remaining timers will be stopped upon finishing.
+  - **Actions:**
+    - **`Not yet`** (secondary button): Closes the dialog and returns directly to the active Cooking Studio session. The completed step stays marked `Completed`, running timers continue uninterrupted, zero `cookingHistory` row is created, and zero celebration runs. A clear **`Finish Cooking`** action remains available so the user can finish whenever they are ready.
+    - **`Finish Cooking`** (primary/positive button, locked with `isConfirming` while saving): Executes the existing atomic `completeCookingSession` pipeline **exactly once**:
+      1. Stops/dismisses any remaining running/paused/expired timers cleanly.
+      2. Transitions `cookingSessions` to `Completed` (D05 `expectedRevision` + D12 `(ownerTabId, fencingToken)` verified atomically).
+      3. Inserts **exactly one** `cookingHistory` row.
+      4. Links all active `sessionNotes` to `historyId`.
+      5. Releases D12 session ownership.
+      6. Fires `notifySameTabCookbookChange()` so Stage 8 My Cookbook History updates immediately.
+      7. Renders `SessionCompletedView` with the one-shot `CompletionCelebration` confetti/ribbon burst (keyed strictly by `historyId`) and optional post-cooking `1–5` session rating & session note enrichment.
 - **Strict Guards:**
-  - Plays **at most once per `history.historyId`** (`celebratedHistoryIds` ref/Set) — enriching rating/notes never replays it.
-  - **Never** fires on timer expiry.
-  - **Never** blocks or delays IndexedDB persistence (starts only after atomic `completeSession` resolves).
-  - Under `prefers-reduced-motion: reduce`: skips canvas motion completely and renders a calm static celebratory ribbon/star emblem.
+  - **Timer expiry NEVER opens `"Are you ready to finish cooking?"`** and NEVER completes any instruction or session.
+  - **Double-clicking or keyboard-mashing `Finish Cooking` NEVER creates duplicate history entries** (protected simultaneously by UI `isConfirming` lock, `completingRef` mutex, and atomic Dexie `unique_history_per_session` transaction).
 
 ---
 
-## 9. Acceptance Criteria Summary
+## 8. Recipe Details Desktop Layout Correction
 
-1. Ingredients, Instructions, and Notes drawers remain intact and functional without interrupting active timers.
-2. Zero permanent right-side instruction list anywhere in Cooking Studio.
-3. Desktop 2:1 main/parallel layout with smooth transitions; responsive single-column mobile/tablet layout with `0` horizontal overflow and `>= 44px` touch targets.
-4. Main ↔ Parallel transitions keep all timers/stopwatches ticking independently.
-5. Neon-blue `~0.5s`/`~0.5s` blinking glow activates independently on every expired task and stops upon resolution; static blue highlight under `prefers-reduced-motion`.
-6. Early completion prompts confirmation when remaining time exists; Skip prompts confirmation and records `Skipped` distinct from `Completed`.
-7. Final timed-task expiry does not complete the session; explicit completion (or confirmed early completion) finishes the session atomically once and plays the celebration once.
-8. Chef-hat golden progress bar reflects honest task completion only.
-9. Exit Cooking supports `Continue Cooking`, `Exit & Save`, and `Exit Without Saving` (`S7-UX-D2` Option A — Approved).
-10. All existing Stage 1–6, 8, and 9 features pass regression tests with zero console/page errors.
+Fixes the previously unresolved desktop layout issue on `/recipes/:recipeId` (`RecipeDetailsPage.tsx`):
+
+- **Desktop (`>= 1024px` / `lg`):**
+  - `Ingredients` (`#ingredients`) rendered on the **left** (`lg:col-span-7`) and `Allergy Information` (`#allergy-information`) rendered on the **right** (`lg:col-span-5`), aligned top-to-top (`lg:items-start`) in a single cohesive 2-column grid (`grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8`).
+  - Eliminates dead vertical empty space below shorter ingredient lists and brings allergen safety visibility directly alongside ingredients.
+  - Inside `AllergyInformationSection.tsx`, the mapped allergen sub-grid adjusts to `grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2` so cards remain readable and balanced inside the right column.
+- **Tablet & Mobile (`< 1024px`):**
+  - Stacks vertically (`grid-cols-1`): `Ingredients` first, followed by `Allergy Information`.
+- **Sticky Navigation Compatibility (`StickySectionNav.tsx`):**
+  - All four anchor links (`Overview`, `Ingredients`, `Allergy Information`, `Instructions`) remain present and functional; clicking `Allergy Information` on desktop scrolls to the shared row and retains active highlight cleanly.
+- **Zero Data/Feature Loss:** Preserves quantity scaling, nonlinear retention guidance, Stage 5 Ingredient Analysis cues, `Optional` badges, D02 dislikes separation, verified vs `needs_review` allergen distinction, coconut policy note, and cross-contamination safety disclaimer verbatim.
+
+---
+
+## 9. Explicit V2 Deferral — Voice-Assisted Timers
+
+Voice-assisted timer creation is **strictly deferred to V2** and is **out of scope for V1**:
+- No microphone icon or voice trigger button in Cooking Studio or Settings.
+- No Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition`) integration or feature probes.
+- No microphone permission prompts or browser audio-input handling.
+- No voice-command settings in Stage 9 Settings pages.

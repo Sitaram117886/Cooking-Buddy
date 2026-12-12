@@ -1,141 +1,175 @@
-# Cooking Buddy — Stage 7 Execution-Ready Implementation Plan (Cooking Studio)
+# Cooking Buddy — Revised Stage 7 Implementation Plan (V1 Instruction-Driven Architecture)
 
-- **Document ID:** CB-S7-IP-001
+- **Document ID:** CB-S7-IP-002
+- **Version:** 2.0 (Supersedes CB-S7-IP-001 v1.2 execution sequence following the Product Owner's V1 instruction-driven architecture amendment)
 - **Date:** 12 December 2026
-- **Status:** Approved — Implementation Authorized (12 December 2026)
-- **Depends On:** `STAGE_7_RECOVERY_AUDIT.md`, `STAGE_7_DEVELOP_INTEGRATION_ANALYSIS.md`, `STAGE_7_UX_AND_BEHAVIOUR_SPECIFICATION.md`, `STAGE_7_DECISION_LOG.md`
+- **Status:** Planning Baseline — **IMPLEMENTATION NOT YET AUTHORIZED**
+- **Recommended Branch Strategy (upon authorization):** Create a fresh isolated sibling worktree & branch (e.g. `feature/stage-7-cooking-studio-v2` branched from clean `feature/stage-7-cooking-studio-recovery` @ `a25526c` — preserving `a25526c` as an intact rollback/reference branch and keeping original `feature/stage-7-cooking-studio` @ `c18431e` completely untouched — OR branch from `develop` @ `a95ef74` and cherry-pick/apply; branching from `a25526c` avoids re-transferring `89` already-reconciled Stage 7/8/9 files and keeps `a25526c` preserved as a clean ref!).
 
 ---
 
-## 1. Execution Principles & Recovery Procedure
+## 1. Execution Sequence Overview
 
-1. **Zero Rebuild of Verified Engines:** Reuse all verified Stage 7 engines (`taskDagEngine`, `timerEngine`, `snapshotBuilder`, `sessionLockManager`, `timerAudioService`, `browserNotifications`, `cookingSessionsRepository`, `structure_recipes.py`, `curated_tasks.json`, and `UX-D5` Recipe Details refinements).
-2. **Domain & Timer Safety First:** Resolve `develop` integration, timer/task lifecycle correctness, early-completion/expiry resolution, and session-completion protection **before** building workspace animations, chef-hat progress, and celebration UI.
-3. **Zero New Dependencies & Zero Dexie Schema Migration:** Use existing React 19, TypeScript 5, Tailwind CSS v4, Lucide icons, Dexie v1, Zod, and native browser APIs (`CSS keyframes`, `Canvas 2D`, `Web Audio`, `Web Locks`, `BroadcastChannel`).
-4. **Isolated Recovery Worktree:** Upon explicit implementation authorization, create `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-recovery` on `feature/stage-7-cooking-studio-recovery` from latest `develop` (`a95ef74`). Never touch `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` until final Stage 7 acceptance.
+The plan strictly follows a **data/state-first, UI-second, regression-last** sequence so no UI component is ever built on an unstable state model:
 
----
+```mermaid
+flowchart LR
+    U1["Unit 1: Schema, Snapshot & Instruction/Timer Engines"]
+    U2["Unit 2: Session Hook, Recovery & Completion Pipeline"]
+    U3["Unit 3: Instruction Ladder, Workspace & Manual Timer UI"]
+    U4["Unit 4: Active Timers Panel, Progress & Completion Confirmation"]
+    U5["Unit 5: Recipe Details Desktop Side-by-Side Layout"]
+    U6["Unit 6: Full Regression, E2E Suite & Documentation"]
+    U1 --> U2 --> U3 --> U4 --> U5 --> U6
+```
 
-## 2. Bounded Implementation Units (8 Cohesive Units)
-
-### Unit 1 — Isolated Recovery Worktree, Selective Transfer & `develop` Compatibility
-- **Objective:** Establish a clean, passing baseline combining latest `develop` (`a95ef74`) with all verified reusable Stage 7 files and resolving all `4` overlapping files + `catalogueVersion: "1.1.0"` compatibility.
-- **Reuse:** All `73` verified Stage 7 files (excluding `docs/planning/STAGE_8_READINESS_AUDIT.md` and obsolete `SessionCompletionDialog.tsx`).
-- **Expected Modifications:**
-  - Create worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-recovery` (`feature/stage-7-cooking-studio-recovery` from `a95ef74`).
-  - Copy the `5` planning documents from the planning baseline into `docs/planning/`.
-  - Reconcile `src/database/index.ts`, `src/database/repositories/sessionNotesRepository.ts` (keep Stage 8 `listAllActiveLinkedToHistory` + Stage 7 `expectedOwner` fencing), `tests/integration/database.test.ts`, and `docs/DEVELOPMENT_LOG.md`.
-  - Update `catalogueVersion` fallback/assertions in `AboutAppPage.tsx`, `DataManagementPage.tsx`, `SettingsPages.test.tsx`, `tests/e2e/settings.spec.ts` for `1.1.0`.
-  - Wire `notifySameTabCookbookChange()` on session completion/enrichment/reopen and subscribe `useCookingSession` to `dbChangeNotifier` `'notificationSettings'` updates.
-  - Add Stage 7 active + completed session round-trip test in `src/services/backup/backupEngine.test.ts`.
-- **Acceptance Criteria:** `npm run check` (`tsc`, `eslint`, `prettier`, all Vitest suites including Stage 8/9 + 54 Stage 7 tests, `vite build`) and `32/32` Python catalogue tests pass; original Stage 7 worktree SHA-256 unchanged.
-- **Risk:** Low. **Checkpoint Commit:** `chore(stage-7): establish isolated Stage 7 recovery baseline on latest develop`.
-
-### Unit 2 — Task & Timer Lifecycle Hardening (Domain & Hook Layer)
-- **Objective:** Eliminate every task/timer lifecycle defect in pure engines and `useCookingSession.ts` before modifying UI components.
-- **Reuse:** `src/services/cooking/taskDagEngine.ts`, `src/services/cooking/timerEngine.ts`, `src/hooks/useCookingSession.ts`.
-- **Expected Modifications:**
-  - `timerEngine.ts`:
-    - Add `getRemainingTimersForTask(timers, taskId)` (detects `Running` or `Paused` timers with `remainingSeconds > 0` for early-completion confirmation).
-    - Add `hasExpiredTimerForTask(timers, taskId)` (per-task expiry lookup for neon-blue glow).
-    - Add `resolveTimersForTask(state, taskId, clock)` (stops running timers, discards remaining countdown to `0`, and transitions `Running | Paused | Expired` timers owned by `taskId` to `Dismissed` while leaving timers on all other tasks untouched).
-  - `taskDagEngine.ts`:
-    - Add `canSessionAutoComplete(tasks, taskStates, timerStates)` enforcing strict protection against running, paused, or expired timers and any non-terminal required task.
-    - Add honest `completedPercent` (`completedCount / totalTasks * 100`) and `skippedPercent` (`skippedCount / totalTasks * 100`) to `SessionProgressSummary` so skipped tasks are never silently counted as completed.
-  - `useCookingSession.ts`:
-    - Use `resolveTimersForTask` in `completeTaskById` and `skipTaskById`, then evaluate `canSessionAutoComplete` before triggering single-flight `completeCookingSession` (covering the final timed-task expiry → explicit completion edge case and confirmed early completion).
-    - Add `exitWithoutSaving()` action (soft-deleting unfinished session via `sessionsRepo.softDeleteSession`, releasing lock, returning Recipe Details URL — per `S7-UX-D2`).
-    - Ensure `focusTask` / `Next` moves focus cleanly without interrupting timers or completing tasks.
-- **Acceptance Criteria:** All unit & hook tests for early completion, skip, expiry resolution, final timed-task edge case, session completion protection, and `exitWithoutSaving` pass.
-- **Risk:** Medium (core state machine). **Checkpoint Commit:** `fix(cooking-studio): harden task/timer resolution, completion guard, and exit-without-saving`.
-
-### Unit 3 — Dynamic 2:1 Main/Parallel Workspace & Smooth Transitions
-- **Objective:** Remove the permanent right-side `Instructions Outline` and redundant `ActiveTasksStrip`, replacing them with the dynamic 2:1 desktop / responsive stacked mobile-tablet Main + Parallel workspace with smooth transitions.
-- **Reuse:** `CookingIngredientsPanel`, `RecipeStepsDrawer` (label **`Instructions`**), `SessionNotesDrawer` (label **`Notes`**), `PreparationScreen`, `ActiveSessionConflictDialog`, `CrossTabLockBanner`, `TaskTimerControls`.
-- **Expected Modifications:**
-  - `CookingStudioPage.tsx`:
-    - Remove `ActiveTasksStrip` rendering; remove permanent right-side instruction list completely.
-    - Dynamic layout: full-width centered Main workspace when zero non-focused parallel/workable tasks exist; smooth 2:1 grid (`lg:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]`) when parallel/other workable tasks exist (`S7-UX-D3`).
-    - Wire `EarlyCompletionDialog` (new `ConfirmDialog` usage) when `getRemainingTimersForTask(timers, taskId).length > 0`; complete immediately with zero early warning when timer is already `Expired` or no timer exists.
-    - Add `Exit Without Saving` option to Exit Cooking dialog (`S7-UX-D2`).
-    - Keep `Ingredients`, `Instructions`, and `Notes` buttons intact in their existing positions.
-  - `ActiveTaskWorkspace.tsx`:
-    - Spacious primary task block (Step/Task number, Task name, full instruction, live timer/stopwatch + status, accessible Pause/Resume, **`Next`**, **`Complete Task`**, **`Skip Task`**, Undo when eligible).
-    - Receives `hasExpiredTimer` prop to apply `cb-task-expired-glow` when its own timer expires while focused.
-  - `ParallelTasksPanel.tsx`:
-    - Completely remove the single-task `Instructions Outline` branch.
-    - Render compact task cards strictly for non-focused active/expired/ready parallel tasks (pinning `Expired` cards first; hiding `Completed`/`Skipped` from active clutter behind a collapsed summary toggle if needed).
-    - Each card displays step/task number, name, live countdown/stopwatch, status badge, click-to-focus swap, and compact Pause/Resume controls (`stopPropagation`).
-    - Smooth lightweight CSS/FLIP transition on main ↔ parallel swap (zero impact on timer engine; disabled under `prefers-reduced-motion`).
-  - Delete obsolete `ActiveTasksStrip.tsx` and `SessionCompletionDialog.tsx` from `components/index.ts`.
-- **Acceptance Criteria:** Zero permanent instruction sidebar; 2:1 desktop split when parallel tasks active; Boil Rice → Cut Vegetables → Boil Water flow works smoothly with uninterrupted timers; mobile/tablet zero overflow.
-- **Risk:** Medium. **Checkpoint Commit:** `feat(cooking-studio): implement dynamic 2:1 main and parallel workspace with smooth transitions`.
-
-### Unit 4 — Neon-Blue Expiry Glow, Multi-Expiry Isolation & Early-Completion / Skip Dialogs
-- **Objective:** Deliver the exact neon-blue `~0.5s`/`~0.5s` blinking expiry highlight per task with full accessibility and reduced-motion support, paired with `TimerAlertStack` and early-completion/skip confirmations.
-- **Reuse:** `TimerAlertStack.tsx`, `SkipTaskDialog.tsx`, `ConfirmDialog.tsx`.
-- **Expected Modifications:**
-  - `src/styles/globals.css` & `src/styles/tokens.css`: Add `--cb-timer-expired-blue` / `--cb-timer-expired-glow` tokens and pure-CSS `@keyframes cb-neon-blue-pulse` (`1.0s ease-in-out infinite`: `0.5s` brighter neon-blue glow / `0.5s` softer blue) + `@media (prefers-reduced-motion: reduce)` static high-contrast blue highlight.
-  - Apply `cb-task-expired-glow` independently to each task card (`ActiveTaskWorkspace` and `ParallelTasksPanel`) whose `hasExpiredTimerForTask(timers, task.taskId)` is `true`.
-  - Ensure `TimerAlertStack` remains aligned with neon-blue expiry styling and clearly distinguishes multiple simultaneous expired timers.
-- **Acceptance Criteria:** Simultaneous expiries on 2+ tasks each independently blink neon-blue; zero React animation state updates; glow stops immediately on Dismiss, Snooze, Complete, or Skip; static blue ring + text badge + `aria-live` under reduced motion.
-- **Risk:** Low. **Checkpoint Commit:** `feat(cooking-studio): add per-task neon-blue expiry glow and early-completion confirmation`.
-
-### Unit 5 — Distinctive Chef-Hat Cooking Progress & Final Dish Celebration
-- **Objective:** Replace the generic thin green progress bar with the signature golden Chef-Hat progress indicator and add the one-shot colourful confetti & ribbon celebration on legitimate session completion.
-- **Reuse:** `CookingStudioHeader.tsx`, `SessionCompletedView` (in `SessionRecoveryErrorState.tsx`).
-- **Expected Modifications:**
-  - Create `src/features/cooking-studio/components/ChefHatProgressBar.tsx`: thicker `h-4` track, warm golden completed trail, optional distinct muted skipped segment (`S7-UX-D1`), custom inline `<svg>` chef-hat pointer moving smoothly along the completed frontier, full `role="progressbar"` + `aria-valuetext`.
-  - Update `CookingStudioHeader.tsx`: mount `ChefHatProgressBar` with honest task-completion percentages (never driven by elapsed timer seconds or instruction cursor!).
-  - Create `src/features/cooking-studio/components/CompletionCelebration.tsx`: lightweight zero-dependency `<canvas>` confetti + curved ribbon/streamer burst (`~3.2s`, auto-cleanup on unmount, `prefers-reduced-motion` static festive emblem fallback).
-  - Update `SessionCompletedView`: mount `CompletionCelebration` keyed strictly once per `history.historyId` (never replayed on rating/note save; never triggered on timer expiry).
-- **Acceptance Criteria:** Chef-hat tracks honest completed tasks only; celebration plays strictly once per completed session after atomic DB persistence; reduced-motion respected.
-- **Risk:** Low. **Checkpoint Commit:** `feat(cooking-studio): add golden chef-hat progress indicator and final dish celebration`.
-
-### Unit 6 — Recipe Details Verification & Cross-Stage Polish
-- **Objective:** Verify `UX-D5` Recipe Details compact bullet ingredients, numbered shared instructions, and Stage 8 inline Private Rating coexist seamlessly with zero visual regressions across Desktop/Tablet/Mobile.
-- **Expected Modifications:** Focused adjustments only if any visual/a11y gap appears when combining Stage 7's `IngredientsSection`/`InstructionsSection` with Stage 8's `RecipeOverviewSection`.
-- **Acceptance Criteria:** `RecipeDetailsPage.test.tsx` and `tests/e2e/recipe-details.spec.ts` pass 100%.
-
-### Unit 7 — Comprehensive Multi-Layer Test Expansion (Per Part 10 Matrix)
-- **Objective:** Expand existing Stage 7 test suites and E2E tests to cover 100% of the Part 10 test matrix without duplicating existing assertions.
-- **Checkpoint Commit:** `test(cooking-studio): add complete task, timer, expiry, progress, celebration, and E2E coverage`.
-
-### Unit 8 — Full Regression Gate, Integrity Audit & Development Log Closure
-- **Objective:** Run complete verification (`npm run format && npm run check`, `npm run test:e2e:chromium` across ALL Stage 1–9 specs, Python `32/32`, CSV + 11-chunk SHA-256, attribution scan, original Stage 7 worktree preservation verification) and update `docs/DEVELOPMENT_LOG.md`.
-- **Checkpoint Commit:** `docs(stage-7): record Stage 7 recovery completion and verification results`.
+**Hard Global Constraints Across Every Unit:**
+- Zero new npm dependencies (`package.json` / `package-lock.json` unchanged).
+- Zero Dexie schema migration (`CookingBuddyDB` remains `v1`).
+- Zero modification to `data/raw/IndianFoodDatasetCSV.csv` or existing `11` recipe chunks (`catalogueVersion: "1.1.0"`).
+- Zero voice-assisted timer code, microphone UI, or speech API usage (deferred to V2).
+- Zero AI attribution in source code, comments, UI, docs, or commit messages.
+- Original Stage 7 worktree (`/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy`) and `feature/stage-7-cooking-studio-recovery` (`a25526c`) remain untouched.
 
 ---
 
-## 3. Explicit 5-Layer Test Matrix (Part 10)
+## 2. Bounded Implementation Units
 
-| Layer | File | Reused Existing Coverage | New Coverage to Add |
-| :--- | :--- | :--- | :--- |
-| **1. Domain / State Machine** | `src/services/cooking/taskDagEngine.test.ts` | DAG validation, cycles, `Ready`/`Waiting`/`Active`/`Completed`/`Skipped`, `undoTask` Finding 2 `startedAt`, transitive dependent Undo blocking (`17` tests) | `canSessionAutoComplete` blocking on running/paused/expired timers & unfinished tasks; honest `completedPercent` vs `skippedPercent`; Next focus preserving active state; dependency unlocking on skip vs complete |
-| **2. Timer Engine** | `src/services/cooking/timerEngine.test.ts` | Monotonic `performance.now()` countdowns, pause/resume, D13 reload recovery without `Date.now()`, stopwatch tick/pause/recover (`7` tests) | Multiple concurrent countdowns independent progression; `getRemainingTimersForTask`; `hasExpiredTimerForTask`; `resolveTimersForTask` discarding remaining time & dismissing expired alerts without affecting parallel task timers; simultaneous multi-timer expiry & duplicate expiry protection |
-| **3. Repository & DB Integration** | `tests/integration/database.test.ts`, `tests/integration/cookingStudio.test.ts`, `src/services/backup/backupEngine.test.ts`, `src/services/cooking/sessionLockManager.test.ts` | D12 Web Locks / `localStorage` / fencing tokens, `SessionOwnershipLostError`, atomic `completeSession` (exactly 1 `cookingHistory` + linked `sessionNotes`), `reopenCompletedSessionForFinalTaskUndo`, `pauseActiveAndStartSession` | Final timed-task atomic completion (no duplicate history rows); post-completion rating & note enrichment; `Exit Without Saving` soft-delete (`0` history rows, recoverable in Recently Deleted); Stage 7 active + completed session round-trip through Stage 9 D11 backup/restore; Cookbook History visibility after completion |
-| **4. Component & Hook** | `src/hooks/useCookingSession.test.ts`, `src/features/cooking-studio/CookingStudioPage.test.tsx`, `src/features/recipe-details/RecipeDetailsPage.test.tsx`, `src/features/settings/SettingsPages.test.tsx` | Prep screen, single/multi-task start, instruction cursor, undo, cross-tab read-only banner, Recipe Details `UX-D5`, Settings `AboutAppPage` | Permanent right-side instruction list absent; `Ingredients`/`Instructions`/`Notes` preserved; dynamic 2:1 layout & main ↔ parallel transitions; compact parallel pause/resume controls; early-completion dialog (cancel preserves state, confirm discards remaining timer & completes); skip confirmation; neon-blue expiry class on 1 and 2+ simultaneous expired tasks + reduced-motion; **final timed-task edge case** (expiry keeps session active → explicit complete finishes session once); Chef-hat progress accuracy (zero timer/skip inflation); celebration fires strictly once on completion and never on timer expiry |
-| **5. Browser E2E (Chromium)** | `tests/e2e/cooking-studio.spec.ts` + full Stage 1–9 E2E regression (`smoke`, `shell`, `discovery`, `what-can-i-cook`, `recipe-details`, `cookbook`, `meal-planner`, `settings`) | Existing Cooking Studio E2E + all `21` integrated Stage 1–9 tests | Full multi-task Boil/Parallel E2E journey across `1440×900` (2:1 layout), `768×1024`, `390×844` (zero overflow, `>=44px` touch targets); real countdown expiry → neon-blue highlight → explicit completion → celebration → Cookbook History entry verification; early completion confirm & cancel; skip confirm & cancel; reload recovery in Paused state; Exit Without Saving vs Exit & Save; Settings `catalogueVersion: 1.1.0` |
+### Unit 1 — Optional Timer Label Schema, 1:1 Step Snapshot Builder, Instruction Engine & Timer Engine Updates
+
+- **Objective:** Establish the complete, pure, deterministic TypeScript state layer for instruction-driven execution, legacy parallel-task session normalization, and manual instruction-linked timers before touching any React component.
+- **Dependencies:** Approved decisions `S7-REV-Q1` through `S7-REV-Q4` + explicit implementation authorization.
+- **Exact Files Expected to Change:**
+  - `src/database/types.ts` — add optional `label?: string` to `TimerStateRecord`.
+  - `src/database/schemas.ts` — add `label: z.string().trim().min(1).max(80).optional()` to `timerStateRecordSchema`.
+  - `src/database/repositories/cookingSessionsRepository.ts` — remove hard dependency on DAG cycle checking for flat step snapshots (validate `steps.length >= 1` and non-empty `tasks` while remaining compatible with legacy snapshots).
+  - `src/services/cooking/instructionEngine.ts` (**CREATE**) — pure functions:
+    - `buildInitialInstructionStates(steps)`
+    - `finishInstruction(steps, states, stepId, nowIso)`
+    - `skipInstruction(steps, states, stepId, nowIso)`
+    - `undoInstruction(steps, states, stepId)`
+    - `computeInstructionProgress(steps, states)` (`totalSteps`, `completedCount`, `skippedCount`, `remainingCount`, `completedPercent`, `skippedPercent`, `allDone`)
+    - `getPreviousStepId(steps, currentStepId)` / `getNextStepId(steps, currentStepId)` / `getNextPendingStepId(steps, states, afterStepId)`
+    - `normalizeSessionToInstructionModel(session)` (safe, non-destructive legacy parallel-task compatibility adapter)
+  - `src/services/cooking/snapshotBuilder.ts` — build 1:1 step-backed flat execution units from `recipe.steps[]` (`taskId: step.stepId`, `dependsOn: []`, `durationSeconds: null`, `durationSource: 'unspecified'`); retain all D14 / S7-D6 allergy & ingredient metadata untouched.
+  - `src/services/cooking/timerEngine.ts` — add optional `label?: string` parameter to `createTaskTimer` (alias `createStepTimer`); add `getTimerDisplayLabel(timer, steps)` fallback (`"Step N Timer"`); prune unused per-task stopwatch code if `S7-REV-Q1` Option A is approved.
+  - `src/services/cooking/index.ts` — export `instructionEngine` APIs and updated `timerEngine` helpers.
+  - `src/services/cooking/taskDagEngine.ts` — remove (or deprecate cleanly once all callers switch to `instructionEngine.ts`).
+- **Tests Required:**
+  - `src/services/cooking/instructionEngine.test.ts` (**CREATE**) — instruction progress math (completed vs skipped), 1-step & 45-step recipes, finish/skip/undo transitions, non-mutating navigation, legacy parallel-task & single-task session normalization (including active timer remapping).
+  - Update `src/services/cooking/timerEngine.test.ts`, `src/services/cooking/snapshotBuilder.test.ts`, `src/services/backup/backupEngine.test.ts` (verify optional `timer.label` export/import round-trip + legacy backup import without `label`).
+- **Acceptance Criteria:**
+  - `npm run typecheck` passes on service/database layer (ignoring only Unit 2–4 UI callers until migrated, or verified via targeted Vitest runs).
+  - All new & updated Unit 1 Vitest suites pass 100%; zero Dexie version bump.
+- **Checkpoint & Rollback:** Commit or checkpoint Unit 1 cleanly once service tests pass; rollback requires zero DB or catalogue changes.
 
 ---
 
-## 4. Approved Stage 7 UX Decisions (`S7-UX-D1` – `S7-UX-D5`, Approved 12 December 2026)
+### Unit 2 — Session Hook (`useCookingSession.ts`) Refactor & Exactly-Once Completion Pipeline
 
-All five UX decisions have been formally approved by the Product Owner:
-
-| ID | Decision Topic | Approved Option & Summary | Status |
-| :--- | :--- | :--- | :--- |
-| **`S7-UX-D1`** | **Chef-Hat Progress** | **Option C:** Golden completed trail = `completedCount / totalTasks`, separate muted trailing segment for skipped tasks, `"X of Y completed (Z skipped)"` label; single-task recipes remain `0%` until completed (`Instruction i of n` shown separately). | **Approved** |
-| **`S7-UX-D2`** | **`Exit Without Saving`** | **Option A:** Soft-delete unfinished session and associated `sessionNotes` via `cookingSessionsRepository.softDeleteSession` (30-day recovery in Recently Deleted, zero `cookingHistory` row). | **Approved** |
-| **`S7-UX-D3`** | **Empty Parallel Panel** | **Option A:** Main task expands cleanly across available workspace when no parallel tasks exist; smoothly transitions to `2:1` desktop layout when parallel work becomes available. | **Approved** |
-| **`S7-UX-D4`** | **`Next` Action** | **Option A:** Moves focus to next `Active` or `Ready` task; active timed task moves into parallel panel without stopping or completing; `Ready` targets retain explicit `Start Task`; `Next` never completes the previous task. | **Approved** |
-| **`S7-UX-D5`** | **Preparation Screen & Stopwatches** | **Option A:** Retain 10-second preparation screen (`Skip & Start Cooking`) and elapsed stopwatches strictly for `stopwatchEligible: true` tasks; action-only tasks display zero countdowns or stopwatches. | **Approved** |
-
-*(Non-blocking technical choices that can be executed directly upon authorization: CSS keyframes neon-blue glow, lightweight FLIP/CSS transitions, custom inline SVG chef hat, zero-dependency Canvas 2D confetti/ribbons, `notifySameTabCookbookChange()` wiring, and `catalogueVersion: "1.1.0"` test alignment.)*
+- **Objective:** Rewire `useCookingSession.ts` onto `instructionEngine.ts` and manual instruction-linked timers, eliminating automatic completion triggers while preserving D12 ownership, D13 reload recovery, autosave retry queue, `Exit & Save`, `Exit Without Saving`, Stage 8 Cookbook sync, and Stage 9 `notificationSettings` live sync.
+- **Dependencies:** Unit 1 complete and green.
+- **Exact Files Expected to Change:**
+  - `src/hooks/useCookingSession.ts`:
+    - Normalize loaded/resumed sessions via `normalizeSessionToInstructionModel` on `activateSessionRecord` and `reloadReadOnlyFromDb` (preserving D14 immutable `recipeSnapshot`).
+    - Replace task actions with instruction actions: `focusStep`, `goToPreviousStep`, `goToNextStep`, `finishStepById`, `skipStepById`, `undoStepById`.
+    - Remove `triggerAutoCompleteRef` automatic completion on final step; expose `shouldPromptFinishCooking` / explicit `confirmFinishCooking()` delegating to existing atomic `completeCookingSession` (guarded by `completingRef` mutex).
+    - Expose `createAndStartStepTimer(stepId, durationSeconds, label?)` without altering instruction completion status.
+    - Keep `pauseStepTimer`, `resumeStepTimer`, `cancelStepTimer`, `snoozeExpiredTimer`, `dismissExpiredTimer`.
+    - Update expired-timer screen-reader announcements & browser notifications to cite timer `label` / `"Step N"`.
+    - Preserve `skipPreparation`, `resumeExistingActiveSession`, `pauseExistingAndStartNewSession`, `takeOverOwnership`, `adjustServings`, `pauseSession`, `resumeSession`, `exitCooking`, `exitWithoutSaving`, `enrichCompletedHistory`, `undoFinalTaskCompletion` (renamed/aliased cleanly), and `sessionNotes` CRUD.
+- **Tests Required:**
+  - Rewrite & expand `src/hooks/useCookingSession.test.ts`:
+    - Finishing step 1..N advances instruction progress incrementally; finishing final step NEVER auto-completes without explicit confirmation.
+    - Skipping a step updates `skippedCount` only and NEVER auto-completes.
+    - Creating multiple timers across different steps and navigating freely keeps all timers ticking independently.
+    - Timer expiry NEVER completes an instruction or opens completion confirmation.
+    - Explicit `confirmFinishCooking()` executes `completeSession` strictly once (idempotent under concurrent calls) and stops/dismisses remaining timers.
+    - D13 reload recovery restores running timers in `Paused` state at exact persisted `remainingSeconds`.
+    - `exitWithoutSaving()` soft-deletes session + notes with zero history row.
+    - Legacy parallel-task session loads and resumes with preserved progress and timers.
+  - Update `tests/integration/cookingStudio.test.ts` and `tests/integration/database.test.ts`.
+- **Acceptance Criteria:**
+  - All hook and IndexedDB integration tests pass (`0` warnings, `0` unhandled rejections).
+- **Checkpoint & Rollback:** Verify hook + DB integration green before starting UI units.
 
 ---
 
-## 5. Complexity & Effort Estimate
+### Unit 3 — Left-Side Numbered Instruction Ladder, Main Instruction Workspace & Manual Timer Creator
 
-- **Overall Risk:** **Medium** (substantially de-risked because ~80% of the hard D12/D13/D14/catalogue/repository layer is already built and verified).
-- **Estimated Scope:** `8` bounded units across ~`22` touched/new files (excluding unchanged Stage 7 transfers), zero new dependencies, zero Dexie migration, expected single-pass implementation + full regression pass once `S7-UX-D1`–`S7-UX-D5` are confirmed.
+- **Objective:** Build the three new core Cooking Studio UI components following the exact approved control order and visual states, and remove superseded task-DAG UI components.
+- **Dependencies:** Unit 2 complete and green.
+- **Exact Files Expected to Change:**
+  - `src/features/cooking-studio/components/InstructionLadder.tsx` (**CREATE**) — vertical connected numbered rail (`>= 1024px`) + horizontal scrollable strip (`< 1024px`), 4 visual states (Completed green, Current golden, Upcoming muted, Skipped distinct dashed muted), timer presence dots, auto-scroll active node into view, full keyboard & ARIA semantics.
+  - `src/features/cooking-studio/components/InstructionWorkspace.tsx` (**CREATE**) — exact vertical layout:
+    1. Step header (`Step X of N`, status badge, neon-blue expired badge if linked timer expired) + legible instruction card + authored warnings/tips.
+    2. Left-to-right **`Finish This Step`** | **`Skip This Step`** (or `Undo Completed` / `Undo Skipped` when already done) + optional **`Finish Cooking`** trigger once eligible after `Not yet`.
+    3. Below: embedded **`StepTimerCreator`** (`"Need a timer for this step?"`).
+    4. Below timer section: left-to-right **`Previous`** | **`Next`**.
+  - `src/features/cooking-studio/components/StepTimerCreator.tsx` (**CREATE**) — default `5m` (`05:00`), quick presets `5m / 10m / 15m / 20m / 30m / 45m` (populate only, never auto-start), editable `Minutes` & `Seconds`, optional timer name input, explicit **`Start Timer`** button, inline validation, zero voice UI.
+  - **REMOVE** `src/features/cooking-studio/components/ActiveTaskWorkspace.tsx` and `TaskTimerControls.tsx`.
+- **Tests Required:**
+  - Component tests in `src/features/cooking-studio/CookingStudioPage.test.tsx` (or focused `InstructionLadder.test.tsx` + `StepTimerCreator.test.tsx`):
+    - Exact DOM control order in `InstructionWorkspace` (`Finish This Step`, `Skip This Step` → `"Need a timer for this step?"` → `Previous`, `Next`).
+    - All 4 visual & ARIA states on `InstructionLadder`; clicking nodes navigates without altering status.
+    - `StepTimerCreator` defaults to `5` min `0` sec; clicking each of the 6 presets updates draft without calling `onCreateAndStartTimer`; editing custom minutes/seconds + clicking `Start Timer` calls handler with exact seconds & optional label; invalid inputs show `role="alert"`.
+- **Acceptance Criteria:**
+  - All new component tests pass; WCAG 2.2 AA touch targets (`>= 44px`), labels, and reduced-motion rules verified.
+
+---
+
+### Unit 4 — Repurposed Active Timers Panel, Instruction Chef-Hat Progress, Final Completion Confirmation & Page Integration
+
+- **Objective:** Complete the Cooking Studio page assembly by repurposing the right-hand slot into `ActiveTimersPanel`, updating `ChefHatProgressBar`, `CookingStudioHeader`, `TimerAlertStack`, `SkipTaskDialog`, and `SessionRecoveryErrorState`, and wiring the mandatory `"Are you ready to finish cooking?"` confirmation flow.
+- **Dependencies:** Unit 3 complete and green.
+- **Exact Files Expected to Change:**
+  - `src/features/cooking-studio/components/ActiveTimersPanel.tsx` (**CREATE**) — replaces `ParallelTasksPanel.tsx` in the exact right-hand `1fr` slot; renders independent timer cards (name, `Step N` origin jump link, total duration, live remaining time, status badge, `.cb-task-expired-glow` on expiry, `Pause` / `Resume` / `Cancel` / `Dismiss` / `Snooze`); returns `null` when `0` timers exist.
+  - **REMOVE** `src/features/cooking-studio/components/ParallelTasksPanel.tsx`.
+  - `src/features/cooking-studio/components/ChefHatProgressBar.tsx` — instruction-based completed/skipped progress (removes `singleTaskInstructionProgress` workaround).
+  - `src/features/cooking-studio/components/CookingStudioHeader.tsx` — timer count badge (`"N timers running"`), updated progress props, preserved `Ingredients` / `Instructions` / `Notes` drawers.
+  - `src/features/cooking-studio/components/TimerAlertStack.tsx` — display timer label + `"Step N"` and `"View Step"` action.
+  - `src/features/cooking-studio/components/SkipTaskDialog.tsx` — update prop/label for step context while preserving approved warning copy.
+  - `src/features/cooking-studio/components/PreparationScreen.tsx` — display instruction count cleanly.
+  - `src/features/cooking-studio/components/SessionRecoveryErrorState.tsx` — use `computeInstructionProgress` in `SessionCompletedView`.
+  - `src/features/cooking-studio/components/index.ts` — update barrel exports.
+  - `src/features/cooking-studio/CookingStudioPage.tsx` — integrate `InstructionLadder` + `InstructionWorkspace` + conditional `ActiveTimersPanel`, wire `"Are you ready to finish cooking?"` `ConfirmDialog` (`Not yet` / `Finish Cooking` with `isConfirming={studio.isCompleting}`), wire optional early-step-completion prompt per `S7-REV-Q3`, preserve Exit dialog & all drawers.
+- **Tests Required:**
+  - Complete `src/features/cooking-studio/CookingStudioPage.test.tsx` covering `ActiveTimersPanel` (empty collapse, simultaneous running & expired timers, `View Step`, Pause/Resume/Cancel/Dismiss/Snooze), `ChefHatProgressBar` instruction math, `"Are you ready to finish cooking?"` (`Not yet` vs `Finish Cooking` idempotency), `SessionCompletedView` + one-shot `CompletionCelebration`, and offline banner.
+- **Acceptance Criteria:**
+  - Full `npm run typecheck && npm run lint && npm run test` passes across all unit & component tests.
+
+---
+
+### Unit 5 — Recipe Details Desktop Side-by-Side Layout Correction
+
+- **Objective:** Fix the desktop layout on `/recipes/:recipeId` so `Ingredients` sits on the left and `Allergy Information` sits on the right without wasted vertical whitespace, while stacking cleanly on `< 1024px`.
+- **Dependencies:** Independent of Units 1–4, executed cleanly before final E2E verification.
+- **Exact Files Expected to Change:**
+  - `src/features/recipe-details/RecipeDetailsPage.tsx` — wrap `IngredientsSection` (`lg:col-span-7`) and `AllergyInformationSection` (`lg:col-span-5`) in responsive `grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8` (`data-testid="ingredients-allergy-grid"`).
+  - `src/features/recipe-details/components/AllergyInformationSection.tsx` — adjust inner mapped allergens list to `grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2`.
+  - `src/features/recipe-details/components/StickySectionNav.tsx` — preserve clean active-section highlighting when `#ingredients` and `#allergy-information` share the same desktop vertical band.
+- **Tests Required:**
+  - Update `src/features/recipe-details/RecipeDetailsPage.test.tsx` and `tests/e2e/recipe-details.spec.ts` to verify bounding-box geometry on desktop (`1440×900`: `Allergy Information` starts to the right of `Ingredients`, aligned vertically) and stacked geometry on mobile (`390×844`: `Allergy Information` below `Ingredients`), with zero horizontal overflow and all existing content intact.
+- **Acceptance Criteria:**
+  - All Recipe Details unit & Chromium E2E tests pass across `1440×900`, `768×1024`, and `390×844`.
+
+---
+
+### Unit 6 — Comprehensive E2E Suite, Full Stage 1–9 Regression & Documentation Closure
+
+- **Objective:** Verify every functional, visual, accessibility, persistence, cross-tab, offline, and cross-stage requirement in real Chromium and close out development documentation cleanly.
+- **Dependencies:** Units 1–5 complete and green.
+- **Exact Files Expected to Change:**
+  - `tests/e2e/cooking-studio.spec.ts` — rewrite & expand for the complete revised V1 test matrix (see `STAGE_7_ACCEPTANCE_CRITERIA_AND_TEST_MATRIX.md`).
+  - `docs/DEVELOPMENT_LOG.md` & `docs/planning/STAGE_7_HANDOFF.md` — record revised Stage 7 implementation, exact verification counts, and commit hashes.
+- **Verification Gate (ALL must pass with 0 errors / 0 warnings):**
+  1. `npm run format:check`
+  2. `npm run typecheck`
+  3. `npm run lint`
+  4. `npm run test` (all Vitest unit, hook, component, backup, and IndexedDB integration suites)
+  5. `npm run build`
+  6. `npm run test:e2e:chromium` (ALL Stage 1–9 E2E specs!)
+  7. `PYTHONDONTWRITEBYTECODE=1 python3 -B -m unittest discover -s scripts/recipe-processing/tests -v` (`32/32`)
+  8. Raw CSV SHA-256 (`273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`) & all `11/11` recipe chunk SHA-256 checksums
+  9. AI attribution scan (`0` hits) & `git diff --check`
+  10. Preservation audit confirming original Stage 7 worktree (`c18431e`, `78` entries), `feature/stage-7-cooking-studio-recovery` (`a25526c`), `develop` (`a95ef74`), `main` (`f49ba0a`), Stage 8 (`0ad0fc4`), and Stage 9 (`4a4bcd2`) remain untouched.

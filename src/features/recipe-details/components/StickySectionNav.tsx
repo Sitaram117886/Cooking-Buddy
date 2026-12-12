@@ -27,9 +27,18 @@ export interface StickySectionNavProps {
  */
 export function StickySectionNav({ onOffsetChange }: StickySectionNavProps) {
   const navRef = useRef<HTMLElement | null>(null);
-  const manualJumpLockUntilRef = useRef<number>(0);
+  const manualJumpLockedRef = useRef(false);
+  const manualJumpTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [headerHeight, setHeaderHeight] = useState(64);
   const [activeId, setActiveId] = useState<RecipeSectionNavItem['id']>('overview');
+
+  useEffect(() => {
+    return () => {
+      if (manualJumpTimerRef.current !== null) {
+        clearTimeout(manualJumpTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     const headerEl = document.querySelector('header');
@@ -90,7 +99,7 @@ export function StickySectionNav({ onOffsetChange }: StickySectionNavProps) {
             bestId = section.id;
           }
         }
-        if (bestId && Date.now() >= manualJumpLockUntilRef.current) {
+        if (bestId && !manualJumpLockedRef.current) {
           setActiveId(bestId);
         }
       },
@@ -108,7 +117,13 @@ export function StickySectionNav({ onOffsetChange }: StickySectionNavProps) {
   }, [headerHeight]);
 
   const handleJump = (sectionId: RecipeSectionNavItem['id']) => {
-    manualJumpLockUntilRef.current = Date.now() + 700;
+    manualJumpLockedRef.current = true;
+    if (manualJumpTimerRef.current !== null) {
+      clearTimeout(manualJumpTimerRef.current);
+    }
+    manualJumpTimerRef.current = setTimeout(() => {
+      manualJumpLockedRef.current = false;
+    }, 700);
     setActiveId(sectionId);
     const target = document.getElementById(sectionId);
     if (!target || typeof target.scrollIntoView !== 'function') {

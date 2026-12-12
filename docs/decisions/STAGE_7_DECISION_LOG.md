@@ -1,193 +1,54 @@
-# Cooking Buddy — Stage 7 Decision Log (Cooking Studio)
+# Cooking Buddy — Revised Stage 7 Decision Log (Cooking Studio)
 
-- **Document ID:** CB-S7-DL-001
-- **Version:** 1.1
-- **Status:** Approved — Stage 7 Planning Baseline (Pending Implementation Authorization)
+- **Document ID:** CB-S7-DL-002
+- **Version:** 2.0 (Preserves prior CB-S7-DL-001 v1.1 decisions as historical record and records the Product Owner's explicit V1 Instruction-Driven Architecture Amendment)
 - **Date:** 12 December 2026
-- **Approved:** 12 December 2026
-- **Applies to:** Cooking Buddy V1.0 — Stage 7 (Cooking Studio / Milestone M6: Cooking Experience)
-- **Authority Hierarchy:** Subordinate to `docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx`, `docs/decisions/PHASE_2_DECISION_LOG.md`, and `docs/decisions/STAGE_6_DECISION_LOG.md`. Does not modify Phase 0, Phase 2, or Stage 1–6 locked requirements.
+- **Status:** Approved & Implemented Locally on `feature/stage-7-cooking-studio-v2` (Awaiting Manual Review & Merge Authorization)
+- **Applies to:** Cooking Buddy V1.0 — Stage 7 (Cooking Studio / Milestone M6) + Recipe Details Desktop Layout Correction
+- **Authority Hierarchy:** Subordinate to `docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx`, `docs/decisions/PHASE_2_DECISION_LOG.md`, and `docs/decisions/STAGE_6_DECISION_LOG.md`. Explicitly documents every V1 amendment to Blueprint §8 without rewriting history.
 
 ---
 
-## 1. Verified Repository & Data Baseline
+## 1. Historical Decision Baseline (Preserved for Audit Trail)
 
-- **Git baseline:** `develop` at `c18431e` (`merge: integrate Stage 6 Recipe Details into develop`), working tree clean prior to Stage 7 planning documents, `feature/stage-6-recipe-details` retained at `92a38fa`, `main` untouched at `f49ba0a`.
-- **Planned implementation branch (not yet created):** `feature/stage-7-cooking-studio` from clean local `develop` (`c18431e`), to be created only upon explicit product-owner implementation authorization.
-- **Source dataset:** `data/raw/IndianFoodDatasetCSV.csv` preserved byte-for-byte (SHA-256 `273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`).
-- **Curated recipe catalogue:** `recipe-data/manifest.json` (`catalogueVersion: "1.0.0"`, `schemaVersion: "1.0.0"`, `2,594` curated Approved recipes across `11` chunks).
-  - **Verified catalogue structure fact:** Across all `2,594` curated recipes in catalogue `1.0.0`, `steps.length === 1` (`stepSplitBasis: "single_unsplit_block"`) and `tasks.length === 1` (`taskId: "task-1"`, `dependsOn: []`, `durationSeconds: null`, `durationSource: "unspecified"`). Multi-step, multi-task, parallel DAG, and timed recipes must be verified strictly using dedicated synthetic test fixtures under tests — never by modifying the real recipe catalogue.
-- **Database baseline:** `CookingBuddyDB` Dexie v1 (`16` normalized tables; `cookingSessions`, `cookingHistory`, `sessionNotes`, `preferences`, `allergyPreferences`, `notificationSettings`, `databaseMetadata` already defined with D01 soft deletion, D05 revisions, D10 timer-only notification settings, and D14 `recipeSnapshot`). **Zero Dexie schema migration is required for Stage 7.**
-- **Dependencies baseline:** Zero new npm dependencies are required for Stage 7.
+All prior Stage 7 decision records remain preserved as historical evidence on `feature/stage-7-cooking-studio-recovery` (`a25526c`) and in `docs/planning/STAGE_7_RECOVERY_AUDIT.md`:
 
----
-
-## 2. Already-Locked Requirements (Preserved Without Reopening)
-
-The following Stage 7 requirements are locked in the Master Blueprint and Phase 2 / Stage 6 Decision Logs:
-
-- **Blueprint §8.1–§8.4:** Task-based execution (separate from Recipe Steps), DAG dependencies, `Ready`/`Waiting`/`Completed`/`Skipped` states, parallel tasks, Previous/Next Available navigation, Complete/Skip (exact warning: `"Are you sure you want to skip this task? This step might be needed for the recipe."`), Undo prevented when dependent tasks have started or been completed, independent task-linked timers (zero standalone timers), simultaneous independent timer alerts, snooze/dismiss isolation, Pause/Resume/Exit Cooking, autosave to IndexedDB, Screen Wake Lock, progress indicator, completion confirmation, exactly-one `cookingHistory` entry per completed session, exact browser-close/device-lock notice (`"Closing your browser or locking your phone will pause your cooking progress and timers. Resume when you're ready."`), and exact active-session offline banner (`"You're offline — your cooking session is saved locally."`).
-- **D05 (Revision Concurrency):** Optimistic concurrency using monotonically increasing `revision` verified inside atomic Dexie `rw` transactions.
-- **D10 (Timer-Only Notifications):** Default sound `classic_bell`, selectable sounds (`classic_bell`, `gentle_chime`, `kitchen_buzzer`), adjustable volume (`0`–`100`), `repeatUntilAcknowledged: true`, `snoozeDurationSeconds: 60`, visual alerts enabled, explicit user opt-in only for optional browser notifications (`browser_notification_permission` stored separately in `databaseMetadata`), never requesting permission automatically (§14.3).
-- **D12 (Cross-Tab Exclusive Session Control):** Active cooking session ownership must be enforced across browser tabs with persistence-boundary fencing, stale-owner recovery, and explicit handoff.
-- **D13 (Monotonic Clock-Safe Timer Recovery):** Active countdown uses monotonic `performance.now()` anchors rather than `Date.now()` deltas; recovery restores the last persisted `remainingSeconds` in `Paused` state without subtracting wall-clock elapsed time.
-- **D14 (Immutable Session Recipe Snapshot):** Active/paused sessions capture an immutable `recipeSnapshot` at session start and never silently mutate when the catalogue changes later.
-- **S6-D10 (Cooking Studio Handoff Contract):** `/recipes/:recipeId/cook?servings=N` for new sessions and `/recipes/:recipeId/cook?sessionId=...` for resuming existing sessions, with graceful handling of invalid/unavailable session IDs.
+- **Still Active & Unchanged:**
+  - `D01` (30-day Soft Deletion / Recently Deleted), `D02` (Allergy vs Dislike separation), `D03`/`D10` (Timer-only notifications, Web Audio synthesis, explicit notification opt-in), `D04` (Servings `1–100` & measurement units), `D05` (Revision concurrency), `D11` (Staged JSON Backup/Restore), `D12` (Cross-Tab Exclusive Session Control & fencing tokens), `D13` (Monotonic clock-safe timer recovery), `D14` (Immutable `recipeSnapshot`), `D15` (Dependency-grouped soft deletion).
+  - `S7-D2` (Active-session serving adjustment `1–100` from immutable snapshot), `S7-D3` (Web Audio timer sound delivery + visual fallback), `S7-D4` (Session-scoped completion rating & notes, Stage 8 boundary), `S7-D5` (Existing session conflict choice & read-only/Take Over protocol), `S7-D6` (Optional v1 snapshot metadata, zero Dexie migration).
+  - `UX-D2` lossless segmented `recipe.steps[]` in `catalogueVersion: "1.1.0"` (retaining the `2,594` recipes' clean step segmentation), `UX-D3` 10-second Preparation Screen (`Skip & Start Cooking`, zero orphan DB row on cancel, bypassed on resume), `UX-D4` (no automatic/invented prose duration extraction), `UX-D5` (compact bullet ingredients & shared `recipe.steps[]` numbered instructions on Recipe Details).
+  - `S7-UX-D2` Option A (`Exit Without Saving` soft-deletes unfinished session & notes with 30-day Recently Deleted recovery), `S7-UX-D3` Option A (expand Main workspace cleanly when right panel is empty; transition smoothly to `2:1` when right panel has content).
+- **Explicitly Superseded by Section 2 (V1 Architecture Amendment):**
+  - Automatic parallel-task DAG engine, dependency inference, `Waiting`/`Ready` unlocking, and curated parallel task execution (`Blueprint §8.1–§8.2` task DAG & `UX-D2` runtime use of `curated_tasks.json`).
+  - Immediate auto-completion without confirmation (`UX-D1`) — replaced by restored Blueprint §8.4 explicit confirmation (*"Are you ready to finish cooking?"*).
+  - Task-based `0%` progress on single-task recipes (`S7-UX-D1` single-task caveat) — upgraded to instruction-based progress (`completedSteps / totalSteps` with separate muted `skippedSteps` segment).
+  - `S7-UX-D4` (`Next` transferring active tasks into parallel panel) — simplified to pure instruction navigation (`Previous` / `Next`) while user-created timers live independently in the repurposed right-hand timer panel.
 
 ---
 
-## 3. Formally Approved Stage 7 Decisions
+## 2. Formally Approved V1 Architecture Amendment Decisions (`S7-REV-D1` – `S7-REV-D9`)
 
-### S7-D1 — User-Set Task-Linked Timers
+These nine decisions were explicitly specified by the Product Owner on 12 December 2026 as the revised V1 Stage 7 scope:
 
-- **Status:** APPROVED (Option A)
-- **Blueprint / Phase 2 refs:** Blueprint §2.1, §8.1, §8.2, §18; Decisions D10, D13
-- **Decision:**
-  - Users may create and run timers linked to individual tasks, even when the recipe task has no authored duration (`durationSeconds: null`).
-  - Cooking Buddy must **never** invent, infer, or pre-fill a default recipe duration when no authored duration exists; user-set durations must be explicitly entered by the cook and clearly distinguished from recipe-authored durations.
-  - **No standalone timers:** every timer must remain strictly bound to a specific `taskId` inside `session.timerStates`.
-  - Preserve full support for recipe-authored task durations wherever `task.durationSeconds !== null` (pre-filling authored duration for one-tap start).
-
----
-
-### S7-D2 — Active-Session Serving Adjustment
-
-- **Status:** APPROVED (Option A)
-- **Blueprint / Phase 2 refs:** Blueprint §7.2, §8.1, §8.3; Decisions D04, D14, S6-D2, S6-D3, S6-D10
-- **Decision:**
-  - Allow integer serving adjustments from **`1` to `100`** during an active Cooking Studio session (inside the Ingredient Panel).
-  - Always recalculate displayed ingredient quantities from the **immutable original snapshot quantities** (`recipeSnapshot.baseServings` and `recipeSnapshot.ingredients`) via Stage 6's `quantityScaler.ts` — **never** cumulatively from previously scaled values.
-  - Preserve original authored quantities and keep `recipeSnapshot` completely immutable (`D14`).
-  - Persist the updated `session.servings` consistently via atomic `autosaveSession`, synchronize `?servings=<session.servings>` when returning to Recipe Details (§7.2), and never modify global `preferences.defaultServings` (`D04`).
+| Decision ID | Topic | Approved V1 Rule | Blueprint Relation |
+| :--- | :--- | :--- | :--- |
+| **`S7-REV-D1`** | Instruction-driven execution (retire automatic parallel-task DAG) | Replace automatic task segmentation, task DAG, dependency inference, and auto-generated parallel cooking tasks with direct instruction-based execution over `recipe.steps[]`. | **Explicit V1 Amendment** to Blueprint §8.1–§8.2 |
+| **`S7-REV-D2`** | Manual instruction-linked timers | Users manually create countdown timers linked to individual instructions. Default picker value: **`5 min`**. Quick presets: **`5, 10, 15, 20, 30, 45 min`**. Editable custom minutes & seconds before starting. Explicit user action required to start. Full lifecycle: Start, Pause, Resume, Cancel, Expiry notification, Explicit acknowledgement (+ existing D10 Snooze). Independent of navigation; multiple simultaneous timers supported; expiry never auto-completes a step or recipe; no automatic prose duration extraction. | Extends `S7-D1` & Blueprint §8.3; preserves D10, D13 |
+| **`S7-REV-D3`** | Main instruction workspace control order | Preserve general Cooking Studio layout. Inside Main Instruction Workspace, arrange strictly: Row 1 left-to-right **`Finish This Step`** \| **`Skip This Step`**; Row 2 below: **`"Need a timer for this step?"`** manual timer creator; Row 3 below: **`Previous`** \| **`Next`**. Neither `Finish This Step` nor `Skip This Step` may directly complete the entire recipe. | New V1 UX layout lock |
+| **`S7-REV-D4`** | Instruction-based Chef-Hat progress | Progress equals `completedInstructions / totalInstructions`. Skipped instructions never count as completed and render distinctly (muted segment + separate skipped count). Persists across refreshes and session recovery. | Refines `S7-UX-D1` & Blueprint §8.4 |
+| **`S7-REV-D5`** | Left-side numbered instruction ladder | Add a numbered instruction navigation rail on the left edge of the workspace (`>= 1024px` vertical connected stepper; `< 1024px` horizontal scrollable rail) with 4 visual states: **Green** (Completed), **Highlighted/Golden** (Current), **Muted** (Upcoming), and **Distinct Muted** (Skipped). Navigating via ladder never mutates completion status or interrupts timers. | New V1 UX navigation lock |
+| **`S7-REV-D6`** | Repurpose parallel-task area for user-created timers | Repurpose the existing right-hand `1fr` parallel-task slot to display user-created timer cards (name, originating instruction link, total duration, remaining time, status, controls, independent neon-blue expiry glow). Collapse cleanly when `0` timers exist. Zero new permanent panels and zero automatic task cards. | Preserves `S7-UX-D3` layout footprint |
+| **`S7-REV-D7`** | Mandatory final recipe completion confirmation | Completing the final instruction opens **`"Are you ready to finish cooking?"`** with **`Not yet`** (return to active Cooking Studio) and **`Finish Cooking`** (execute atomic `completeSession` pipeline exactly once: persist `cookingHistory`, link `sessionNotes`, trigger one-shot `CompletionCelebration`, enable post-cooking ratings/notes). Timer expiry never triggers this dialog. | **Restores Blueprint §8.4** explicit completion confirmation |
+| **`S7-REV-D8`** | Recipe Details desktop layout correction | On desktop (`>= 1024px`), place **Ingredients** on the left and **Allergy Information** on the right side-by-side without unnecessary vertical empty space; stack vertically on smaller screens while preserving all content and functionality. | Refines `S6-D1` / `UX-D5` |
+| **`S7-REV-D9`** | Voice-assisted timers deferred to V2 | Explicitly defer voice-assisted timer creation to **V2**. Zero microphone controls, zero speech recognition APIs, zero voice permissions, and zero voice settings in V1. | Explicit V1 Non-Goal / V2 Deferral |
 
 ---
 
-### S7-D3 — Timer Sound Delivery
+## 3. Final Approved Resolutions (`S7-REV-Q1` – `S7-REV-Q4`, Approved 13 December 2026)
 
-- **Status:** APPROVED (Option A)
-- **Blueprint / Phase 2 refs:** Blueprint §8.2, §10, §15.5; Decision D10
-- **Decision:**
-  - Deliver timer alert sounds via deterministic **Web Audio API synthesis** (`AudioContext` + `GainNode` scaled to `notificationSettings.volume / 100`).
-  - Support all three approved sound profiles: `classic_bell` (default), `gentle_chime`, and `kitchen_buzzer`, repeating until all expired alerts are acknowledged when `repeatUntilAcknowledged === true`.
-  - Include **no bundled binary audio files** and **no external dependencies**.
-  - Provide a prominent **visual fallback** (plus explicit user-gesture audio unlock action) whenever Web Audio is unavailable or blocked by browser autoplay policy.
-  - Timer expiry must **never** automatically complete a task.
-
----
-
-### S7-D4 — Completion Ratings and Notes
-
-- **Status:** APPROVED (Option A)
-- **Blueprint / Phase 2 refs:** Blueprint §5.5, §8.4, §11; Stage 6 Decision `S6-D9`; Implementation Readiness Plan Stage 7 ↔ Stage 8 boundary
-- **Decision:**
-  - Optional completion ratings (`1`–`5`) belong strictly to individual completed cooking-history entries (`cookingHistory.personalRating`), persisted atomically via `cookingSessionsRepository.completeSession`.
-  - Optional cooking notes remain strictly session/history-scoped (`sessionNotes` records linked to `sessionId`, and atomically linked to `historyId` upon session completion).
-  - Stage 7 must **never** modify recipe-wide `personalRatings` or `personalNotes`.
-  - Preserve the Stage 8 Cookbook boundary cleanly; full Cookbook browsing, rating management, and Cooking History views remain in Stage 8.
-
----
-
-### S7-D5 — Existing Sessions and Cross-Tab Ownership
-
-- **Status:** APPROVED (Option A)
-- **Blueprint / Phase 2 refs:** Blueprint §8.4, §12.1, §13.1; Decisions D05, D12, S6-D10
-- **Decision:**
-  - **Existing active session on fresh entry:** When a recipe already has an `Active` session and the user opens `/recipes/:recipeId/cook` without `?sessionId`, present an explicit non-destructive choice: **Resume Existing Session** (primary) or **Pause Existing Session and Start New** (executing atomically inside one Dexie `rw` transaction so `unique_active_session_per_recipe` is never violated).
-  - **Read-only non-owner tab:** Any browser tab that does not hold current ownership for a session must remain strictly **read-only** (all task, timer, serving, note, pause, and completion mutations disabled), display a clear ownership notice, and offer an explicit **Take Over** action.
-  - **Cooperative Take Over protocol:** On explicit Take Over, the previous owner must pause running timers, save its latest state, and release control before ownership transfers. The new owner must acquire a new monotonic fencing token and **reload the latest persisted session state from IndexedDB** before becoming editable.
-  - **No silent lock stealing or automatic takeover.** Unresponsive or crashed previous owners are handled under the explicit D12 safe-failure and stale-lease rules recorded in Section 4 and `STAGE_7_IMPLEMENTATION_PLAN.md §3.A`.
-
----
-
-### S7-D6 — Snapshot Metadata
-
-- **Status:** APPROVED (Option A)
-- **Blueprint / Phase 2 refs:** Blueprint §7.2, §8.1, §8.3; Decisions D14, S6-D3, S6-D5, S6-D6
-- **Decision:**
-  - Add the following five **optional** metadata fields to `snapshotVersion: 1` (zero Dexie schema migration):
-    - `SnapshotIngredient.categoryId?: string | null`
-    - `SnapshotIngredient.normalizedName?: string`
-    - `SnapshotIngredient.allergenMatches?: SnapshotIngredientAllergenMatch[]`
-    - `CookingSessionRecipeSnapshot.originalRecipeName?: string | null`
-    - `CookingSessionRecipeSnapshot.hasCoconutIngredient?: boolean`
-  - Existing `snapshotVersion: 1` records without these optional fields must remain completely valid under Zod validation and render safely with graceful fallbacks.
-  - Perform **no Dexie schema migration** solely for these optional fields.
-  - Validate both legacy (without optional fields) and enhanced (with optional fields) snapshot forms on session load and creation.
-  - Never depend on live catalogue files to recover these snapshot fields during active or resumed cooking sessions.
-
----
-
-## 4. Technical Architecture Clarifications (D12 & D13)
-
-### D12 — Persistence-Boundary Ownership, Fencing Tokens & Explicit Limitations
-
-- **Authoritative ownership representation:** Stored in existing IndexedDB table `databaseMetadata` under key `cooking_session_owner:${sessionId}` (`{ sessionId, ownerTabId, fencingToken, acquiredAt, heartbeatAt, leaseExpiresAt, lockMode }`) — zero Dexie migration required.
-- **Monotonic fencing token:** Every successful ownership claim or takeover increments `fencingToken` (`1, 2, 3, ...`) inside a serializable IndexedDB `rw` transaction.
-- **Persistence-boundary verification:** Every session write (`autosaveSession`, `completeSession`, and active-session note writes) executes inside an atomic Dexie `rw` transaction covering `databaseMetadata` and `cookingSessions` and verifies **both** `(ownerTabId, fencingToken)` and D05 `expectedRevision`. Any stale tab attempting to persist after takeover is atomically rejected with `SessionOwnershipLostError`, rolls back, and demotes immediately to read-only mode.
-- **Mechanism guarantees and explicit limitations:**
-  - **Web Locks API (primary):** Provides browser-enforced single live holder and instant crash release; combined with IndexedDB fencing tokens, guarantees single-writer persistence.
-  - **`localStorage` lease fallback (when Web Locks unavailable):** Non-atomic as an upfront advisory check; two tabs may briefly race before entering IndexedDB, and if a frozen tab misses heartbeats past lease expiry (`12s`), its UI may briefly appear editable until its next heartbeat/save/BroadcastChannel check. **Safe failure mode:** Authoritative IndexedDB `rw` claim serialization resolves initial acquisition races before editability, and `(ownerTabId, fencingToken)` + `expectedRevision` verification inside every write transaction prevents any stale tab from persisting data.
-  - **No Web Locks and no `localStorage`:** Degrades cleanly to `indexeddb_only` lease arbitration using `databaseMetadata` transactions. If IndexedDB itself is unavailable, Cooking Studio fails safely to a non-editable storage-unavailable error state.
-  - **Unresponsive previous owner:** Never silently permits two concurrent writers (see `STAGE_7_IMPLEMENTATION_PLAN.md §3.A` for exact responsive vs. crashed vs. frozen-tab state transitions).
-
-### D13 — Monotonic Timer Recovery Guarantees & Explicit Limitations
-
-- **Normal in-session accuracy:** Active timers compute remaining time from monotonic `performance.now()` anchors (`remainingMs = Math.max(0, anchorRemainingMs - Math.max(0, monotonicNow - anchorMonotonicMs))`), immune to interval drift and `Date.now()` clock jumps.
-- **Explicit pause & lifecycle saves:** Explicit Pause persists exact monotonic `remainingSeconds` immediately; `visibilitychange` (`hidden`) and `pagehide` trigger best-effort immediate monotonic save + pause.
-- **Periodic checkpoints:** Active sessions with running timers autosave checkpoints every `~5s`.
-- **Hard-crash recovery limitation (explicitly accepted under D13):** Because a hard crash or abrupt termination can occur between periodic checkpoints and a monotonic `performance.now()` timestamp cannot be carried across a page reload to reconstruct exact elapsed time, recovery **must** restore the last successfully persisted `remainingSeconds` and place the timer in **`Paused`** state. This can leave a timer with **up to approximately one checkpoint interval (`~5s`) of extra remaining time, plus any persistence delay or transient write failure**. Cooking Buddy must **never** use `Date.now()` deltas to compensate for this gap.
-- **Suspension & offline limitations:** Timers cannot run accurately or trigger alerts while the browser is closed, terminated, or deeply suspended by the OS; this is communicated persistently via the locked Blueprint §8.4 notice.
-
----
-
-## 5. Product-Owner Sign-Off Record
-
-| Decision ID | Topic | Approved Option | Status |
-|---|---|---|---|
-| `S7-D1` | User-set task-linked timers | Option A — Explicit user-set task-linked timers; no invented/default durations; no standalone timers | Approved |
-| `S7-D2` | Active-session serving adjustment | Option A — Dynamic `1–100` scaling from immutable original snapshot; persist `session.servings` | Approved |
-| `S7-D3` | Timer sound delivery | Option A — Web Audio synthesis (`classic_bell`, `gentle_chime`, `kitchen_buzzer`) + visual fallback | Approved |
-| `S7-D4` | Completion ratings and notes | Option A — Strictly `cookingHistory.personalRating` + `sessionNotes`; preserve Stage 8 boundary | Approved |
-| `S7-D5` | Existing sessions & cross-tab ownership | Option A — Resume / Pause & Start New; read-only non-owners; cooperative Take Over + reload | Approved |
-| `S7-D6` | Snapshot metadata | Option A — Optional v1 metadata fields (`categoryId`, `normalizedName`, `allergenMatches`, `originalRecipeName`, `hasCoconutIngredient`); zero Dexie migration | Approved |
-
-- **Reviewed & Approved by:** Product Owner
-- **Approval Date:** 12 December 2026
-- **Implementation Authorization:** Authorized and implemented locally on `feature/stage-7-cooking-studio` (uncommitted, pending final acceptance)
-
----
-
-## 6. Stage 7 UX Correction Decisions (`UX-D1` – `UX-D5`, Approved 12 December 2026)
-
-Following manual product-owner testing of Cooking Studio and Recipe Details (notably Instant Coffee `cb-in-04100`) and the recipe task-structure investigation recorded in `docs/planning/STAGE_7_UX_AND_TASK_STRUCTURE_REASSESSMENT.md`, the product owner approved five UX and data-structuring decisions:
-
-| Decision ID | Topic | Approved Option & Rules | Status |
-|---|---|---|---|
-| `UX-D1` | Immediate automatic session completion & safe final-task Undo | When the final remaining task is Completed or Skipped (zero remaining eligible work), execute atomic `completeSession` immediately with **no Finish Cooking button** and **no extra completion confirmation dialog**, creating **exactly one** `cookingHistory` row and opening the Completion Summary immediately. Offer optional post-completion `1–5` rating & session note enrichment updating that existing `historyId` (never creating a duplicate history row or touching recipe-wide `personalRatings`/`personalNotes`), plus atomic **"Undo Last Task & Return to Cooking"** (`reopenCompletedSessionForFinalTaskUndo`) to recover cleanly from accidental final-task taps without losing notes or duplicating history. **Transparent Blueprint Amendment:** Amends Blueprint §8.4's manual completion confirmation dialog strictly for this automatic completion trigger while preserving §8.4's atomic single-history persistence, exit confirmation (`Continue Cooking` / `Exit & Save`), browser-close notice, and offline message verbatim. | Approved |
-| `UX-D2` | Hybrid lossless instruction segmentation & curated multi-task pilot (`catalogueVersion: 1.1.0`) | Apply deterministic, 100% lossless instruction segmentation across all `2,594` curated recipes (fixing missing-space period joins and NBSPs, protecting abbreviations/decimals/ellipses/Devanagari dandas, merging short trailing fragments and `But/And/Or` continuations, preserving `recipe.source` verbatim and `data/raw/IndianFoodDatasetCSV.csv` byte-identical). Default `1` sequential task (`task-1`) covering all segmented `stepIds`. Overlay `19` human-validated multi-component Indian recipes emitted in `recipe-data/tasks/curated_tasks.json` (with `7` audited exclusions documented) and registered in `recipe-data/manifest.json`, with safe fallback to `1` sequential task if curated metadata is invalid. | Approved |
-| `UX-D3` | Preparation screen, task starting, action-only tasks & monotonic stopwatches | Show a calm `10s` preparation countdown screen (with `Skip & Start Cooking` and `Back to Recipe Details`) before new sessions; create **zero** IndexedDB session records until countdown ends or Skip is clicked; bypass completely on resume. Auto-start **only** when a single initial root task exists; keep multiple independent root tasks `Ready` for explicit choice; never auto-start unlocked dependent tasks. Tasks with `stopwatchEligible: false` (e.g., `50` no-cook action-only whole recipes plus action-only curated subtasks) show **no stopwatch** and **no empty timer**, only instruction guidance + prominent **`Finish Task`**. Tasks with `stopwatchEligible: true` start an independent `performance.now()` monotonic stopwatch automatically upon entering `Active` (continuing across task switches, pausing on Pause Session, resuming on Resume Session, and recovering `Paused` at last persisted `stopwatchElapsedSeconds` after hard reload per `D13`). | Approved |
-| `UX-D4` | Defer sentence-extracted countdown suggestions | Keep `durationSeconds: null` / `durationSource: "unspecified"` on segmented prose. Do **not** expose unverified sentence-level duration hints as countdown suggestions. Optional countdown timers remain strictly user-configured (collapsed quietly behind **`Add optional countdown`**), independent of task stopwatches, and never auto-complete tasks on expiry. | Approved |
-| `UX-D5` | Recipe Details presentation refinement | Render Recipe Details Ingredients as a compact bullet list with **no individual ingredient cards** and **no horizontal divider lines**, tightening vertical spacing while preserving scaling, units, prep notes, `Optional`, Stage 5 matching cues, allergy cues, and D02 dislikes. Render Recipe Details Instructions as a clear numbered list reading directly from the **same shared `recipe.steps[]`** segmented data used by Cooking Studio (zero duplicate segmentation pipelines), preserving the English/Hindi toggle and Source & Provenance disclosure. | Approved |
-
-### Additional Engine Defects Resolved Alongside UX Corrections
-- **Finding 1 (Blueprint §8.2 timer stop on task finish):** `completeTaskById` and `skipTaskById` now stop all running countdown timers linked to that `taskId` (`stopTimersForTask`) while leaving timers on parallel tasks unaffected.
-- **Finding 2 (Sequential Undo `startedAt` rollback):** `undoTask` now preserves `startedAt` whenever any linked timer exists or `stopwatchElapsedSeconds > 0`, while clearing stale `startedAt` when an undone task had zero timer/stopwatch work so undoing a dependent task does not permanently block undoing its prerequisite.
-- **Autosave–Completion Queue Synchronization:** `drainSaveQueue` now awaits any in-flight save promise before `completeCookingSession` reads `expectedRevision`, eliminating rapid-tap revision races during immediate automatic completion.
-
----
-
-## 7. Stage 7 Recovery & Final UX Amendment Decisions (`S7-UX-D1` – `S7-UX-D5`, Approved 12 December 2026)
-
-Following the Stage 7 Recovery Audit (`STAGE_7_RECOVERY_AUDIT.md`) and `develop` integration analysis (`STAGE_7_DEVELOP_INTEGRATION_ANALYSIS.md`), the Product Owner formally approved five UX amendment decisions governing the final Cooking Studio experience and explicitly authorized Stage 7 implementation in an isolated recovery worktree branched from `develop` (`a95ef74`):
-
-| Decision ID | Topic | Approved Option & Rules | Status |
-|---|---|---|---|
-| `S7-UX-D1` | Chef-Hat cooking progress calculation | **Option C:** Golden trail represents successfully completed tasks (`completedCount / totalTasks`); skipped tasks render as a separate muted trailing segment; progress text displays `"X of Y completed (Z skipped)"` when skipped > 0; single-task recipes remain at `0%` until successfully completed (`Instruction i of n` displayed separately). | **Approved** |
-| `S7-UX-D2` | `Exit Without Saving` semantics | **Option A:** Soft-delete the unfinished cooking session and associated `sessionNotes` via `cookingSessionsRepository.softDeleteSession`; create zero `cookingHistory` entries; preserve 30-day recovery through Settings → Recently Deleted (`D01`). | **Approved** |
-| `S7-UX-D3` | Empty parallel panel layout | **Option A:** When no parallel/other workable tasks exist, expand the main task cleanly across the available workspace width; transition smoothly to the `2:1` desktop main/parallel layout as soon as parallel work becomes available. | **Approved** |
-| `S7-UX-D4` | `Next` task action behavior | **Option A:** `Next` moves main focus to the next `Active` or `Ready` task; an active timed task moves into the parallel panel without stopping or completing; `Ready` targets retain explicit `Start Task` behaviour (`UX-D3`); `Next` never completes the previous task. | **Approved** |
-| `S7-UX-D5` | Preparation screen & stopwatch eligibility | **Option A:** Retain the 10-second preparation screen (`Skip & Start Cooking` + `Back to Recipe Details`) and retain elapsed stopwatches strictly for tasks marked `stopwatchEligible: true`. Action-only tasks (`stopwatchEligible: false`) must not display countdowns or stopwatches. | **Approved** |
-
-- **Reviewed & Approved by:** Product Owner
-- **Approval Date:** 12 December 2026
-- **Implementation Authorization:** Explicitly authorized on `feature/stage-7-cooking-studio-recovery` (branched from `develop` at `a95ef74`; original Stage 7 worktree preserved untouched).
+| Decision ID | Topic | Final Approved Resolution | Status |
+| :--- | :--- | :--- | :--- |
+| **`S7-REV-Q1`** | Per-instruction automatic stopwatch | **Removed:** Visible per-instruction stopwatch UI and `stopwatchEligible` behaviour retired completely. Silent session-level `activeDurationSeconds` (excluding pauses) retained for `cookingHistory`. | **Approved & Implemented** |
+| **`S7-REV-Q2`** | `"Are you ready to finish cooking?"` trigger & all-skipped guard | **Trigger strictly when ALL instructions are terminal (`Completed` or `Skipped`) AND at least one instruction is `Completed` (`allTerminal && completedCount >= 1`).** Navigating to the last instruction never triggers confirmation. If every instruction is skipped (`completedCount === 0`), never finalize — keep the session active. **`Not Yet`** returns to active Cooking Studio with full review, `Undo completion`, `Undo skip`, and a `Finish Cooking` action; post-finalization Undo is removed so finalized history cannot be corrupted. | **Approved & Implemented** |
+| **`S7-REV-Q3`** | Running timer behaviour when finishing/skipping an instruction | **Fully Independent Timers:** Finishing or skipping an instruction never silently stops or cancels its linked timer. Timers remain independently manageable in the Active Timers panel until paused, cancelled, acknowledged, or until the user confirms `Finish Cooking` on the entire recipe. | **Approved & Implemented** |
+| **`S7-REV-Q4`** | Skip confirmation copy & isolated V2 branch | Skip warning updated to `"Are you sure you want to skip this step? This step might be needed for the recipe."`. Implementation executed in isolated sibling worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-v2` on `feature/stage-7-cooking-studio-v2` branched from clean `feature/stage-7-cooking-studio-recovery` (`a25526c`), preserving both `a25526c` and original `feature/stage-7-cooking-studio` (`c18431e`, `78` entries) completely untouched. | **Approved & Implemented** |
