@@ -14,4 +14,8 @@ export { SessionCompletedView, SessionRecoveryErrorState } from './SessionRecove
 export { SKIP_STEP_WARNING_TEXT, SkipTaskDialog } from './SkipTaskDialog';
 export { StepTimerCreator } from './StepTimerCreator';
 export { TimerAlertStack } from './TimerAlertStack';
+export {
+  TIMER_STEP_COMPLETION_TITLE,
+  TimerStepCompletionDialog,
+} from './TimerStepCompletionDialog';
 export { resetCelebratedHistoryIdsForTests } from './celebrationRegistry';

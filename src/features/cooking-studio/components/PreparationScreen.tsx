@@ -57,17 +57,18 @@ export function PreparationScreen({
         </div>
 
         <div
-          className="mx-auto flex h-24 w-24 flex-col items-center justify-center rounded-full border-4 border-[var(--cb-saffron-400)] bg-[var(--cb-cream-100)] shadow-[var(--shadow-subtle)]"
+          data-testid="prep-countdown-container"
+          className="py-2 text-center"
           aria-live="polite"
           aria-atomic="true"
         >
           <span
             data-testid="prep-countdown-value"
-            className="font-mono text-4xl font-bold text-[var(--color-text-primary)] tabular-nums"
+            aria-label={`Starting in ${countdownSeconds} ${countdownSeconds === 1 ? 'second' : 'seconds'}`}
+            className="font-mono text-6xl leading-none font-bold text-[var(--color-accent-secondary)] tabular-nums sm:text-7xl"
           >
             {countdownSeconds}
           </span>
-          <span className="text-[11px] font-medium text-[var(--color-text-muted)]">sec</span>
         </div>
 
         <p className="mx-auto max-w-md text-sm leading-relaxed text-[var(--color-text-secondary)]">

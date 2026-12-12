@@ -15,7 +15,7 @@ export interface SettingsSubpageLayoutProps {
 /**
  * Shared vertical Settings subpage shell (Blueprint §3; S9-UI-3):
  * - Consistent Back to Settings navigation link.
- * - Clean single-column readable vertical sections without unnecessary multi-column grids.
+ * - Full-width single-column vertical sections aligned to the shared Settings container width.
  */
 export function SettingsSubpageLayout({
   title,
@@ -38,7 +38,9 @@ export function SettingsSubpageLayout({
           </Link>
         </div>
 
-        <div className="max-w-3xl space-y-6">{children}</div>
+        <div className="w-full space-y-6" data-testid="settings-subpage-content">
+          {children}
+        </div>
       </Container>
     </div>
   );

@@ -321,4 +321,40 @@ describe('Settings Hub & Subpages (Stage 9 Units 3 & 4)', () => {
       /Zero External Transmission/i,
     );
   });
+
+  it('all five Settings subsections use full-width content containers aligned to the shared Settings Container (no max-w-3xl cap)', async () => {
+    const pages = [
+      {
+        name: 'CookingPreferencesPage',
+        element: <CookingPreferencesPage />,
+        waitText: 'Default Servings',
+      },
+      {
+        name: 'AllergiesSettingsPage',
+        element: <AllergiesSettingsPage />,
+        waitText: /Important allergy safety notice/i,
+      },
+      {
+        name: 'NotificationsSettingsPage',
+        element: <NotificationsSettingsPage />,
+        waitText: 'Timer Alert Behaviour',
+      },
+      {
+        name: 'DataManagementPage',
+        element: <DataManagementPage />,
+        waitText: 'JSON Backup & Restore',
+      },
+      { name: 'AboutAppPage', element: <AboutAppPage />, waitText: '0.1.0' },
+    ] as const;
+
+    for (const pageDef of pages) {
+      const { unmount } = renderWithProviders(pageDef.element);
+      await screen.findByText(pageDef.waitText);
+
+      const content = screen.getByTestId('settings-subpage-content');
+      expect(content.className).toContain('w-full');
+      expect(content.className).not.toMatch(/max-w-/);
+      unmount();
+    }
+  });
 });

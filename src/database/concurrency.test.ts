@@ -85,6 +85,27 @@ describe('revision checks and CrossTabChangeNotifier (D05)', () => {
       }),
     );
 
+    // Same-tab subscribeLocal receives local commits without altering remote-only subscribe
+    const localListenerA = vi.fn();
+    const unsubLocalA = tabA.subscribeLocal(localListenerA);
+    tabA.notify({
+      table: 'cookingSessions',
+      recordId: 'sess_99',
+      operation: 'create',
+      revision: 1,
+    });
+    expect(localListenerA).toHaveBeenCalledTimes(1);
+    expect(localListenerA).toHaveBeenCalledWith(
+      expect.objectContaining({
+        table: 'cookingSessions',
+        recordId: 'sess_99',
+        operation: 'create',
+      }),
+    );
+    expect(listenerA).not.toHaveBeenCalled();
+    expect(listenerB).toHaveBeenCalledTimes(2);
+
+    unsubLocalA();
     unsubA();
     unsubB();
     tabA.close();

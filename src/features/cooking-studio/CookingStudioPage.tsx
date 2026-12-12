@@ -9,6 +9,7 @@ import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 import {
   getNextStepId,
   getPreviousStepId,
+  getTimerDisplayLabel,
   getVisibleTimersSorted,
   hasExpiredTimerForTask,
   sortStepsDeterministically,
@@ -28,6 +29,7 @@ import {
   SessionRecoveryErrorState,
   SkipTaskDialog,
   TimerAlertStack,
+  TimerStepCompletionDialog,
 } from './components';
 
 export function CookingStudioPage() {
@@ -46,6 +48,12 @@ export function CookingStudioPage() {
   const [stepsOpen, setStepsOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [skipTargetStepId, setSkipTargetStepId] = useState<string | null>(null);
+  const [timerCompletePrompt, setTimerCompletePrompt] = useState<{
+    readonly sessionId: string;
+    readonly stepId: string;
+    readonly stepOrder: number | null;
+    readonly timerLabel: string | null;
+  } | null>(null);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [isExitingWithoutSaving, setIsExitingWithoutSaving] = useState(false);
 
@@ -87,6 +95,22 @@ export function CookingStudioPage() {
     if (!activeStep) return false;
     return hasExpiredTimerForTask(studio.timerEngineState.timers, activeStep.stepId);
   }, [activeStep, studio.timerEngineState.timers]);
+
+  // Clear any open timer step-completion prompt if ownership, active status, session, or step
+  // state changes so an already-completed/skipped step can never be overwritten or re-prompted.
+  const promptStepStatus = timerCompletePrompt
+    ? studio.session?.taskStates[timerCompletePrompt.stepId]?.status
+    : undefined;
+  if (
+    timerCompletePrompt !== null &&
+    (!studio.isOwner ||
+      studio.session?.status !== 'Active' ||
+      studio.session?.sessionId !== timerCompletePrompt.sessionId ||
+      promptStepStatus === 'Completed' ||
+      promptStepStatus === 'Skipped')
+  ) {
+    setTimerCompletePrompt(null);
+  }
 
   if (studio.phase === 'loading') {
     return (
@@ -184,6 +208,58 @@ export function CookingStudioPage() {
     setExitDialogOpen(true);
   };
 
+  const handleDismissExpiredTimer = (timerId: string) => {
+    const timer = studio.timerEngineState.timers[timerId];
+    studio.dismissExpiredTimer(timerId);
+
+    if (!timer || timer.status !== 'Expired' || !studio.isOwner || session.status !== 'Active') {
+      return;
+    }
+
+    const originStep = orderedSteps.find((s) => s.stepId === timer.taskId) ?? null;
+    if (!originStep) {
+      return;
+    }
+
+    const currentStatus = session.taskStates[originStep.stepId]?.status;
+    if (currentStatus === 'Completed' || currentStatus === 'Skipped') {
+      return;
+    }
+
+    setTimerCompletePrompt({
+      sessionId: session.sessionId,
+      stepId: originStep.stepId,
+      stepOrder: originStep.order,
+      timerLabel: getTimerDisplayLabel(timer, orderedSteps),
+    });
+  };
+
+  const isTimerCompletePromptOpen =
+    timerCompletePrompt !== null &&
+    studio.isOwner &&
+    session.status === 'Active' &&
+    session.sessionId === timerCompletePrompt.sessionId &&
+    session.taskStates[timerCompletePrompt.stepId]?.status !== 'Completed' &&
+    session.taskStates[timerCompletePrompt.stepId]?.status !== 'Skipped';
+
+  const handleConfirmTimerStepComplete = () => {
+    if (!timerCompletePrompt) {
+      return;
+    }
+    const latestStatus = session.taskStates[timerCompletePrompt.stepId]?.status;
+    const targetStepId = timerCompletePrompt.stepId;
+    setTimerCompletePrompt(null);
+    if (
+      !studio.isOwner ||
+      session.status !== 'Active' ||
+      latestStatus === 'Completed' ||
+      latestStatus === 'Skipped'
+    ) {
+      return;
+    }
+    studio.finishStepById(targetStepId);
+  };
+
   const finishConfirmDescription = (() => {
     const parts: string[] = [
       `You completed ${studio.progress.completedCount} of ${studio.progress.totalSteps} instructions`,
@@ -225,7 +301,7 @@ export function CookingStudioPage() {
         isOwner={studio.isOwner}
         audioStatus={studio.audioStatus}
         browserNotificationPermission={studio.browserNotificationPermission}
-        onDismissTimer={studio.dismissExpiredTimer}
+        onDismissTimer={handleDismissExpiredTimer}
         onSnoozeTimer={studio.snoozeExpiredTimer}
         onViewStep={studio.focusStep}
         onUnlockAudio={() => void studio.unlockAudio()}
@@ -306,7 +382,7 @@ export function CookingStudioPage() {
             onResumeTimer={studio.resumeStepTimer}
             onCancelTimer={studio.cancelStepTimer}
             onSnoozeTimer={studio.snoozeExpiredTimer}
-            onDismissTimer={studio.dismissExpiredTimer}
+            onDismissTimer={handleDismissExpiredTimer}
           />
         )}
       </div>
@@ -353,6 +429,15 @@ export function CookingStudioPage() {
           }
           setSkipTargetStepId(null);
         }}
+      />
+
+      {/* Timer Dismissal Step-Completion Confirmation ("Did you complete this step?") */}
+      <TimerStepCompletionDialog
+        isOpen={isTimerCompletePromptOpen}
+        stepOrder={timerCompletePrompt?.stepOrder ?? null}
+        timerLabel={timerCompletePrompt?.timerLabel ?? null}
+        onNotYet={() => setTimerCompletePrompt(null)}
+        onConfirmComplete={handleConfirmTimerStepComplete}
       />
 
       {/* Mandatory Final Recipe Completion Confirmation ("Are you ready to finish cooking?") */}

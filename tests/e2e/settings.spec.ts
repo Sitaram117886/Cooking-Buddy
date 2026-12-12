@@ -225,4 +225,55 @@ test.describe('Stage 9 — Settings Hub, Preferences, Allergies, Timers, Backup 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('Pre-Stage-10 Change One: Settings subsections fill full available Settings container width across Desktop (1440x900), Tablet (768x1024), and Mobile (390x844)', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    const subpageRoutes = [
+      '/settings/notifications',
+      '/settings/preferences',
+      '/settings/allergies',
+      '/settings/data',
+      '/settings/about',
+    ] as const;
+
+    for (const viewport of [
+      { width: 1440, height: 900 },
+      { width: 768, height: 1024 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/settings');
+      const hubList = page.getByTestId('settings-hub-list');
+      await expect(hubList).toBeVisible();
+      const hubBox = await hubList.boundingBox();
+      expect(hubBox).not.toBeNull();
+
+      // On Desktop (1440px), confirm main Settings container retains its full 1280px-minus-padding width (~1216px)
+      if (viewport.width === 1440) {
+        expect(hubBox!.width).toBeGreaterThanOrEqual(1180);
+      }
+
+      for (const route of subpageRoutes) {
+        await page.goto(route);
+        const content = page.getByTestId('settings-subpage-content');
+        await expect(content).toBeVisible();
+        const contentBox = await content.boundingBox();
+        expect(contentBox).not.toBeNull();
+        // Inner subsection container must match main Settings hub width (not capped at 768px)
+        expect(Math.abs(contentBox!.width - hubBox!.width)).toBeLessThanOrEqual(4);
+        await assertNoHorizontalOverflow(page);
+      }
+    }
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });

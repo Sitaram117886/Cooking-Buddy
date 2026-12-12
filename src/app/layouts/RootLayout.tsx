@@ -1,10 +1,16 @@
 import { Suspense } from 'react';
 import { Link, Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
-import { DesktopTopNav, MobileBottomNav, ProfileSettingsButton } from '@/components/navigation';
+import {
+  ActiveCookingSessionBar,
+  DesktopTopNav,
+  MobileBottomNav,
+  ProfileSettingsButton,
+} from '@/components/navigation';
 import { Container } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
 import { ROUTES } from '@/constants/routes';
+import { useActiveCookingSession } from '@/hooks/useActiveCookingSession';
 
 const COOKING_STUDIO_OFFLINE_MESSAGE = "You're offline — your cooking session is saved locally.";
 
@@ -12,10 +18,19 @@ const COOKING_STUDIO_OFFLINE_MESSAGE = "You're offline — your cooking session 
  * Responsive V1.0 application shell (Blueprint §3, §4.1):
  * - >=640px: horizontal top navigation + top-right Profile icon opening Settings
  * - <640px: compact brand header + top-right Profile icon + fixed bottom navigation
- * - Global offline banner and mobile bottom clearance
+ * - Persistent full-width Active Cooking Session bottom bar when an active session exists outside Cooking Studio
+ * - Global offline banner and responsive bottom clearance
  */
 export function RootLayout() {
   const isCookingStudio = Boolean(useMatch(ROUTES.COOKING_STUDIO));
+  const activeCookingSession = useActiveCookingSession();
+  const showActiveCookingBar = !isCookingStudio && activeCookingSession !== null;
+
+  const mainBottomPadding = isCookingStudio
+    ? 'flex-1 pb-24 sm:pb-8'
+    : showActiveCookingBar
+      ? 'flex-1 pb-[calc(var(--mobile-nav-height)+var(--active-cooking-bar-height)+env(safe-area-inset-bottom,0px)+1.5rem)] sm:pb-[calc(var(--active-cooking-bar-height)+env(safe-area-inset-bottom,0px)+1.5rem)]'
+      : 'flex-1 pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+1rem)] sm:pb-8';
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -47,20 +62,20 @@ export function RootLayout() {
 
       <OfflineBanner message={isCookingStudio ? COOKING_STUDIO_OFFLINE_MESSAGE : undefined} />
 
-      <main
-        id="main-content"
-        className={
-          isCookingStudio
-            ? 'flex-1 pb-24 sm:pb-8'
-            : 'flex-1 pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+1rem)] sm:pb-8'
-        }
-      >
+      <main id="main-content" className={mainBottomPadding}>
         <Suspense fallback={<LoadingFallback />}>
           <Outlet />
         </Suspense>
       </main>
 
-      {!isCookingStudio && <MobileBottomNav />}
+      {!isCookingStudio && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-nav)] flex flex-col">
+          {showActiveCookingBar && activeCookingSession && (
+            <ActiveCookingSessionBar session={activeCookingSession} />
+          )}
+          <MobileBottomNav className="pointer-events-auto static inset-x-auto bottom-auto" />
+        </div>
+      )}
       <ScrollRestoration />
     </div>
   );

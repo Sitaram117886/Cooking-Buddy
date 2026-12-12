@@ -40,10 +40,34 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     const numberedList = page.getByTestId('instructions-numbered-list');
     await expect(numberedList.locator('li')).toHaveCount(8);
 
-    // Start Cooking -> 10s preparation screen -> Skip & Start Cooking
+    // Start Cooking -> 10s preparation screen (clean green number, no circular ring) -> Skip & Start Cooking
     await page.getByRole('link', { name: /Start Cooking/i }).click();
     await expect(page.getByTestId('cooking-prep-screen')).toBeVisible();
-    await expect(page.getByTestId('prep-countdown-value')).toBeVisible();
+    const prepCountdown = page.getByTestId('prep-countdown-value');
+    await expect(prepCountdown).toBeVisible();
+    const prepStyles = await prepCountdown.evaluate((el) => {
+      const win = globalThis as unknown as {
+        getComputedStyle(target: unknown): {
+          color: string;
+          borderRadius: string;
+          borderTopWidth: string;
+        };
+      };
+      const style = win.getComputedStyle(el);
+      const parent = el.parentElement;
+      const parentStyle = parent ? win.getComputedStyle(parent) : null;
+      return {
+        color: style.color,
+        parentBorderRadius: parentStyle?.borderRadius ?? '',
+        parentBorderTopWidth: parentStyle?.borderTopWidth ?? '',
+        hasSvg: Boolean(parent?.querySelector('svg')),
+      };
+    });
+    // Green countdown (--cb-sage-600 = #3b6b49 = rgb(59, 107, 73)), no circular ring
+    expect(prepStyles.color).toBe('rgb(59, 107, 73)');
+    expect(prepStyles.parentBorderRadius).toBe('0px');
+    expect(prepStyles.parentBorderTopWidth).toBe('0px');
+    expect(prepStyles.hasSvg).toBe(false);
     await skipPrepIfVisible(page);
 
     // Zero timers -> single-expanded layout, zero stopwatch, zero voice controls, ladder visible
@@ -199,10 +223,18 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     ).toHaveCount(0);
     await expect(page.getByTestId('session-completed-view')).toHaveCount(0);
 
-    // Explicit acknowledgement clears the expired alert
+    // Explicit acknowledgement clears the expired alert and prompts "Did you complete this step?"
     await page.getByTestId('timer-alert-stack').getByRole('button', { name: 'Dismiss' }).click();
     await expect(page.getByTestId('timer-alert-stack')).toHaveCount(0);
     await expect(page.getByTestId('active-timers-panel')).toHaveCount(0);
+
+    const stepCompletePrompt = page.getByRole('dialog', { name: 'Did you complete this step?' });
+    await expect(stepCompletePrompt).toBeVisible();
+    // Selecting "Not Yet" leaves Step 1 pending and does not complete recipe
+    await stepCompletePrompt.getByRole('button', { name: 'Not Yet' }).click();
+    await expect(stepCompletePrompt).toHaveCount(0);
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('0 of 1 completed');
+    await expect(page.getByTestId('session-completed-view')).toHaveCount(0);
 
     // Skipping the only step (all instructions skipped) MUST NOT finalize the recipe!
     await page.getByTestId('skip-step-button').click();
@@ -460,5 +492,163 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     await expect(
       page.getByText("You're offline — your cooking session is saved locally."),
     ).toHaveCount(0);
+  });
+
+  test('Pre-Stage-10 Change Three: Timer dismissal "Yes, Complete" marks only originating step, keeps other timers running, and preserves Undo', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/recipes/cb-in-04100/cook');
+    await skipPrepIfVisible(page);
+
+    // Start a 2-second timer on Step 1
+    await page.getByLabel('Timer minutes').fill('0');
+    await page.getByLabel('Timer seconds').fill('2');
+    await page.getByLabel('Timer name').fill('Mix coffee');
+    await page.getByTestId('start-step-timer-button').click();
+
+    // Navigate to Step 2 and start an independent 3-minute timer
+    await page.getByTestId('next-step-button').click();
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 2 of 8');
+    await page.getByLabel('Timer minutes').fill('3');
+    await page.getByLabel('Timer seconds').fill('0');
+    await page.getByLabel('Timer name').fill('Simmer milk');
+    await page.getByTestId('start-step-timer-button').click();
+
+    // Wait for Step 1 timer to expire; Step 1 must NOT auto-complete
+    await expect(page.getByTestId('timer-alert-stack')).toContainText('Mix coffee', {
+      timeout: 6000,
+    });
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('0 of 8 completed');
+
+    // Dismiss Step 1 timer -> "Did you complete this step?" -> click "Yes, Complete"
+    await page.getByTestId('timer-alert-stack').getByRole('button', { name: 'Dismiss' }).click();
+    const prompt = page.getByRole('dialog', { name: 'Did you complete this step?' });
+    await expect(prompt).toBeVisible();
+    await expect(prompt).toContainText('Step 1');
+    await prompt.getByRole('button', { name: 'Yes, Complete' }).click();
+
+    // ONLY Step 1 is marked completed; Step 2's timer keeps running untouched; recipe is NOT completed
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('1 of 8 completed');
+    await expect(page.getByTestId('ladder-step-1')).toHaveAttribute('data-step-state', 'completed');
+    await expect(page.getByTestId('ladder-step-2')).not.toHaveAttribute(
+      'data-step-state',
+      'completed',
+    );
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Simmer milk');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Running');
+    await expect(page.getByTestId('session-completed-view')).toHaveCount(0);
+
+    // Undo completion on Step 1 still works cleanly
+    await page.getByTestId('ladder-step-1').click();
+    await page.getByTestId('undo-completion-button').click();
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('0 of 8 completed');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Simmer milk');
+  });
+
+  test('Pre-Stage-10 Change Four: Persistent full-width Active Cooking Session bottom bar across Explore, Settings, Cookbook, reload recovery, responsive viewports, and cleanup on abandonment', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // No active session -> bar is hidden on Explore
+    await page.goto('/');
+    await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+
+    // Start Cooking Instant Coffee (8 steps), finish Steps 1 & 2 (now Step 3 of 8), start a manual timer
+    await page.goto('/recipes/cb-in-04100/cook');
+    await skipPrepIfVisible(page);
+    await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+
+    await page.getByTestId('finish-step-button').click();
+    await page.getByTestId('finish-step-button').click();
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 3 of 8');
+
+    await page.getByLabel('Timer minutes').fill('5');
+    await page.getByLabel('Timer name').fill('Froth milk');
+    await page.getByTestId('start-step-timer-button').click();
+    await expect(page.getByText('Saved locally')).toBeVisible();
+
+    // Navigate away via top nav to Explore -> full-width bottom bar appears
+    const desktopNav = page.getByRole('navigation', { name: 'Primary navigation' });
+    await desktopNav.getByRole('link', { name: 'Explore' }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    const bar = page.getByTestId('active-cooking-session-bar');
+    await expect(bar).toBeVisible();
+    await expect(bar).toContainText('COOKING IN PROGRESS');
+    await expect(page.getByTestId('active-cooking-bar-recipe-name')).toContainText(
+      /Coffee Recipe With Instant Coffee Powder/i,
+    );
+    await expect(page.getByTestId('active-cooking-bar-step-progress')).toHaveText('Step 3 of 8');
+
+    // Verify full-width geometry on Desktop (1440px)
+    const desktopBox = await bar.boundingBox();
+    expect(desktopBox).not.toBeNull();
+    expect(desktopBox!.width).toBeGreaterThanOrEqual(1438);
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+
+    // Navigate to Settings -> bar persists
+    await page.getByRole('link', { name: 'Profile and Settings' }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(bar).toBeVisible();
+    await expect(page.getByTestId('active-cooking-bar-step-progress')).toHaveText('Step 3 of 8');
+
+    // Navigate to My Cookbook -> bar persists across Tablet (768x1024) and Mobile (390x844) without overlapping MobileBottomNav
+    await desktopNav.getByRole('link', { name: 'My Cookbook' }).click();
+    await expect(page).toHaveURL(/\/cookbook$/);
+    await expect(bar).toBeVisible();
+
+    await page.setViewportSize({ width: 768, height: 1024 });
+    const tabletBox = await bar.boundingBox();
+    expect(tabletBox).not.toBeNull();
+    expect(tabletBox!.width).toBeGreaterThanOrEqual(766);
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    const mobileBarBox = await bar.boundingBox();
+    const mobileNavBox = await page
+      .getByRole('navigation', { name: 'Mobile navigation' })
+      .boundingBox();
+    expect(mobileBarBox).not.toBeNull();
+    expect(mobileNavBox).not.toBeNull();
+    expect(mobileBarBox!.width).toBeGreaterThanOrEqual(388);
+    // Bar sits directly above MobileBottomNav with zero overlap
+    expect(mobileBarBox!.y + mobileBarBox!.height).toBeLessThanOrEqual(mobileNavBox!.y + 1);
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+
+    // Full browser reload on /cookbook recovers the active session bar cleanly
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    await expect(page.getByTestId('active-cooking-session-bar')).toBeVisible();
+    await expect(page.getByTestId('active-cooking-bar-step-progress')).toHaveText('Step 3 of 8');
+
+    // Clicking the bar returns directly to the existing session without prep screen, preserving progress & timers
+    await page.getByTestId('active-cooking-session-bar-link').click();
+    await expect(page).toHaveURL(/\/recipes\/cb-in-04100\/cook\?sessionId=/);
+    await expect(page.getByTestId('cooking-prep-screen')).toHaveCount(0);
+    await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 3 of 8');
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('2 of 8 completed');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Froth milk');
+
+    // Abandon session via Exit Without Saving -> bar disappears everywhere with zero stale state
+    await page.getByRole('button', { name: /Exit Cooking/i }).click();
+    await page.getByRole('button', { name: 'Exit Without Saving' }).click();
+    await expect(page).toHaveURL(/\/recipes\/cb-in-04100/);
+    await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+
+    await page.goto('/');
+    await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
   });
 });

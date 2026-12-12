@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RootLayout } from '@/app/layouts/RootLayout';
 import type {
   AllergyPreferenceRecord,
@@ -9,7 +9,9 @@ import type {
   SnapshotStep,
   TimerStateRecord,
 } from '@/database/types';
+import * as useCookingSessionModule from '@/hooks/useCookingSession';
 import { buildLegacyV1Snapshot } from '../../../tests/fixtures/cookingStudioFixtures';
+import { CookingStudioPage } from './CookingStudioPage';
 import {
   ActiveTimersPanel,
   BROWSER_CLOSE_PAUSE_NOTICE,
@@ -27,6 +29,7 @@ import {
   SkipTaskDialog,
   StepTimerCreator,
   TimerAlertStack,
+  TimerStepCompletionDialog,
 } from './components';
 
 const SAMPLE_STEPS: SnapshotStep[] = [
@@ -63,6 +66,10 @@ const SAMPLE_STEPS: SnapshotStep[] = [
 describe('Cooking Studio V1 Instruction-Driven UI Components (Units 3 & 4)', () => {
   beforeEach(() => {
     resetCelebratedHistoryIdsForTests();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   it('renders instruction-based Chef-Hat progress (completed vs skipped), header controls, browser-close notice, and Skip Step dialog', () => {
@@ -490,7 +497,7 @@ describe('Cooking Studio V1 Instruction-Driven UI Components (Units 3 & 4)', () 
     expect(onSnooze).toHaveBeenCalledWith('tmr-exp-1');
   });
 
-  it('renders PreparationScreen with 10s countdown, Skip & Start Cooking, and Back to Recipe Details', () => {
+  it('renders PreparationScreen with clean green countdown number (no circular ring), Skip & Start Cooking, and Back to Recipe Details', () => {
     const onSkip = vi.fn();
     const onCancel = vi.fn();
     render(
@@ -511,12 +518,273 @@ describe('Cooking Studio V1 Instruction-Driven UI Components (Units 3 & 4)', () 
     );
 
     expect(screen.getByTestId('cooking-prep-screen')).toBeInTheDocument();
-    expect(screen.getByTestId('prep-countdown-value')).toHaveTextContent('10');
+    const countdownValue = screen.getByTestId('prep-countdown-value');
+    expect(countdownValue).toHaveTextContent('10');
+    expect(countdownValue.className).toContain('text-[var(--color-accent-secondary)]');
+
+    const countdownContainer = screen.getByTestId('prep-countdown-container');
+    expect(countdownContainer.className).not.toContain('rounded-full');
+    expect(countdownContainer.className).not.toMatch(/border-/);
+    expect(countdownContainer.querySelector('svg')).toBeNull();
+    expect(countdownContainer).toHaveTextContent(/^10$/);
+
     expect(screen.getByText(/8 instructions/i)).toBeInTheDocument();
+    expect(screen.getByText(/Gather your ingredients and cookware/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Skip & Start Cooking/i }));
     expect(onSkip).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByRole('button', { name: /Back to Recipe Details/i }));
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('TimerStepCompletionDialog renders exact title and Not Yet / Yes, Complete actions', () => {
+    const onNotYet = vi.fn();
+    const onConfirm = vi.fn();
+    render(
+      <TimerStepCompletionDialog
+        isOpen={true}
+        stepOrder={2}
+        timerLabel="Simmer gravy"
+        onNotYet={onNotYet}
+        onConfirmComplete={onConfirm}
+      />,
+    );
+
+    const dialog = screen.getByRole('dialog', { name: 'Did you complete this step?' });
+    expect(dialog).toHaveTextContent(/Step 2/i);
+    expect(dialog).toHaveTextContent(/Simmer gravy/i);
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Not Yet' }));
+    expect(onNotYet).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Yes, Complete' }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('CookingStudioPage timer dismissal prompts "Did you complete this step?", handles Not Yet vs Yes, Complete, preserves other timers, and never overwrites completed/skipped steps', () => {
+    const snapshot = buildLegacyV1Snapshot();
+    const finishStepById = vi.fn();
+    const dismissExpiredTimer = vi.fn();
+    const undoStepById = vi.fn();
+
+    const makeMockStudio = (
+      overrides?: Partial<useCookingSessionModule.UseCookingSessionResult>,
+    ): useCookingSessionModule.UseCookingSessionResult => {
+      const baseSession: CookingSessionRecord = {
+        sessionId: 'sess-timer-confirm',
+        recipeId: snapshot.recipeId,
+        status: 'Active',
+        servings: 4,
+        startedAt: '2026-12-13T10:00:00.000Z',
+        lastUpdatedAt: '2026-12-13T10:01:00.000Z',
+        pausedAt: null,
+        completedAt: null,
+        activeDurationSeconds: 60,
+        taskStates: {
+          'step-1': { taskId: 'step-1', status: 'Ready', completedAt: null, skippedAt: null },
+          'step-2': {
+            taskId: 'step-2',
+            status: 'Skipped',
+            completedAt: null,
+            skippedAt: '2026-12-13T10:00:30.000Z',
+          },
+          'step-3': {
+            taskId: 'step-3',
+            status: 'Completed',
+            completedAt: '2026-12-13T10:00:45.000Z',
+            skippedAt: null,
+          },
+          'step-4': { taskId: 'step-4', status: 'Ready', completedAt: null, skippedAt: null },
+        },
+        timerStates: {
+          'tmr-step-1': {
+            timerId: 'tmr-step-1',
+            taskId: 'step-1',
+            label: 'Saute onions',
+            totalDurationSeconds: 120,
+            remainingSeconds: 0,
+            status: 'Expired',
+            lastSavedAt: '2026-12-13T10:01:00.000Z',
+            snoozeCount: 0,
+          },
+          'tmr-step-2': {
+            timerId: 'tmr-step-2',
+            taskId: 'step-2',
+            label: 'Skipped step timer',
+            totalDurationSeconds: 60,
+            remainingSeconds: 0,
+            status: 'Expired',
+            lastSavedAt: '2026-12-13T10:01:00.000Z',
+            snoozeCount: 0,
+          },
+          'tmr-step-4-running': {
+            timerId: 'tmr-step-4-running',
+            taskId: 'step-4',
+            label: 'Boil rice',
+            totalDurationSeconds: 300,
+            remainingSeconds: 240,
+            status: 'Running',
+            lastSavedAt: '2026-12-13T10:01:00.000Z',
+            snoozeCount: 0,
+          },
+        },
+        currentTaskId: 'step-4',
+        recipeSnapshot: snapshot,
+        sessionDataVersion: 1,
+        deletedAt: null,
+        revision: 2,
+      };
+
+      const session = overrides?.session ?? baseSession;
+      const timerStates = session?.timerStates ?? {};
+      const expired = Object.values(timerStates).filter((t) => t.status === 'Expired');
+
+      return {
+        phase: 'ready',
+        preparedPreview: null,
+        prepCountdownSeconds: 10,
+        session,
+        existingActiveSession: null,
+        corruptedSessionId: null,
+        corruptedIssues: [],
+        invalidSessionReason: null,
+        completedResult: null,
+        ownershipState: 'owner',
+        ownershipNotice: null,
+        isOwner: true,
+        saveState: 'saved',
+        saveErrorMessage: null,
+        timerEngineState: { timers: timerStates, anchors: {} },
+        expiredTimers: expired,
+        progress: {
+          totalSteps: 4,
+          completedCount: 1,
+          skippedCount: 1,
+          pendingCount: 2,
+          completedPercent: 25,
+          skippedPercent: 25,
+          percentComplete: 25,
+          allTerminal: false,
+          canFinishCooking: false,
+          allSkipped: false,
+        },
+        currentStepId: 'step-4',
+        finishConfirmationOpen: false,
+        notificationSettings: null,
+        audioStatus: { isPlaying: false, audioBlocked: false, audioUnavailable: false },
+        browserNotificationPermission: 'granted',
+        sessionNotes: [],
+        isCompleting: false,
+        statusAnnouncement: '',
+        skipPreparation: vi.fn(async () => {}),
+        resumeExistingActiveSession: vi.fn(async () => {}),
+        pauseExistingAndStartNewSession: vi.fn(async () => {}),
+        startFreshSessionFromInvalid: vi.fn(async () => {}),
+        discardCorruptedSessionAndStartFresh: vi.fn(async () => {}),
+        takeOverOwnership: vi.fn(async () => null),
+        focusStep: vi.fn(),
+        goToPreviousStep: vi.fn(),
+        goToNextStep: vi.fn(),
+        finishStepById,
+        skipStepById: vi.fn(),
+        undoStepById,
+        createAndStartStepTimer: vi.fn(),
+        pauseStepTimer: vi.fn(),
+        resumeStepTimer: vi.fn(),
+        cancelStepTimer: vi.fn(),
+        snoozeExpiredTimer: vi.fn(),
+        dismissExpiredTimer,
+        openFinishConfirmation: vi.fn(),
+        dismissFinishConfirmation: vi.fn(),
+        adjustServings: vi.fn(),
+        pauseSession: vi.fn(async () => {}),
+        resumeSession: vi.fn(async () => {}),
+        exitCooking: vi.fn(async () => '/'),
+        exitWithoutSaving: vi.fn(async () => '/'),
+        retrySave: vi.fn(async () => {}),
+        completeCookingSession: vi.fn(async () => true),
+        enrichCompletedHistory: vi.fn(async () => true),
+        addSessionNote: vi.fn(async () => null),
+        updateSessionNote: vi.fn(async () => null),
+        deleteSessionNote: vi.fn(async () => null),
+        refreshSessionNotes: vi.fn(async () => {}),
+        unlockAudio: vi.fn(async () => true),
+        optInBrowserNotifications: vi.fn(async () => 'granted' as const),
+        ...overrides,
+      };
+    };
+
+    const mockStudio = makeMockStudio();
+    const hookSpy = vi
+      .spyOn(useCookingSessionModule, 'useCookingSession')
+      .mockReturnValue(mockStudio);
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={[`/recipes/${snapshot.recipeId}/cook`]}>
+        <CookingStudioPage />
+      </MemoryRouter>,
+    );
+
+    // 1. Dismissing an expired timer on an already-Skipped step NEVER prompts or overwrites it
+    const skippedAlert = screen.getByTestId('timer-alert-tmr-step-2');
+    fireEvent.click(within(skippedAlert).getByRole('button', { name: 'Dismiss' }));
+    expect(dismissExpiredTimer).toHaveBeenCalledWith('tmr-step-2');
+    expect(
+      screen.queryByRole('dialog', { name: 'Did you complete this step?' }),
+    ).not.toBeInTheDocument();
+    expect(finishStepById).not.toHaveBeenCalled();
+
+    // 2. Dismissing an expired timer on pending step-1 acknowledges timer AND opens confirmation
+    const pendingAlert = screen.getByTestId('timer-alert-tmr-step-1');
+    fireEvent.click(within(pendingAlert).getByRole('button', { name: 'Dismiss' }));
+    expect(dismissExpiredTimer).toHaveBeenCalledWith('tmr-step-1');
+    expect(finishStepById).not.toHaveBeenCalled();
+
+    const confirmDialog = screen.getByRole('dialog', { name: 'Did you complete this step?' });
+    expect(confirmDialog).toHaveTextContent(/Step 1/i);
+    // Other running timer remains visible and untouched
+    expect(screen.getByTestId('active-timer-card-tmr-step-4-running')).toBeInTheDocument();
+
+    // 3. Selecting "Not Yet" closes dialog without calling finishStepById
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Not Yet' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'Did you complete this step?' }),
+    ).not.toBeInTheDocument();
+    expect(finishStepById).not.toHaveBeenCalled();
+
+    // 4. Re-trigger Dismiss and select "Yes, Complete" -> marks ONLY originating step-1 completed
+    fireEvent.click(within(pendingAlert).getByRole('button', { name: 'Dismiss' }));
+    const confirmDialog2 = screen.getByRole('dialog', { name: 'Did you complete this step?' });
+    fireEvent.click(within(confirmDialog2).getByRole('button', { name: 'Yes, Complete' }));
+    expect(finishStepById).toHaveBeenCalledTimes(1);
+    expect(finishStepById).toHaveBeenCalledWith('step-1');
+
+    // 5. If step-1 becomes Skipped while confirmation dialog is open, dialog closes safely without overwriting
+    fireEvent.click(within(pendingAlert).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.getByRole('dialog', { name: 'Did you complete this step?' })).toBeInTheDocument();
+
+    const updatedSession: CookingSessionRecord = {
+      ...mockStudio.session!,
+      taskStates: {
+        ...mockStudio.session!.taskStates,
+        'step-1': {
+          taskId: 'step-1',
+          status: 'Skipped',
+          completedAt: null,
+          skippedAt: '2026-12-13T10:02:00.000Z',
+        },
+      },
+    };
+    hookSpy.mockReturnValue(makeMockStudio({ session: updatedSession }));
+    rerender(
+      <MemoryRouter initialEntries={[`/recipes/${snapshot.recipeId}/cook`]}>
+        <CookingStudioPage />
+      </MemoryRouter>,
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Did you complete this step?' }),
+    ).not.toBeInTheDocument();
+    expect(finishStepById).toHaveBeenCalledTimes(1);
   });
 
   it('renders simultaneous alerts in TimerAlertStack with isolated Dismiss, Snooze, View Step, and autoplay fallback', () => {

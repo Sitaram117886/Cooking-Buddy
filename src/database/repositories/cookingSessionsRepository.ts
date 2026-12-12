@@ -210,6 +210,26 @@ export function createCookingSessionsRepository(
     },
 
     /**
+     * Returns the most recently updated non-deleted `Active` cooking session across all recipes,
+     * or `null` when no active cooking session exists. Uses the existing indexed `status` field.
+     */
+    async getMostRecentActiveSession(): Promise<CookingSessionRecord | null> {
+      try {
+        const rows = await database.cookingSessions.where('status').equals('Active').toArray();
+        const active = rows
+          .filter((s) => s.deletedAt === null)
+          .sort(
+            (a, b) =>
+              b.lastUpdatedAt.localeCompare(a.lastUpdatedAt) ||
+              a.sessionId.localeCompare(b.sessionId),
+          );
+        return active[0] ?? null;
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /**
      * Lists non-deleted Active or Paused sessions for a recipe in deterministic priority order:
      * Active session first, then most recently updated Paused session (S6-D10).
      */

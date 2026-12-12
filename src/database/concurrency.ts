@@ -96,6 +96,7 @@ export class CrossTabChangeNotifier {
   private readonly channelFactory: ChannelFactory | null;
   private channel: BroadcastChannelLike | null = null;
   private readonly listeners = new Set<ChangeListener>();
+  private readonly localListeners = new Set<ChangeListener>();
   private readonly boundOnMessage: (event: MessageEvent<unknown>) => void;
 
   constructor(options?: { channelName?: string; tabId?: string; channelFactory?: ChannelFactory }) {
@@ -142,6 +143,14 @@ export class CrossTabChangeNotifier {
       timestamp: nowIsoTimestamp(),
     };
 
+    for (const listener of this.localListeners) {
+      try {
+        listener(event);
+      } catch {
+        // Same-tab listener failure must never fail a committed local transaction.
+      }
+    }
+
     const ch = this.ensureChannel();
     if (ch) {
       try {
@@ -161,6 +170,14 @@ export class CrossTabChangeNotifier {
     };
   }
 
+  /** Subscribes to committed mutations emitted within the same browser tab. */
+  subscribeLocal(listener: ChangeListener): () => void {
+    this.localListeners.add(listener);
+    return () => {
+      this.localListeners.delete(listener);
+    };
+  }
+
   close(): void {
     if (this.channel) {
       this.channel.removeEventListener('message', this.boundOnMessage);
@@ -168,6 +185,7 @@ export class CrossTabChangeNotifier {
       this.channel = null;
     }
     this.listeners.clear();
+    this.localListeners.clear();
   }
 }
 

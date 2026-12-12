@@ -133,6 +133,7 @@
 
   --content-max-width: 80rem; /* 1280px */
   --mobile-nav-height: 4.5rem; /* 72px */
+  --active-cooking-bar-height: 4rem; /* 64px */
   --z-nav: 30;
   --z-overlay: 50;
   --z-toast: 60;
