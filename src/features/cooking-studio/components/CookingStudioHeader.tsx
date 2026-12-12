@@ -14,7 +14,7 @@ import {
 import { Badge, Button, Surface } from '@/components/ui';
 import type { CookingSessionStatus } from '@/database/types';
 import type { SaveUiState } from '@/hooks/useCookingSession';
-import type { SessionProgressSummary } from '@/services/cooking';
+import type { InstructionProgressSummary } from '@/services/cooking';
 import { ChefHatProgressBar } from './ChefHatProgressBar';
 
 export const BROWSER_CLOSE_PAUSE_NOTICE =
@@ -25,12 +25,8 @@ export interface CookingStudioHeaderProps {
   readonly originalRecipeName?: string | null;
   readonly status: CookingSessionStatus;
   readonly servings: number;
-  readonly progress: SessionProgressSummary;
-  readonly activeClocksCount: number;
-  readonly singleTaskInstructionProgress?: {
-    readonly current: number;
-    readonly total: number;
-  } | null;
+  readonly progress: InstructionProgressSummary;
+  readonly runningTimersCount: number;
   readonly isOwner: boolean;
   readonly saveState: SaveUiState;
   readonly saveErrorMessage: string | null;
@@ -51,8 +47,7 @@ export function CookingStudioHeader({
   status,
   servings,
   progress,
-  activeClocksCount,
-  singleTaskInstructionProgress,
+  runningTimersCount,
   isOwner,
   saveState,
   saveErrorMessage,
@@ -78,10 +73,10 @@ export function CookingStudioHeader({
               <Badge tone="neutral">
                 {servings} {servings === 1 ? 'serving' : 'servings'}
               </Badge>
-              {activeClocksCount > 0 && (
-                <Badge tone="terracotta" className="gap-1" data-testid="active-clocks-indicator">
+              {runningTimersCount > 0 && (
+                <Badge tone="terracotta" className="gap-1" data-testid="active-timers-indicator">
                   <Clock className="h-3 w-3" aria-hidden="true" />
-                  {activeClocksCount} {activeClocksCount === 1 ? 'clock' : 'clocks'} running
+                  {runningTimersCount} {runningTimersCount === 1 ? 'timer' : 'timers'} running
                 </Badge>
               )}
               {wakeLockActive && (
@@ -134,11 +129,8 @@ export function CookingStudioHeader({
           </div>
         </div>
 
-        {/* Distinctive Golden Chef-Hat Cooking Progress Indicator (S7-UX-D1 Option C) */}
-        <ChefHatProgressBar
-          progress={progress}
-          singleTaskInstructionProgress={singleTaskInstructionProgress}
-        />
+        {/* Instruction-Based Golden Chef-Hat Progress Bar */}
+        <ChefHatProgressBar progress={progress} />
 
         {/* Preserved Ingredients, Instructions, and Notes Drawers (never interrupt active timers) */}
         <div className="mt-4 flex flex-wrap gap-2 border-t border-[var(--color-border-subtle)] pt-3">

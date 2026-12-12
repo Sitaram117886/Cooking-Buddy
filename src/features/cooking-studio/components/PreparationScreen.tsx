@@ -54,9 +54,6 @@ export function PreparationScreen({
           <Badge tone="neutral">
             {preview.totalSteps} {preview.totalSteps === 1 ? 'instruction' : 'instructions'}
           </Badge>
-          {preview.totalTasks > 1 && (
-            <Badge tone="terracotta">{preview.totalTasks} cooking tasks</Badge>
-          )}
         </div>
 
         <div

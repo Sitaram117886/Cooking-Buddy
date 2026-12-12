@@ -2,21 +2,25 @@ import { AlarmClock, Bell, BellOff, Eye, Volume2, X } from 'lucide-react';
 import { Button } from '@/components/ui';
 import type {
   BrowserNotificationPermission,
-  SnapshotTask,
+  SnapshotStep,
   TimerStateRecord,
 } from '@/database/types';
-import { formatTimerDuration, type TimerAudioStatus } from '@/services/cooking';
+import {
+  formatTimerDuration,
+  getTimerDisplayLabel,
+  type TimerAudioStatus,
+} from '@/services/cooking';
 
 export interface TimerAlertStackProps {
   readonly expiredTimers: readonly TimerStateRecord[];
-  readonly tasks: readonly SnapshotTask[];
+  readonly steps: readonly SnapshotStep[];
   readonly snoozeDurationSeconds: number;
   readonly isOwner: boolean;
   readonly audioStatus: TimerAudioStatus;
   readonly browserNotificationPermission: BrowserNotificationPermission;
   readonly onDismissTimer: (timerId: string) => void;
   readonly onSnoozeTimer: (timerId: string) => void;
-  readonly onViewTask: (taskId: string) => void;
+  readonly onViewStep: (stepId: string) => void;
   readonly onUnlockAudio: () => void;
   readonly onOptInBrowserNotifications: () => void;
 }
@@ -24,18 +28,18 @@ export interface TimerAlertStackProps {
 /**
  * D10 / S7-D3 Dedicated simultaneous timer alert layer (strictly separate from Sonner AppToaster).
  * Displays an independent visible alert card for every expired timer with isolated Dismiss, Snooze,
- * and View Task controls. Timer expiry never auto-completes a task.
+ * and View Step controls. Timer expiry never auto-completes an instruction or recipe.
  */
 export function TimerAlertStack({
   expiredTimers,
-  tasks,
+  steps,
   snoozeDurationSeconds,
   isOwner,
   audioStatus,
   browserNotificationPermission,
   onDismissTimer,
   onSnoozeTimer,
-  onViewTask,
+  onViewStep,
   onUnlockAudio,
   onOptInBrowserNotifications,
 }: TimerAlertStackProps) {
@@ -75,8 +79,10 @@ export function TimerAlertStack({
       )}
 
       {expiredTimers.map((timer) => {
-        const task = tasks.find((t) => t.taskId === timer.taskId);
-        const taskLabel = task ? `Task ${task.order}` : timer.taskId;
+        const originStep = steps.find((s) => s.stepId === timer.taskId);
+        const timerLabel = getTimerDisplayLabel(timer, steps);
+        const stepBadge = originStep ? `Step ${originStep.order}` : null;
+
         return (
           <div
             key={timer.timerId}
@@ -90,14 +96,15 @@ export function TimerAlertStack({
               </div>
               <div className="space-y-0.5">
                 <p className="text-sm font-bold text-[var(--color-text-primary)]">
-                  Timer finished — {taskLabel}
+                  Timer finished — {timerLabel}
+                  {stepBadge && timer.label ? ` (${stepBadge})` : ''}
                 </p>
                 <p className="text-xs text-[var(--color-text-secondary)]">
                   Original duration {formatTimerDuration(timer.totalDurationSeconds)}
                   {timer.snoozeCount > 0
                     ? ` · Snoozed ${timer.snoozeCount} ${timer.snoozeCount === 1 ? 'time' : 'times'}`
                     : ''}{' '}
-                  · Task remains open until you mark it complete.
+                  · Instruction remains open until you mark it finished.
                 </p>
               </div>
             </div>
@@ -107,10 +114,10 @@ export function TimerAlertStack({
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => onViewTask(timer.taskId)}
+                onClick={() => onViewStep(timer.taskId)}
               >
                 <Eye className="h-4 w-4" aria-hidden="true" />
-                View Task
+                View Step
               </Button>
               <Button
                 type="button"

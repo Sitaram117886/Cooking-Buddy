@@ -1,72 +1,52 @@
-import type { SessionProgressSummary } from '@/services/cooking';
+import type { InstructionProgressSummary } from '@/services/cooking';
 
 export interface ChefHatProgressBarProps {
-  readonly progress: SessionProgressSummary;
-  /** Optional separate reading cue for single-task multi-step recipes (never inflates %!). */
-  readonly singleTaskInstructionProgress?: {
-    readonly current: number;
-    readonly total: number;
-  } | null;
+  readonly progress: InstructionProgressSummary;
 }
 
 /**
- * Distinctive Cooking Buddy Chef-Hat Cooking Progress Indicator (Stage 7 UX Spec §7, S7-UX-D1 Option C):
- * - Thicker substantial horizontal track with warm golden completed trail.
- * - Separate muted trailing segment for skipped tasks (never silently inflating completed %).
- * - Custom inline SVG chef-hat pointer smoothly tracking the completed progress frontier.
- * - Single-task recipes remain at 0% until explicitly completed (instruction position shown separately).
- * - Never driven by elapsed timer duration.
+ * Instruction-Based Chef-Hat Cooking Progress Indicator:
+ * - Warm golden completed trail = `completedCount / totalSteps`.
+ * - Separate muted diagonal-striped segment for skipped instructions (never counted as completed).
+ * - Custom inline SVG chef-hat pointer smoothly tracking the golden completed frontier.
+ * - Never driven by elapsed or remaining timer duration.
  */
-export function ChefHatProgressBar({
-  progress,
-  singleTaskInstructionProgress,
-}: ChefHatProgressBarProps) {
+export function ChefHatProgressBar({ progress }: ChefHatProgressBarProps) {
   const completedPercent = Math.max(0, Math.min(100, progress.completedPercent));
   const skippedPercent = Math.max(0, Math.min(100 - completedPercent, progress.skippedPercent));
 
   const labelText =
     progress.skippedCount > 0
-      ? `${progress.completedCount} of ${progress.totalTasks} completed (${progress.skippedCount} skipped)`
-      : `${progress.completedCount} of ${progress.totalTasks} completed`;
+      ? `${progress.completedCount} of ${progress.totalSteps} completed (${progress.skippedCount} skipped)`
+      : `${progress.completedCount} of ${progress.totalSteps} completed`;
 
   const valueText =
     progress.skippedCount > 0
-      ? `${progress.completedCount} of ${progress.totalTasks} tasks completed, ${progress.skippedCount} skipped (${completedPercent}%)`
-      : `${progress.completedCount} of ${progress.totalTasks} tasks completed (${completedPercent}%)`;
+      ? `${progress.completedCount} of ${progress.totalSteps} instructions completed, ${progress.skippedCount} skipped (${completedPercent}%)`
+      : `${progress.completedCount} of ${progress.totalSteps} instructions completed (${completedPercent}%)`;
 
   return (
     <div className="mt-4 space-y-2" data-testid="chef-hat-progress">
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium text-[var(--color-text-secondary)]">
-        <div className="flex flex-wrap items-center gap-2">
-          <span
-            data-testid="chef-hat-progress-label"
-            className="font-semibold text-[var(--color-text-primary)]"
-          >
-            {labelText}
-          </span>
-          {singleTaskInstructionProgress && singleTaskInstructionProgress.total > 1 && (
-            <span
-              data-testid="single-task-instruction-cue"
-              className="rounded-[var(--radius-pill)] border border-[var(--color-border-subtle)] bg-[var(--cb-cream-100)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--color-text-secondary)]"
-            >
-              Instruction {singleTaskInstructionProgress.current} of{' '}
-              {singleTaskInstructionProgress.total}
-            </span>
-          )}
-        </div>
+        <span
+          data-testid="chef-hat-progress-label"
+          className="font-semibold text-[var(--color-text-primary)]"
+        >
+          {labelText}
+        </span>
         <span
           data-testid="chef-hat-progress-percent"
-          className="font-semibold tabular-nums text-[var(--cb-terracotta-700)]"
+          className="font-semibold text-[var(--cb-terracotta-700)] tabular-nums"
         >
           {completedPercent}%
         </span>
       </div>
 
-      {/* Thicker substantial track + warm golden trail + distinct muted skipped segment + chef-hat pointer */}
+      {/* Substantial track + warm golden trail + distinct muted skipped segment + chef-hat pointer */}
       <div className="relative flex items-center py-2.5">
         <div
           role="progressbar"
-          aria-label="Cooking session progress"
+          aria-label="Cooking instruction progress"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={completedPercent}
@@ -84,7 +64,7 @@ export function ChefHatProgressBar({
             }}
           />
 
-          {/* Separate muted segment for skipped tasks (never golden!) */}
+          {/* Separate muted segment for skipped instructions (never golden) */}
           {skippedPercent > 0 && (
             <div
               data-testid="chef-hat-skipped-segment"
@@ -98,7 +78,7 @@ export function ChefHatProgressBar({
           )}
         </div>
 
-        {/* Custom SVG Chef-Hat Pointer positioned cleanly along the golden completed frontier */}
+        {/* Custom SVG Chef-Hat Pointer positioned along the golden completed frontier */}
         <div
           data-testid="chef-hat-pointer"
           aria-hidden="true"
@@ -113,7 +93,6 @@ export function ChefHatProgressBar({
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            {/* Chef toque puffs */}
             <path
               d="M9.5 19.5V16.8C7.1 16.5 5.5 14.5 5.5 12.1C5.5 9.6 7.5 7.7 10 7.7C10.5 7.7 11 7.8 11.4 7.9C12.3 5.9 14.1 4.6 16.2 4.6C18.3 4.6 20.1 5.9 21 7.9C21.4 7.8 21.8 7.7 22.3 7.7C24.7 7.7 26.6 9.6 26.6 12.1C26.6 14.5 24.9 16.5 22.5 16.8V19.5H9.5Z"
               fill="#FFFFFF"
@@ -121,14 +100,12 @@ export function ChefHatProgressBar({
               strokeWidth="1.6"
               strokeLinejoin="round"
             />
-            {/* Pleat lines */}
             <path
               d="M13 12.2V16.5M16.1 11.4V16.5M19.2 12.2V16.5"
               stroke="#D99A2B"
               strokeWidth="1.3"
               strokeLinecap="round"
             />
-            {/* Golden hat band */}
             <rect
               x="9.2"
               y="19.3"

@@ -154,23 +154,10 @@ describe('useCookingSession (V1 instruction-driven workflow, manual timers, conf
         clock,
         prepDurationSeconds: 0,
         loadRecipe: async () => recipe,
-        loadDiscovery: async () => ({
+        loadDiscovery: (async () => ({
           manifest: {
             catalogueVersion: '1.1.0',
             schemaVersion: '1.0.0',
-            generatedAt: '',
-            counts: {
-              sourceTotal: 1,
-              approvedPoolTotal: 1,
-              needsReviewExcluded: 0,
-              rejectedExcluded: 0,
-              approvedExcludedZeroMapped: 0,
-              approvedExcludedPartialOrAmbiguous: 0,
-              selectedCatalogueTotal: 1,
-              chunkCount: 1,
-              chunkSize: 250,
-            },
-            chunks: [],
           },
           dictionary: {
             schemaVersion: '1.0.0',
@@ -183,24 +170,9 @@ describe('useCookingSession (V1 instruction-driven workflow, manual timers, conf
             safetyDisclaimer: 'Disclaimer',
             allergens: [],
           },
-          normalization: {
-            schemaVersion: '1.0.0',
-            rules: [],
-            ambiguousOrCompoundTerms: [],
-          },
-          searchIndex: {
-            schemaVersion: '1.0.0',
-            catalogueVersion: '1.1.0',
-            totalRecipes: 0,
-            recipes: [],
-          },
-          metadata: {
-            schemaVersion: '1.0.0',
-            cuisines: [],
-            courses: [],
-            dietaryFiltersEnabled: false,
-          },
-        }),
+        })) as unknown as Parameters<typeof useCookingSession>[2] extends { loadDiscovery?: infer T }
+          ? T
+          : never,
         loadAllergensMap: async () => ({
           schemaVersion: '1.0.0',
           safetyDisclaimer: 'Disclaimer',

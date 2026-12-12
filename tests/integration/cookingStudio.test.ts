@@ -1,7 +1,6 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  createCookingHistoryRepository,
   createCookingSessionsRepository,
   createDatabase,
   createSessionNotesRepository,
@@ -35,7 +34,6 @@ import { buildLegacyV1Snapshot, buildSyntheticFullRecipe } from '../fixtures/coo
 describe('Stage 7 Cooking Studio — V1 Instruction-Driven Persistence & Reliability Integration', () => {
   let db: CookingBuddyDatabase;
   let sessionsRepo: ReturnType<typeof createCookingSessionsRepository>;
-  let historyRepo: ReturnType<typeof createCookingHistoryRepository>;
   let notesRepo: ReturnType<typeof createSessionNotesRepository>;
   let monoMs: number;
   let wallMs: number;
@@ -52,7 +50,6 @@ describe('Stage 7 Cooking Studio — V1 Instruction-Driven Persistence & Reliabi
     await db.open();
     const notifier = new CrossTabChangeNotifier();
     sessionsRepo = createCookingSessionsRepository(db, notifier);
-    historyRepo = createCookingHistoryRepository(db, notifier);
     notesRepo = createSessionNotesRepository(db, notifier);
   });
 

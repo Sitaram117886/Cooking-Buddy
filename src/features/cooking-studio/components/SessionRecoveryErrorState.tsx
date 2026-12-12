@@ -1,15 +1,22 @@
 import { useState } from 'react';
-import { AlertTriangle, CheckCircle2, RefreshCw, RotateCcw, Star } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, RefreshCw, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge, Button, Container, Surface } from '@/components/ui';
 import { buildRecipeDetailsPath, ROUTES } from '@/constants/routes';
 import type { CookingHistoryRecord, CookingSessionRecord } from '@/database/types';
-import { computeSessionProgress, formatTimerDuration } from '@/services/cooking';
+import {
+  computeInstructionProgress,
+  formatTimerDuration,
+  normalizeSessionToInstructionModel,
+} from '@/services/cooking';
 import { CompletionCelebration } from './CompletionCelebration';
 
 export interface SessionRecoveryErrorStateProps {
   readonly variant:
-    'invalid_session' | 'recipe_unavailable' | 'corrupted_snapshot' | 'storage_unavailable';
+    | 'invalid_session'
+    | 'recipe_unavailable'
+    | 'corrupted_snapshot'
+    | 'storage_unavailable';
   readonly recipeId: string;
   readonly details?: readonly string[];
   readonly onStartFresh?: () => void;
@@ -107,28 +114,25 @@ export interface SessionCompletedViewProps {
     personalRating?: number | null;
     noteContent?: string;
   }) => Promise<boolean>;
-  readonly onUndoFinalTask?: () => Promise<boolean>;
 }
 
 /**
- * UX-D1 Completion Summary:
- * Opens immediately upon automatic completion of the last task.
- * Offers optional post-completion 1-5 rating & session note enrichment (updating the existing
- * cookingHistory row without ever creating a duplicate row) and safe atomic Undo back into
- * the active session on the last task.
+ * Finalized Cooking Completion Summary:
+ * Rendered strictly after explicit Finish Cooking confirmation persists exactly one
+ * `cookingHistory` entry. Plays the one-shot CompletionCelebration and offers optional
+ * post-cooking 1-5 rating and session-note enrichment without exposing post-finalization Undo.
  */
 export function SessionCompletedView({
   session,
   history,
   onEnrichHistory,
-  onUndoFinalTask,
 }: SessionCompletedViewProps) {
-  const progress = computeSessionProgress(session.recipeSnapshot.tasks, session.taskStates);
+  const normalized = normalizeSessionToInstructionModel(session);
+  const progress = computeInstructionProgress(normalized.orderedSteps, normalized.stepStates);
   const [selectedRating, setSelectedRating] = useState<number | null>(history.personalRating);
   const [noteInput, setNoteInput] = useState('');
   const [savingEnrichment, setSavingEnrichment] = useState(false);
   const [savedEnrichment, setSavedEnrichment] = useState(false);
-  const [undoing, setUndoing] = useState(false);
 
   const handleSaveEnrichment = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -146,16 +150,6 @@ export function SessionCompletedView({
       }
     } finally {
       setSavingEnrichment(false);
-    }
-  };
-
-  const handleUndo = async () => {
-    if (!onUndoFinalTask) return;
-    setUndoing(true);
-    try {
-      await onUndoFinalTask();
-    } finally {
-      setUndoing(false);
     }
   };
 
@@ -196,7 +190,7 @@ export function SessionCompletedView({
           </div>
         </div>
 
-        {/* Optional Post-Completion Rating & Session Note Enrichment (UX-D1) */}
+        {/* Optional Post-Completion Rating & Session Note Enrichment */}
         {onEnrichHistory && (
           <form
             onSubmit={handleSaveEnrichment}
@@ -274,23 +268,6 @@ export function SessionCompletedView({
               )}
             </div>
           </form>
-        )}
-
-        {/* Safe Accidental-Completion Recovery (UX-D1) */}
-        {onUndoFinalTask && (
-          <div className="flex justify-center">
-            <Button
-              type="button"
-              variant="ghost"
-              size="md"
-              data-testid="undo-final-task-button"
-              disabled={undoing}
-              onClick={() => void handleUndo()}
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              {undoing ? 'Reopening session…' : 'Undo Last Task & Return to Cooking'}
-            </Button>
-          </div>
         )}
 
         <div className="flex flex-wrap justify-center gap-3 border-t border-[var(--color-border-subtle)] pt-4">
