@@ -230,7 +230,7 @@
 - **Decision Record:** `docs/decisions/STAGE_8_DECISION_LOG.md` (`S8-D1` through `S8-D7`)
 - **Implementation Plan:** `docs/planning/STAGE_8_IMPLEMENTATION_PLAN.md`
 - **Readiness Audit:** `docs/planning/STAGE_8_READINESS_AUDIT.md`
-- **Status:** Implemented and verified locally (uncommitted on `feature/stage-8-my-cookbook`) — awaiting Product Owner review, formal acceptance, and Git commit/merge authorization.
+- **Status:** Accepted, committed on `feature/stage-8-my-cookbook` (`0ad0fc4`), and integrated into `develop` (`f5da9f0`). **Milestone M7 (My Cookbook — Stage 8) complete.**
 
 ### Completed Work
 
@@ -254,11 +254,44 @@
 
 ---
 
+## Stage 9 — Meal Planner & Settings (Milestone M8)
+
+- **Date:** 12 December 2026
+- **Branch & Worktree:** `feature/stage-9-meal-planner-settings` branched cleanly from `develop` (`f5da9f0`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9` (leaving the parked Stage 7 worktree untouched).
+- **Decision Record:** `docs/decisions/STAGE_9_DECISION_LOG.md` (`S9-D1` through `S9-D5`, `S9-UI-1` through `S9-UI-3`)
+- **Readiness Audit:** `docs/planning/STAGE_9_READINESS_AUDIT.md`
+- **Implementation Plan:** `docs/planning/STAGE_9_IMPLEMENTATION_PLAN.md`
+- **Status:** Implemented, verified, and committed locally on `feature/stage-9-meal-planner-settings` — awaiting Product Owner review, formal acceptance, and merge authorization into `develop`.
+
+### Completed Work
+
+1. **Unit 1 — Data Infrastructure, Default Servings, Recovery & D11 Staged Backup Engine**
+   - Updated `createDefaultPreferences()` in `src/database/db.ts` to `defaultServings: 1` (`S9-D1`), preserving existing saved user preferences across reopens and restoring `1` on fresh initialization and Reset All Personal Data.
+   - Added `permanentlyDeleteRecentlyDeletedRecord`, `permanentlyDeleteRecentlyDeletedGroup` (`D15` parent→dependent cascade with active-row protection), and atomic `resetAllPersonalData` across all `16` Dexie stores (zero schema migration; `CookingBuddyDB` `v1` unchanged).
+   - Wired non-blocking startup expiry cleanup (`purgeExpiredRecentlyDeleted(database, { batchSize: 100, notifier })`) into `DatabaseProvider.tsx` (Blueprint §13.2).
+   - Built pure device-local Monday–Sunday weekday & date helpers (`src/services/meal-planner/weekdays.ts`, `sameTabSync.ts`) supporting `S9-UI-1` display-only calendar dates with zero UTC date drift, zero multi-week date storage, and zero auto-reset.
+   - Built Web Audio timer sound preview synthesizer (`classic_bell`, `gentle_chime`, `kitchen_buzzer`) and explicit-click browser Notification permission helper under `src/services/notifications/`.
+   - Built the full `D11` staged JSON Backup & Restore engine (`src/services/backup/backupSchema.ts`, `backupEngine.ts`) with strict Zod/count/FK/XOR/uniqueness validation, `S9-D4` custom cover `Blob` exclusion (`coverType: 'auto'`, `customCover: null`, `customCoverExcluded: true`, `excludedCustomCoverCount`), `S9-D3` Merge conflict preservation (preserving local records and reporting skipped conflicts), explicit Replace mode, and temporary `CookingBuddyImportStagingDB` 200-record batched staging that protects live IndexedDB on any validation or staging failure.
+2. **Unit 2 — Meal Planner & Custom Meals**
+   - Implemented `/meal-planner` (`MealPlannerPage.tsx`, `useMealPlanner.ts`, `WeekdayTabs`, `MealSlotSection`, `MealPlanEntryRow`, `AddMealPanel`, `CustomMealsManagerPanel`) with fixed Monday–Sunday weekday tabs showing both weekday and actual local calendar dates (`S9-UI-1`), auto-selected current local weekday, 4 fixed meal slots (`Breakfast`, `Lunch`, `Evening Snacks`, `Dinner`), deterministic recipe search + duplicate prevention, `S9-D1` `defaultServings` prefill, reusable Custom Meal CRUD, independent per-entry servings (`1–100`), atomic Move Up/Down reordering, single-entry Undo, and confirmed Clear Planner with group-level Undo.
+3. **Units 3 & 4 — Settings Hub & All Five Subpages**
+   - Implemented `SettingsPage.tsx` with **5 full-width single-row horizontal cards** across Desktop, Tablet, and Mobile (`S9-UI-3`: `Cooking Preferences`, `Allergies & Ingredients to Avoid`, `Notifications & Timers`, `Data Management & Backup`, `About Cooking Buddy`).
+   - Implemented `CookingPreferencesPage.tsx` (`D04`, `S9-D1` default `1` serving, `S9-D2` zero Veg/Non-Veg toggle preserving `D07`, `S9-D5` 3 top-level cuisine groups + expandable searchable `82` regional cuisines, measurement system, spice level, difficulty, cooking time).
+   - Implemented `AllergiesSettingsPage.tsx` (`D02` strict separation between medical allergies across all `13` reference allergens with safety disclaimer + V1.0 coconut note and personal disliked ingredients supporting dictionary canonical + manual entries).
+   - Implemented `NotificationsSettingsPage.tsx` (`D03` Cooking Studio timer alerts only — zero meal reminders, Web Audio preview, volume/snooze persistence, `D10` explicit-click browser Notification permission stored separately).
+   - Implemented `DataManagementPage.tsx` (Persistent Storage status & request, JSON Backup export + metadata history + privacy/cover notices, `D11` staged Merge/Replace import preview & error reporting, Recently Deleted recovery across all 11 soft-deletable tables with restore/permanent delete/purge, and two-step confirmed Reset All Personal Data).
+   - Implemented `AboutAppPage.tsx` (App version `0.1.0`, Catalogue `1.0.0`, `2,594` curated recipes, Kaggle Indian Food Dataset CC0 1.0 attribution, and full local-first Privacy Policy).
+4. **Unit 5 — Explore Homepage Today's Meal Plan (`S9-UI-2`)**
+   - Implemented compact, read-only `TodaysMealPlanSection.tsx` and inserted it in exact position #2 on `ExplorePage.tsx` (`1. Hero + Search → 2. Today's Meal Plan → 3. Browse by Cuisine → 4. Featured Collections → 5. Quick & Easy Recipes`) with zero new navigation tabs, shared Meal Planner single source of truth, same-tab + cross-tab live sync, Recipe Details `?servings=N` links, and calm empty state (`"Nothing planned for today yet"`).
+5. **Unit 6 — Verification & Regression Suite**
+   - Added unit, component, integration, and Playwright Chromium E2E tests (`weekdays.test.ts`, `timerSoundPreview.test.ts`, `backupEngine.test.ts`, `MealPlannerPage.test.tsx`, `SettingsPages.test.tsx`, `tests/e2e/meal-planner.spec.ts`, `tests/e2e/settings.spec.ts`, plus extensions to `db.test.ts`, `ExplorePage.test.tsx`, and `tests/integration/database.test.ts`).
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 7 — Cooking Studio:** In progress on `feature/stage-7-cooking-studio` in the primary worktree; remains unmerged on `develop`. Once merged alongside Stage 8, completed Cooking Studio sessions will automatically populate My Cookbook History.
-- **Stage 8 Closure & Milestone M7:** Product Owner review, formal acceptance of Stage 8, and authorized commit/merge of `feature/stage-8-my-cookbook` into `develop`.
-- **Stage 9 — Meal Planner & Settings:** Seven-day planner UI, D04 preference surfaces, allergy/dislike/timer settings UI, full multi-batch staged JSON Backup/Restore engine (`D11`), and Recently Deleted UI.
+- **Stage 7 — Cooking Studio:** In progress on `feature/stage-7-cooking-studio` in the primary worktree; remains unmerged on `develop`. Once merged alongside Stages 8–9, completed Cooking Studio sessions will automatically populate My Cookbook History and consume persisted Timer Settings.
+- **Stage 9 Closure & Milestone M8:** Product Owner review, formal acceptance of Stage 9, and authorized merge of `feature/stage-9-meal-planner-settings` into `develop`.
 - **Stage 10 — Integration & Release Preparation:** Cross-browser real-IndexedDB E2E testing across Chrome, Safari, Brave, Edge, and Firefox (including Safari/WebKit `Blob` cover storage and quota behavior), WCAG 2.2 AA accessibility audit, performance verification, and Netlify deployment configuration (`D17`).
 
 ### Known Issues, Limitations & Open Items
