@@ -13,6 +13,7 @@ import {
   sessionNotesRepository,
   settingsRepository,
   StorageQuotaError,
+  type BrowserNotificationPermission,
   type CookingHistoryRecord,
   type CookingSessionRecipeSnapshot,
   type CookingSessionRecord,
@@ -26,61 +27,43 @@ import {
   loadRecipeById,
 } from '@/services/catalogue/catalogueLoader';
 import {
-  applyInitialTaskAutoStart,
-  buildInitialTaskStates,
+  buildInitialInstructionStates,
   buildRecipeSnapshot,
   cancelTimer,
-  canSessionAutoComplete,
-  completeTask,
-  computeSessionProgress,
-  createEmptyStopwatchEngineState,
+  computeInstructionProgress,
   createEmptyTimerEngineState,
-  createTaskTimer,
+  createStepTimer,
   defaultTimerClock,
   dismissTimerAlert,
+  finishInstruction,
   getExpiredTimers,
-  getNextAvailableTaskId,
-  getPreviousTaskId,
-  getTaskSteps,
-  hasRunningTaskStopwatches,
+  getNextPendingStepId,
+  getNextStepId,
+  getPreviousStepId,
+  getTimerDisplayLabel,
   hasRunningTimers,
-  isTaskStopwatchEligible,
-  markTaskStarted,
+  normalizeSessionToInstructionModel,
   pauseAllRunningTimers,
-  pauseAllTaskStopwatches,
-  pauseTaskStopwatch,
   pauseTimer,
   readCurrentBrowserNotificationPermission,
-  recalculateTaskStates,
-  recoverStopwatchesAfterReload,
   recoverTimersAfterReload,
   requestTimerBrowserNotificationPermission,
-  resetTimer,
-  resolveTimersForTask,
-  resumeActiveTaskStopwatches,
+  resolveAllTimersOnSessionFinish,
   resumeTimer,
   SessionLockManager,
-  setTaskInstructionIndex,
   showTimerExpiredBrowserNotification,
-  skipTask,
+  skipInstruction,
   snoozeTimer,
-  startTask,
-  startTaskStopwatch,
-  startTimer,
-  tickTaskStopwatches,
   tickTimers,
   TimerAudioService,
-  undoTask,
+  undoInstruction,
   validateStoredSessionSnapshot,
   type AcquireLockResult,
-  type SessionProgressSummary,
-  type StopwatchEngineState,
+  type InstructionProgressSummary,
   type TimerAudioStatus,
   type TimerClock,
   type TimerEngineState,
-  type UndoTaskResult,
 } from '@/services/cooking';
-import type { BrowserNotificationPermission } from '@/database/types';
 
 export type CookingStudioPhase =
   | 'loading'
@@ -100,7 +83,6 @@ export interface PreparedRecipePreview {
   readonly cuisineDisplay: string;
   readonly courseDisplay: string;
   readonly servings: number;
-  readonly totalTasks: number;
   readonly totalSteps: number;
 }
 
@@ -121,7 +103,7 @@ export interface CookingSessionDependencies {
   loadAllergensMap?: typeof loadAllergenMappings;
   checkpointIntervalMs?: number;
   tickIntervalMs?: number;
-  /** UX-D3 preparation screen duration in seconds (default 10; 0 bypasses prep countdown in tests). */
+  /** Preparation screen duration in seconds (default 10; 0 bypasses prep countdown in tests). */
   prepDurationSeconds?: number;
 }
 
@@ -138,7 +120,6 @@ export interface UseCookingSessionResult {
     session: CookingSessionRecord;
     history: CookingHistoryRecord;
   } | null;
-  readonly canUndoFinalTaskCompletion: boolean;
   readonly ownershipState: OwnershipUiState;
   readonly ownershipNotice: string | null;
   readonly isOwner: boolean;
@@ -146,8 +127,9 @@ export interface UseCookingSessionResult {
   readonly saveErrorMessage: string | null;
   readonly timerEngineState: TimerEngineState;
   readonly expiredTimers: ReturnType<typeof getExpiredTimers>;
-  readonly progress: SessionProgressSummary;
-  readonly currentTaskId: string | null;
+  readonly progress: InstructionProgressSummary;
+  readonly currentStepId: string | null;
+  readonly finishConfirmationOpen: boolean;
   readonly notificationSettings: NotificationSettingsRecord | null;
   readonly audioStatus: TimerAudioStatus;
   readonly browserNotificationPermission: BrowserNotificationPermission;
@@ -161,44 +143,37 @@ export interface UseCookingSessionResult {
   readonly startFreshSessionFromInvalid: () => Promise<void>;
   readonly discardCorruptedSessionAndStartFresh: () => Promise<void>;
   readonly takeOverOwnership: () => Promise<AcquireLockResult | null>;
-  // Task & instruction actions
-  readonly focusTask: (taskId: string) => void;
-  readonly startTaskById: (taskId: string) => void;
-  readonly pauseTaskStopwatchById: (taskId: string) => void;
-  readonly resumeTaskStopwatchById: (taskId: string) => void;
-  readonly goToPrevInstruction: (taskId: string) => void;
-  readonly goToNextInstruction: (taskId: string) => void;
-  readonly setTaskInstructionCursor: (taskId: string, index: number) => void;
-  readonly goToPreviousTask: () => void;
-  readonly goToNextAvailableTask: () => void;
-  readonly completeTaskById: (taskId: string) => void;
-  readonly skipTaskById: (taskId: string) => void;
-  readonly undoTaskById: (taskId: string) => UndoTaskResult;
-  // Timer actions
-  readonly createAndStartTaskTimer: (taskId: string, durationSeconds: number) => void;
-  readonly startTaskTimer: (timerId: string) => void;
-  readonly pauseTaskTimer: (timerId: string) => void;
-  readonly resumeTaskTimer: (timerId: string) => void;
-  readonly resetTaskTimer: (timerId: string) => void;
-  readonly cancelTaskTimer: (timerId: string) => void;
+  // Instruction navigation & status actions
+  readonly focusStep: (stepId: string) => void;
+  readonly goToPreviousStep: () => void;
+  readonly goToNextStep: () => void;
+  readonly finishStepById: (stepId: string) => void;
+  readonly skipStepById: (stepId: string) => void;
+  readonly undoStepById: (stepId: string) => void;
+  // Manual instruction-linked timer actions
+  readonly createAndStartStepTimer: (stepId: string, durationSeconds: number, label?: string) => void;
+  readonly pauseStepTimer: (timerId: string) => void;
+  readonly resumeStepTimer: (timerId: string) => void;
+  readonly cancelStepTimer: (timerId: string) => void;
   readonly snoozeExpiredTimer: (timerId: string) => void;
   readonly dismissExpiredTimer: (timerId: string) => void;
-  // Session & serving actions
+  // Final completion confirmation & session controls
+  readonly openFinishConfirmation: () => void;
+  readonly dismissFinishConfirmation: () => void;
   readonly adjustServings: (servings: number) => void;
   readonly pauseSession: () => Promise<void>;
   readonly resumeSession: () => Promise<void>;
   readonly exitCooking: () => Promise<string>;
   readonly exitWithoutSaving: () => Promise<string>;
   readonly retrySave: () => Promise<void>;
-  readonly completeCookingSession: (params: {
-    personalRating: number | null;
+  readonly completeCookingSession: (params?: {
+    personalRating?: number | null;
     finalNote?: string;
   }) => Promise<boolean>;
   readonly enrichCompletedHistory: (params: {
     personalRating?: number | null;
     noteContent?: string;
   }) => Promise<boolean>;
-  readonly undoFinalTaskCompletion: () => Promise<boolean>;
   // Session notes
   readonly addSessionNote: (content: string) => Promise<SessionNoteRecord | null>;
   readonly updateSessionNote: (
@@ -224,6 +199,19 @@ interface PreparedLaunchPayload {
   readonly effectiveServings: number;
   readonly pauseExistingActive: boolean;
 }
+
+const EMPTY_PROGRESS: InstructionProgressSummary = {
+  totalSteps: 0,
+  completedCount: 0,
+  skippedCount: 0,
+  pendingCount: 0,
+  completedPercent: 0,
+  skippedPercent: 0,
+  percentComplete: 0,
+  allTerminal: false,
+  canFinishCooking: false,
+  allSkipped: false,
+};
 
 export function useCookingSession(
   recipeId: string,
@@ -258,7 +246,7 @@ export function useCookingSession(
     session: CookingSessionRecord;
     history: CookingHistoryRecord;
   } | null>(null);
-  const [lastCompletedTaskId, setLastCompletedTaskId] = useState<string | null>(null);
+  const [finishConfirmationOpen, setFinishConfirmationOpen] = useState(false);
   const [ownershipState, setOwnershipState] = useState<OwnershipUiState>('acquiring');
   const [ownershipNotice, setOwnershipNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveUiState>('saved');
@@ -282,7 +270,6 @@ export function useCookingSession(
   // Authoritative refs for single-flight async queues and lifecycle hooks
   const sessionRef = useRef<CookingSessionRecord | null>(null);
   const timerStateRef = useRef<TimerEngineState>(createEmptyTimerEngineState());
-  const stopwatchStateRef = useRef<StopwatchEngineState>(createEmptyStopwatchEngineState());
   const preparedLaunchRef = useRef<PreparedLaunchPayload | null>(null);
   const launchingFromPrepRef = useRef(false);
   const ownershipStateRef = useRef<OwnershipUiState>('acquiring');
@@ -296,7 +283,6 @@ export function useCookingSession(
   const retryAttemptRef = useRef(0);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const completingRef = useRef(false);
-  const reopeningRef = useRef(false);
   const activeTickLastMonoRef = useRef<number | null>(null);
   const activeDurationRemainderMsRef = useRef(0);
   const mountedRef = useRef(true);
@@ -347,6 +333,19 @@ export function useCookingSession(
     }
   }, []);
 
+  /** Hydrates any stored session (new or legacy parallel-task) into the instruction model non-destructively. */
+  const hydrateNormalizedRecord = useCallback((record: CookingSessionRecord) => {
+    const normalized = normalizeSessionToInstructionModel(record);
+    const recoveredTimers = recoverTimersAfterReload(normalized.timerStates);
+    const hydrated: CookingSessionRecord = {
+      ...record,
+      taskStates: normalized.stepStates,
+      timerStates: { ...recoveredTimers.timers },
+      currentTaskId: normalized.currentStepId,
+    };
+    return { hydrated, recoveredTimers };
+  }, []);
+
   const reloadReadOnlyFromDb = useCallback(
     async (sessionId: string) => {
       try {
@@ -354,8 +353,9 @@ export function useCookingSession(
         if (!mountedRef.current || !latest) {
           return;
         }
-        syncSessionState(latest);
-        syncTimerState(recoverTimersAfterReload(latest.timerStates));
+        const { hydrated, recoveredTimers } = hydrateNormalizedRecord(latest);
+        syncSessionState(hydrated);
+        syncTimerState(recoveredTimers);
         const notes = await notesRepo.listBySessionId(sessionId);
         if (mountedRef.current) {
           setSessionNotes(notes);
@@ -364,7 +364,7 @@ export function useCookingSession(
         // Ignore read-only refresh error.
       }
     },
-    [notesRepo, sessionsRepo, syncSessionState, syncTimerState],
+    [hydrateNormalizedRecord, notesRepo, sessionsRepo, syncSessionState, syncTimerState],
   );
 
   const drainSaveQueue = useCallback(async () => {
@@ -444,9 +444,9 @@ export function useCookingSession(
               error instanceof SessionOwnershipLostError ||
               error instanceof RevisionConflictError
             ) {
-              // Stop writing immediately, pause local timers, demote to Read-Only, reload latest state.
               const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
               syncTimerState(pausedTimers);
+              setFinishConfirmationOpen(false);
               syncOwnershipState(
                 'read_only',
                 'Control of this cooking session moved to another tab. Reloaded the latest saved progress in read-only mode.',
@@ -459,7 +459,6 @@ export function useCookingSession(
               break;
             }
 
-            // Transient / quota IndexedDB failure: RETAIN latest in-memory state intact and retry.
             setSaveState('error');
             setSaveErrorMessage(
               error instanceof StorageQuotaError
@@ -520,7 +519,7 @@ export function useCookingSession(
 
   /** Acquires D12 ownership for a hydrated session and loads its notes. */
   const activateSessionRecord = useCallback(
-    async (record: CookingSessionRecord, options?: { isFreshStart?: boolean }) => {
+    async (record: CookingSessionRecord) => {
       const snapshotCheck = validateStoredSessionSnapshot(record.recipeSnapshot);
       if (!snapshotCheck.valid) {
         setCorruptedSessionId(record.sessionId);
@@ -543,15 +542,14 @@ export function useCookingSession(
           return;
         }
         const latest = lockResult.session ?? record;
-        const recoveredSw = recoverStopwatchesAfterReload(latest.taskStates);
-        stopwatchStateRef.current = recoveredSw.stopwatchState;
-        syncSessionState({ ...latest, taskStates: recoveredSw.taskStates });
-        syncTimerState(recoverTimersAfterReload(latest.timerStates));
+        const { hydrated, recoveredTimers } = hydrateNormalizedRecord(latest);
+        syncSessionState(hydrated);
+        syncTimerState(recoveredTimers);
         syncOwnershipState(
           'read_only',
           'This cooking session is open in another browser tab. Controls are read-only here until you take over.',
         );
-        const notes = await notesRepo.listBySessionId(latest.sessionId).catch(() => []);
+        const notes = await notesRepo.listBySessionId(hydrated.sessionId).catch(() => []);
         if (mountedRef.current) {
           setSessionNotes(notes);
           setPhase('ready');
@@ -559,37 +557,7 @@ export function useCookingSession(
         return;
       }
 
-      // Always hydrate from the freshly read latest record returned by the atomic claim tx.
-      const latest = lockResult.session;
-      const normalizedTaskStates = recalculateTaskStates(
-        latest.recipeSnapshot.tasks,
-        latest.taskStates,
-      );
-      const recoveredTimers = recoverTimersAfterReload(latest.timerStates);
-
-      let finalTaskStates = normalizedTaskStates;
-      if (options?.isFreshStart && latest.status === 'Active') {
-        // Fresh start after preparation: anchor any auto-started stopwatch-eligible Active task.
-        const resumed = resumeActiveTaskStopwatches(
-          latest.recipeSnapshot.tasks,
-          normalizedTaskStates,
-          clock,
-        );
-        stopwatchStateRef.current = resumed.stopwatchState;
-        finalTaskStates = resumed.taskStates;
-      } else {
-        // D13 crash/reload recovery: all persisted running stopwatches recover Paused at last saved seconds.
-        const recoveredSw = recoverStopwatchesAfterReload(normalizedTaskStates);
-        stopwatchStateRef.current = recoveredSw.stopwatchState;
-        finalTaskStates = recoveredSw.taskStates;
-      }
-
-      const hydrated: CookingSessionRecord = {
-        ...latest,
-        taskStates: finalTaskStates,
-        timerStates: { ...recoveredTimers.timers },
-      };
-
+      const { hydrated, recoveredTimers } = hydrateNormalizedRecord(lockResult.session);
       syncSessionState(hydrated);
       syncTimerState(recoveredTimers);
       syncOwnershipState('owner', null);
@@ -604,7 +572,15 @@ export function useCookingSession(
         setPhase('ready');
       }
     },
-    [clock, ensureLockManager, notesRepo, syncOwnershipState, syncSessionState, syncTimerState],
+    [
+      clock,
+      ensureLockManager,
+      hydrateNormalizedRecord,
+      notesRepo,
+      syncOwnershipState,
+      syncSessionState,
+      syncTimerState,
+    ],
   );
 
   const buildSnapshotForRecipeId = useCallback(
@@ -634,7 +610,7 @@ export function useCookingSession(
     [],
   );
 
-  // Wire lock manager cross-tab handlers and audio service subscription
+  // Wire lock manager cross-tab handlers, audio service, and live Stage 9 notificationSettings sync
   useEffect(() => {
     mountedRef.current = true;
     const manager = ensureLockManager();
@@ -668,20 +644,13 @@ export function useCookingSession(
         if (!current || ownershipStateRef.current !== 'owner') {
           return current?.revision ?? null;
         }
-        // Pause running timers & stopwatches cleanly and flush final save BEFORE releasing control (S7-D5)
         const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
-        const pausedSw = pauseAllTaskStopwatches(
-          stopwatchStateRef.current,
-          current.taskStates,
-          clock,
-        );
-        stopwatchStateRef.current = pausedSw.stopwatchState;
         syncTimerState(pausedTimers);
         syncSessionState({
           ...current,
-          taskStates: pausedSw.taskStates,
           timerStates: { ...pausedTimers.timers },
         });
+        setFinishConfirmationOpen(false);
         audio.stopRepeatingAlert();
         return await flushImmediateSave();
       },
@@ -690,15 +659,8 @@ export function useCookingSession(
           return;
         }
         const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
-        if (sessionRef.current) {
-          const pausedSw = pauseAllTaskStopwatches(
-            stopwatchStateRef.current,
-            sessionRef.current.taskStates,
-            clock,
-          );
-          stopwatchStateRef.current = pausedSw.stopwatchState;
-        }
         syncTimerState(pausedTimers);
+        setFinishConfirmationOpen(false);
         audio.stopRepeatingAlert();
         syncOwnershipState(
           'read_only',
@@ -740,8 +702,8 @@ export function useCookingSession(
   ]);
 
   /**
-   * UX-D3: Commits a preloaded snapshot into a new IndexedDB session after preparation
-   * finishes or is skipped. Single-flight guarded so countdown + Skip can never double-create.
+   * Commits a preloaded snapshot into a new IndexedDB session after preparation finishes or is
+   * skipped. Single-flight guarded so countdown + Skip can never create duplicate sessions.
    */
   const commitPreparedLaunch = useCallback(async () => {
     if (launchingFromPrepRef.current) {
@@ -759,13 +721,8 @@ export function useCookingSession(
 
     try {
       const nowIso = clock.wallNowIso();
-      const baseStates = buildInitialTaskStates(payload.snapshot.tasks);
-      const { taskStates: initialTaskStates, autoStartedTaskId } = applyInitialTaskAutoStart(
-        payload.snapshot.tasks,
-        baseStates,
-        nowIso,
-      );
-      const firstTaskId = autoStartedTaskId ?? payload.snapshot.tasks[0]?.taskId ?? null;
+      const initialStepStates = buildInitialInstructionStates(payload.snapshot.steps);
+      const firstStepId = payload.snapshot.steps[0]?.stepId ?? null;
 
       let created: CookingSessionRecord;
       if (payload.pauseExistingActive) {
@@ -774,8 +731,8 @@ export function useCookingSession(
             recipeId,
             servings: payload.effectiveServings,
             recipeSnapshot: payload.snapshot,
-            taskStates: initialTaskStates,
-            currentTaskId: firstTaskId,
+            taskStates: initialStepStates,
+            currentTaskId: firstStepId,
           },
           { now: nowIso },
         );
@@ -786,8 +743,8 @@ export function useCookingSession(
             recipeId,
             servings: payload.effectiveServings,
             recipeSnapshot: payload.snapshot,
-            taskStates: initialTaskStates,
-            currentTaskId: firstTaskId,
+            taskStates: initialStepStates,
+            currentTaskId: firstStepId,
           },
           { now: nowIso },
         );
@@ -797,7 +754,7 @@ export function useCookingSession(
         return;
       }
       setPreparedPreview(null);
-      await activateSessionRecord(created, { isFreshStart: true });
+      await activateSessionRecord(created);
     } catch {
       if (mountedRef.current) {
         setPreparedPreview(null);
@@ -828,7 +785,6 @@ export function useCookingSession(
         cuisineDisplay: built.snapshot.cuisineDisplay,
         courseDisplay: built.snapshot.courseDisplay,
         servings: built.effectiveServings,
-        totalTasks: built.snapshot.tasks.length,
         totalSteps: built.snapshot.steps.length,
       });
 
@@ -843,7 +799,7 @@ export function useCookingSession(
     [commitPreparedLaunch, prepDurationSeconds],
   );
 
-  // Preparation countdown interval (UX-D3: 10s countdown; zero orphan DB session if cancelled)
+  // Preparation countdown interval (10s countdown; zero orphan DB session if cancelled)
   useEffect(() => {
     if (phase !== 'preparing') {
       return;
@@ -874,7 +830,7 @@ export function useCookingSession(
       setCorruptedIssues([]);
       setExistingActiveSession(null);
       setCompletedResult(null);
-      setLastCompletedTaskId(null);
+      setFinishConfirmationOpen(false);
       setPreparedPreview(null);
       preparedLaunchRef.current = null;
 
@@ -891,7 +847,7 @@ export function useCookingSession(
         return;
       }
 
-      // Case 1: Explicit `?sessionId=...` resume request (S6-D10) — bypasses preparation screen!
+      // Case 1: Explicit `?sessionId=...` resume request — bypasses preparation screen
       if (handoff.sessionId !== null) {
         try {
           const check = await sessionsRepo.getResumableSession(handoff.sessionId, recipeId);
@@ -901,7 +857,7 @@ export function useCookingSession(
             setPhase('invalid_session');
             return;
           }
-          await activateSessionRecord(check.session, { isFreshStart: false });
+          await activateSessionRecord(check.session);
           return;
         } catch {
           if (!cancelled) {
@@ -911,7 +867,7 @@ export function useCookingSession(
         }
       }
 
-      // Case 2: Fresh entry (`/recipes/:recipeId/cook?servings=N`) — check existing Active session (S7-D5)
+      // Case 2: Fresh entry — check for existing Active session (S7-D5)
       try {
         const existingActive = await sessionsRepo.getActiveByRecipeId(recipeId);
         if (cancelled) return;
@@ -927,7 +883,7 @@ export function useCookingSession(
         return;
       }
 
-      // Case 3: No active session exists — preload snapshot and show UX-D3 preparation screen
+      // Case 3: No active session — preload snapshot and show 10s preparation screen
       try {
         const built = await buildSnapshotForRecipeId(recipeId, handoff.servings);
         if (cancelled) return;
@@ -959,7 +915,7 @@ export function useCookingSession(
     settingsRepo,
   ]);
 
-  // Monotonic timer tick loop + audio & notification trigger
+  // Silent session duration counter + monotonic timer tick loop + audio & browser notification alerts
   useEffect(() => {
     if (phase !== 'ready' || ownershipState !== 'owner' || session?.status !== 'Active') {
       activeTickLastMonoRef.current = null;
@@ -999,23 +955,6 @@ export function useCookingSession(
         }
       }
 
-      // UX-D3: Advance all independent monotonic per-task stopwatches across task switches
-      const currentForSw = sessionRef.current;
-      if (currentForSw && currentForSw.status === 'Active') {
-        const swTick = tickTaskStopwatches(
-          stopwatchStateRef.current,
-          currentForSw.taskStates,
-          clock,
-        );
-        if (swTick.changed) {
-          stopwatchStateRef.current = swTick.stopwatchState;
-          syncSessionState({
-            ...currentForSw,
-            taskStates: swTick.taskStates,
-          });
-        }
-      }
-
       if (tick.newlyExpiredTimerIds.length > 0) {
         enqueueAutosave();
         const notif = notificationSettingsRef.current;
@@ -1029,14 +968,14 @@ export function useCookingSession(
           });
         }
         const current = sessionRef.current;
+        const steps = current?.recipeSnapshot.steps ?? [];
         for (const expiredId of tick.newlyExpiredTimerIds) {
           const timer = tick.state.timers[expiredId];
-          const task = current?.recipeSnapshot.tasks.find((t) => t.taskId === timer?.taskId);
-          const taskLabel = task ? `Task ${task.order}` : 'Cooking task';
-          setStatusAnnouncement(`Timer finished for ${taskLabel}.`);
+          const timerLabel = timer ? getTimerDisplayLabel(timer, steps) : 'Cooking timer';
+          setStatusAnnouncement(`Timer finished: ${timerLabel}.`);
           showTimerExpiredBrowserNotification({
             title: 'Cooking Buddy Timer Finished',
-            body: `${current?.recipeSnapshot.name ?? 'Recipe'} — ${taskLabel}`,
+            body: `${current?.recipeSnapshot.name ?? 'Recipe'} — ${timerLabel}`,
             tag: `cb-timer-${expiredId}`,
           });
         }
@@ -1058,17 +997,13 @@ export function useCookingSession(
     tickIntervalMs,
   ]);
 
-  // Periodic ~5s checkpoint while active and running timers or stopwatches exist (D13)
+  // Periodic ~5s checkpoint while active and running timers exist (D13)
   useEffect(() => {
     if (phase !== 'ready' || ownershipState !== 'owner' || session?.status !== 'Active') {
       return;
     }
     const interval = setInterval(() => {
-      const current = sessionRef.current;
-      if (
-        hasRunningTimers(timerStateRef.current.timers) ||
-        (current && hasRunningTaskStopwatches(current.taskStates))
-      ) {
+      if (hasRunningTimers(timerStateRef.current.timers)) {
         enqueueAutosave();
       }
     }, checkpointIntervalMs);
@@ -1099,21 +1034,12 @@ export function useCookingSession(
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
         const current = sessionRef.current;
-        const timersRunning = hasRunningTimers(timerStateRef.current.timers);
-        const swRunning = current ? hasRunningTaskStopwatches(current.taskStates) : false;
-        if (timersRunning || swRunning) {
+        if (hasRunningTimers(timerStateRef.current.timers)) {
           const paused = pauseAllRunningTimers(timerStateRef.current, clock);
           syncTimerState(paused);
           if (current) {
-            const pausedSw = pauseAllTaskStopwatches(
-              stopwatchStateRef.current,
-              current.taskStates,
-              clock,
-            );
-            stopwatchStateRef.current = pausedSw.stopwatchState;
             syncSessionState({
               ...current,
-              taskStates: pausedSw.taskStates,
               timerStates: { ...paused.timers },
             });
           }
@@ -1126,16 +1052,9 @@ export function useCookingSession(
       const current = sessionRef.current;
       if (current && ownershipStateRef.current === 'owner') {
         const paused = pauseAllRunningTimers(timerStateRef.current, clock);
-        const pausedSw = pauseAllTaskStopwatches(
-          stopwatchStateRef.current,
-          current.taskStates,
-          clock,
-        );
-        stopwatchStateRef.current = pausedSw.stopwatchState;
         syncTimerState(paused);
         syncSessionState({
           ...current,
-          taskStates: pausedSw.taskStates,
           timerStates: { ...paused.timers },
         });
         enqueueAutosave();
@@ -1162,7 +1081,7 @@ export function useCookingSession(
     }
     setPhase('loading');
     setExistingActiveSession(null);
-    await activateSessionRecord(existingActiveSession, { isFreshStart: false });
+    await activateSessionRecord(existingActiveSession);
   }, [activateSessionRecord, existingActiveSession]);
 
   const pauseExistingAndStartNewSession = useCallback(async () => {
@@ -1255,426 +1174,187 @@ export function useCookingSession(
       return result;
     }
 
-    // S7-D5: Reload latest persisted session returned by atomic claim before becoming editable
-    const latest = result.session;
-    const normalizedTaskStates = recalculateTaskStates(
-      latest.recipeSnapshot.tasks,
-      latest.taskStates,
-    );
-    const recoveredSw = recoverStopwatchesAfterReload(normalizedTaskStates);
-    stopwatchStateRef.current = recoveredSw.stopwatchState;
-    const recoveredTimers = recoverTimersAfterReload(latest.timerStates);
-    syncSessionState({
-      ...latest,
-      taskStates: recoveredSw.taskStates,
-      timerStates: { ...recoveredTimers.timers },
-    });
+    const { hydrated, recoveredTimers } = hydrateNormalizedRecord(result.session);
+    syncSessionState(hydrated);
     syncTimerState(recoveredTimers);
     syncOwnershipState('owner', null);
     setSaveState('saved');
     setSaveErrorMessage(null);
-    const notes = await notesRepo.listBySessionId(latest.sessionId).catch(() => []);
+    const notes = await notesRepo.listBySessionId(hydrated.sessionId).catch(() => []);
     if (mountedRef.current) {
       setSessionNotes(notes);
     }
     setStatusAnnouncement('You now have control of this cooking session.');
     return result;
-  }, [ensureLockManager, notesRepo, syncOwnershipState, syncSessionState, syncTimerState]);
+  }, [
+    ensureLockManager,
+    hydrateNormalizedRecord,
+    notesRepo,
+    syncOwnershipState,
+    syncSessionState,
+    syncTimerState,
+  ]);
 
-  // Task operations
-  const focusTask = useCallback(
-    (taskId: string) => {
+  // Pure non-mutating instruction navigation (never alters completion status or running timers)
+  const focusStep = useCallback(
+    (stepId: string) => {
       const current = sessionRef.current;
       if (!current) return;
-      if (ownershipStateRef.current !== 'owner') {
-        // Read-only navigation allows inspecting tasks locally without persisting writes
-        syncSessionState({ ...current, currentTaskId: taskId });
-        return;
+      if (!current.recipeSnapshot.steps.some((s) => s.stepId === stepId)) return;
+      if (current.currentTaskId === stepId) return;
+
+      syncSessionState({ ...current, currentTaskId: stepId });
+      if (ownershipStateRef.current === 'owner') {
+        enqueueAutosave();
       }
-      syncSessionState({ ...current, currentTaskId: taskId });
-      enqueueAutosave();
     },
     [enqueueAutosave, syncSessionState],
   );
 
-  const startTaskById = useCallback(
-    (taskId: string) => {
+  const goToPreviousStep = useCallback(() => {
+    const current = sessionRef.current;
+    if (!current) return;
+    const prevId = getPreviousStepId(current.recipeSnapshot.steps, current.currentTaskId);
+    if (prevId) {
+      focusStep(prevId);
+    }
+  }, [focusStep]);
+
+  const goToNextStep = useCallback(() => {
+    const current = sessionRef.current;
+    if (!current) return;
+    const nextId = getNextStepId(current.recipeSnapshot.steps, current.currentTaskId);
+    if (nextId) {
+      focusStep(nextId);
+    }
+  }, [focusStep]);
+
+  // Instruction completion, skipping, and undo (never silently cancels timers; never directly finalizes recipe)
+  const finishStepById = useCallback(
+    (stepId: string) => {
       const current = sessionRef.current;
       if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
         return;
       }
-      const task = current.recipeSnapshot.tasks.find((t) => t.taskId === taskId);
-      if (!task) return;
-      void ensureAudioService().unlock();
+      const steps = current.recipeSnapshot.steps;
+      const nextStepStates = finishInstruction(steps, current.taskStates, stepId, clock.wallNowIso());
+      const nextProgress = computeInstructionProgress(steps, nextStepStates);
+      const nextPending = getNextPendingStepId(steps, nextStepStates, stepId);
 
-      let nextTaskStates = startTask(
-        current.recipeSnapshot.tasks,
-        current.taskStates,
-        taskId,
-        clock.wallNowIso(),
-      );
-      if (isTaskStopwatchEligible(task)) {
-        const startedSw = startTaskStopwatch(
-          stopwatchStateRef.current,
-          nextTaskStates,
-          taskId,
-          clock,
+      syncSessionState({
+        ...current,
+        taskStates: nextStepStates,
+        currentTaskId: nextPending ?? stepId,
+      });
+
+      if (nextProgress.canFinishCooking) {
+        setFinishConfirmationOpen(true);
+        setStatusAnnouncement(
+          'All instructions are done. Confirm if you are ready to finish cooking.',
         );
-        stopwatchStateRef.current = startedSw.stopwatchState;
-        nextTaskStates = startedSw.taskStates;
+      } else {
+        setStatusAnnouncement('Instruction marked completed.');
+      }
+      enqueueAutosave();
+    },
+    [clock, enqueueAutosave, syncSessionState],
+  );
+
+  const skipStepById = useCallback(
+    (stepId: string) => {
+      const current = sessionRef.current;
+      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
+        return;
+      }
+      const steps = current.recipeSnapshot.steps;
+      const nextStepStates = skipInstruction(steps, current.taskStates, stepId, clock.wallNowIso());
+      const nextProgress = computeInstructionProgress(steps, nextStepStates);
+      const nextPending = getNextPendingStepId(steps, nextStepStates, stepId);
+
+      syncSessionState({
+        ...current,
+        taskStates: nextStepStates,
+        currentTaskId: nextPending ?? stepId,
+      });
+
+      if (nextProgress.canFinishCooking) {
+        setFinishConfirmationOpen(true);
+        setStatusAnnouncement(
+          'All instructions have been addressed. Confirm if you are ready to finish cooking.',
+        );
+      } else if (nextProgress.allSkipped) {
+        setFinishConfirmationOpen(false);
+        setStatusAnnouncement(
+          'All instructions are skipped. Complete at least one step to finish cooking.',
+        );
+      } else {
+        setStatusAnnouncement('Instruction skipped.');
+      }
+      enqueueAutosave();
+    },
+    [clock, enqueueAutosave, syncSessionState],
+  );
+
+  const undoStepById = useCallback(
+    (stepId: string) => {
+      const current = sessionRef.current;
+      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
+        return;
+      }
+      const steps = current.recipeSnapshot.steps;
+      const prevStatus = current.taskStates[stepId]?.status;
+      if (prevStatus !== 'Completed' && prevStatus !== 'Skipped') {
+        return;
+      }
+      const nextStepStates = undoInstruction(steps, current.taskStates, stepId);
+      const nextProgress = computeInstructionProgress(steps, nextStepStates);
+
+      if (!nextProgress.canFinishCooking) {
+        setFinishConfirmationOpen(false);
       }
       syncSessionState({
         ...current,
-        taskStates: nextTaskStates,
-        currentTaskId: taskId,
+        taskStates: nextStepStates,
+        currentTaskId: stepId,
       });
       setStatusAnnouncement(
-        isTaskStopwatchEligible(task)
-          ? `Started ${task.title ?? `Task ${task.order}`}. Stopwatch running.`
-          : `Started ${task.title ?? `Task ${task.order}`}.`,
+        prevStatus === 'Completed'
+          ? 'Instruction completion undone.'
+          : 'Instruction skip undone.',
       );
       enqueueAutosave();
-    },
-    [clock, enqueueAutosave, ensureAudioService, syncSessionState],
-  );
-
-  const pauseTaskStopwatchById = useCallback(
-    (taskId: string) => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner') return;
-      const paused = pauseTaskStopwatch(
-        stopwatchStateRef.current,
-        current.taskStates,
-        taskId,
-        clock,
-      );
-      stopwatchStateRef.current = paused.stopwatchState;
-      syncSessionState({
-        ...current,
-        taskStates: paused.taskStates,
-      });
-      enqueueAutosave();
-    },
-    [clock, enqueueAutosave, syncSessionState],
-  );
-
-  const resumeTaskStopwatchById = useCallback(
-    (taskId: string) => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') return;
-      const task = current.recipeSnapshot.tasks.find((t) => t.taskId === taskId);
-      if (!task || !isTaskStopwatchEligible(task)) return;
-      const state = current.taskStates[taskId];
-      if (!state || state.status !== 'Active') return;
-
-      const resumed = startTaskStopwatch(
-        stopwatchStateRef.current,
-        current.taskStates,
-        taskId,
-        clock,
-      );
-      stopwatchStateRef.current = resumed.stopwatchState;
-      syncSessionState({
-        ...current,
-        taskStates: resumed.taskStates,
-      });
-      enqueueAutosave();
-    },
-    [clock, enqueueAutosave, syncSessionState],
-  );
-
-  const goToPrevInstruction = useCallback(
-    (taskId: string) => {
-      const current = sessionRef.current;
-      if (!current) return;
-      const steps = getTaskSteps(current.recipeSnapshot, taskId);
-      const currentIdx = current.taskStates[taskId]?.currentInstructionIndex ?? 0;
-      if (currentIdx <= 0) return;
-      const nextTaskStates = setTaskInstructionIndex(
-        current.taskStates,
-        taskId,
-        currentIdx - 1,
-        steps.length,
-      );
-      syncSessionState({ ...current, taskStates: nextTaskStates });
-      if (ownershipStateRef.current === 'owner') {
-        enqueueAutosave();
-      }
     },
     [enqueueAutosave, syncSessionState],
   );
 
-  const goToNextInstruction = useCallback(
-    (taskId: string) => {
-      const current = sessionRef.current;
-      if (!current) return;
-      const steps = getTaskSteps(current.recipeSnapshot, taskId);
-      const currentIdx = current.taskStates[taskId]?.currentInstructionIndex ?? 0;
-      if (currentIdx >= steps.length - 1) return;
-      const nextTaskStates = setTaskInstructionIndex(
-        current.taskStates,
-        taskId,
-        currentIdx + 1,
-        steps.length,
-      );
-      syncSessionState({ ...current, taskStates: nextTaskStates });
-      if (ownershipStateRef.current === 'owner') {
-        enqueueAutosave();
-      }
-    },
-    [enqueueAutosave, syncSessionState],
-  );
-
-  const setTaskInstructionCursor = useCallback(
-    (taskId: string, index: number) => {
-      const current = sessionRef.current;
-      if (!current) return;
-      const steps = getTaskSteps(current.recipeSnapshot, taskId);
-      const nextTaskStates = setTaskInstructionIndex(
-        current.taskStates,
-        taskId,
-        index,
-        steps.length,
-      );
-      syncSessionState({ ...current, taskStates: nextTaskStates });
-      if (ownershipStateRef.current === 'owner') {
-        enqueueAutosave();
-      }
-    },
-    [enqueueAutosave, syncSessionState],
-  );
-
-  const goToPreviousTask = useCallback(() => {
-    const current = sessionRef.current;
-    if (!current) return;
-    const prevId = getPreviousTaskId(current.recipeSnapshot.tasks, current.currentTaskId);
-    if (prevId) {
-      focusTask(prevId);
-    }
-  }, [focusTask]);
-
-  const goToNextAvailableTask = useCallback(() => {
-    const current = sessionRef.current;
-    if (!current) return;
-    const nextId = getNextAvailableTaskId(
-      current.recipeSnapshot.tasks,
-      current.taskStates,
-      current.currentTaskId,
-    );
-    if (nextId) {
-      focusTask(nextId);
-    }
-  }, [focusTask]);
-
-  // Forward ref so completeTaskById / skipTaskById can trigger UX-D1 immediate automatic completion
-  const triggerAutoCompleteRef = useRef<(() => Promise<boolean>) | null>(null);
-
-  const completeTaskById = useCallback(
-    (taskId: string) => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
-        return;
-      }
-      // Stop task stopwatch & resolve/dismiss all timers linked to this task (discarding remaining time
-      // on confirmed early completion and clearing expired alerts without affecting parallel tasks).
-      const stoppedSw = pauseTaskStopwatch(
-        stopwatchStateRef.current,
-        current.taskStates,
-        taskId,
-        clock,
-      );
-      stopwatchStateRef.current = stoppedSw.stopwatchState;
-      const resolvedTimers = resolveTimersForTask(timerStateRef.current, taskId, clock);
-      syncTimerState(resolvedTimers);
-
-      const nextTaskStates = completeTask(
-        current.recipeSnapshot.tasks,
-        stoppedSw.taskStates,
-        taskId,
-        clock.wallNowIso(),
-      );
-      const readyToComplete = canSessionAutoComplete(
-        current.recipeSnapshot.tasks,
-        nextTaskStates,
-        resolvedTimers.timers,
-      );
-      const nextReady = getNextAvailableTaskId(
-        current.recipeSnapshot.tasks,
-        nextTaskStates,
-        taskId,
-      );
-      syncSessionState({
-        ...current,
-        taskStates: nextTaskStates,
-        timerStates: { ...resolvedTimers.timers },
-        currentTaskId: nextReady ?? taskId,
-      });
-
-      if (readyToComplete) {
-        // UX-D1: Immediate automatic completion once all required tasks are terminal & zero unresolved timers remain
-        setLastCompletedTaskId(taskId);
-        setStatusAnnouncement('All cooking tasks finished. Completing session.');
-        void triggerAutoCompleteRef.current?.();
-        return;
-      }
-
-      setStatusAnnouncement('Task marked completed.');
-      enqueueAutosave();
-    },
-    [clock, enqueueAutosave, syncSessionState, syncTimerState],
-  );
-
-  const skipTaskById = useCallback(
-    (taskId: string) => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
-        return;
-      }
-      // Stop task stopwatch & resolve/dismiss all timers linked to this task without affecting parallel tasks.
-      const stoppedSw = pauseTaskStopwatch(
-        stopwatchStateRef.current,
-        current.taskStates,
-        taskId,
-        clock,
-      );
-      stopwatchStateRef.current = stoppedSw.stopwatchState;
-      const resolvedTimers = resolveTimersForTask(timerStateRef.current, taskId, clock);
-      syncTimerState(resolvedTimers);
-
-      const nextTaskStates = skipTask(
-        current.recipeSnapshot.tasks,
-        stoppedSw.taskStates,
-        taskId,
-        clock.wallNowIso(),
-      );
-      const readyToComplete = canSessionAutoComplete(
-        current.recipeSnapshot.tasks,
-        nextTaskStates,
-        resolvedTimers.timers,
-      );
-      const nextReady = getNextAvailableTaskId(
-        current.recipeSnapshot.tasks,
-        nextTaskStates,
-        taskId,
-      );
-      syncSessionState({
-        ...current,
-        taskStates: nextTaskStates,
-        timerStates: { ...resolvedTimers.timers },
-        currentTaskId: nextReady ?? taskId,
-      });
-
-      if (readyToComplete) {
-        // UX-D1: Immediate automatic completion when skipping the final remaining task
-        setLastCompletedTaskId(taskId);
-        setStatusAnnouncement('All cooking tasks finished. Completing session.');
-        void triggerAutoCompleteRef.current?.();
-        return;
-      }
-
-      setStatusAnnouncement('Task skipped.');
-      enqueueAutosave();
-    },
-    [clock, enqueueAutosave, syncSessionState, syncTimerState],
-  );
-
-  const undoTaskById = useCallback(
-    (taskId: string): UndoTaskResult => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
-        return {
-          ok: false,
-          blockingTaskIds: [],
-          reason: 'Session must be active and controlled by this tab to undo tasks.',
-        };
-      }
-      const result = undoTask(
-        current.recipeSnapshot.tasks,
-        current.taskStates,
-        timerStateRef.current.timers,
-        taskId,
-      );
-      if (!result.ok) {
-        setStatusAnnouncement(result.reason);
-        return result;
-      }
-      syncSessionState({
-        ...current,
-        taskStates: result.taskStates,
-        currentTaskId: taskId,
-      });
-      setStatusAnnouncement('Task reverted to Ready.');
-      enqueueAutosave();
-      return result;
-    },
-    [enqueueAutosave, syncSessionState],
-  );
-
-  // Timer operations (all strictly linked to taskId; preserve durable startedAt on task!)
-  const createAndStartTaskTimer = useCallback(
-    (taskId: string, durationSeconds: number) => {
+  // Manual instruction-linked timer operations (independent of navigation & step completion)
+  const createAndStartStepTimer = useCallback(
+    (stepId: string, durationSeconds: number, label?: string) => {
       const current = sessionRef.current;
       if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
         return;
       }
       void ensureAudioService().unlock();
-      const validIds = new Set(current.recipeSnapshot.tasks.map((t) => t.taskId));
-      const { state: nextTimerState } = createTaskTimer(
+      const validStepIds = new Set(current.recipeSnapshot.steps.map((s) => s.stepId));
+      const { state: nextTimerState, timer } = createStepTimer(
         timerStateRef.current,
-        { taskId, durationSeconds, autoStart: true },
-        validIds,
+        { taskId: stepId, durationSeconds, label, autoStart: true },
+        validStepIds,
         clock,
       );
-      // Ensure a Ready task transitions to Active when a timer starts on it, and record durable startedAt!
-      let nextTaskStates = current.taskStates;
-      if (nextTaskStates[taskId]?.status === 'Ready') {
-        nextTaskStates = startTask(
-          current.recipeSnapshot.tasks,
-          nextTaskStates,
-          taskId,
-          clock.wallNowIso(),
-        );
-      }
-      nextTaskStates = markTaskStarted(nextTaskStates, taskId, clock.wallNowIso());
       syncTimerState(nextTimerState);
       syncSessionState({
         ...current,
-        taskStates: nextTaskStates,
         timerStates: { ...nextTimerState.timers },
       });
-      setStatusAnnouncement('Task timer started.');
+      const displayName = getTimerDisplayLabel(timer, current.recipeSnapshot.steps);
+      setStatusAnnouncement(`Started ${displayName}.`);
       enqueueAutosave();
     },
     [clock, enqueueAutosave, ensureAudioService, syncSessionState, syncTimerState],
   );
 
-  const startTaskTimer = useCallback(
-    (timerId: string) => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
-        return;
-      }
-      void ensureAudioService().unlock();
-      const targetTimer = timerStateRef.current.timers[timerId];
-      if (!targetTimer) return;
-      const nextTimerState = startTimer(timerStateRef.current, timerId, clock);
-      const nextTaskStates = markTaskStarted(
-        current.taskStates,
-        targetTimer.taskId,
-        clock.wallNowIso(),
-      );
-      syncTimerState(nextTimerState);
-      syncSessionState({
-        ...current,
-        taskStates: nextTaskStates,
-        timerStates: { ...nextTimerState.timers },
-      });
-      enqueueAutosave();
-    },
-    [clock, enqueueAutosave, ensureAudioService, syncSessionState, syncTimerState],
-  );
-
-  const pauseTaskTimer = useCallback(
+  const pauseStepTimer = useCallback(
     (timerId: string) => {
       const current = sessionRef.current;
       if (!current || ownershipStateRef.current !== 'owner') return;
@@ -1686,53 +1366,29 @@ export function useCookingSession(
     [clock, enqueueAutosave, syncSessionState, syncTimerState],
   );
 
-  const resumeTaskTimer = useCallback(
+  const resumeStepTimer = useCallback(
     (timerId: string) => {
       const current = sessionRef.current;
       if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
         return;
       }
       void ensureAudioService().unlock();
-      const targetTimer = timerStateRef.current.timers[timerId];
-      if (!targetTimer) return;
       const nextTimerState = resumeTimer(timerStateRef.current, timerId, clock);
-      const nextTaskStates = markTaskStarted(
-        current.taskStates,
-        targetTimer.taskId,
-        clock.wallNowIso(),
-      );
       syncTimerState(nextTimerState);
-      syncSessionState({
-        ...current,
-        taskStates: nextTaskStates,
-        timerStates: { ...nextTimerState.timers },
-      });
+      syncSessionState({ ...current, timerStates: { ...nextTimerState.timers } });
       enqueueAutosave();
     },
     [clock, enqueueAutosave, ensureAudioService, syncSessionState, syncTimerState],
   );
 
-  const resetTaskTimer = useCallback(
+  const cancelStepTimer = useCallback(
     (timerId: string) => {
       const current = sessionRef.current;
       if (!current || ownershipStateRef.current !== 'owner') return;
-      // Preserve task.startedAt intentionally when resetting timer.
-      const nextTimerState = resetTimer(timerStateRef.current, timerId, clock);
-      syncTimerState(nextTimerState);
-      syncSessionState({ ...current, timerStates: { ...nextTimerState.timers } });
-      enqueueAutosave();
-    },
-    [clock, enqueueAutosave, syncSessionState, syncTimerState],
-  );
-
-  const cancelTaskTimer = useCallback(
-    (timerId: string) => {
-      const current = sessionRef.current;
-      if (!current || ownershipStateRef.current !== 'owner') return;
-      // Preserve task.startedAt intentionally when cancelling timer.
       const nextTimerState = cancelTimer(timerStateRef.current, timerId);
       syncTimerState(nextTimerState);
       syncSessionState({ ...current, timerStates: { ...nextTimerState.timers } });
+      setStatusAnnouncement('Timer cancelled.');
       enqueueAutosave();
     },
     [enqueueAutosave, syncSessionState, syncTimerState],
@@ -1746,7 +1402,7 @@ export function useCookingSession(
       const nextTimerState = snoozeTimer(timerStateRef.current, timerId, snoozeSecs, clock);
       syncTimerState(nextTimerState);
       syncSessionState({ ...current, timerStates: { ...nextTimerState.timers } });
-      setStatusAnnouncement(`Timer snoozed for ${Math.round(snoozeSecs / 60)} minute.`);
+      setStatusAnnouncement(`Timer snoozed for ${Math.max(1, Math.round(snoozeSecs / 60))} minute.`);
       enqueueAutosave();
     },
     [clock, enqueueAutosave, syncSessionState, syncTimerState],
@@ -1759,11 +1415,33 @@ export function useCookingSession(
       const nextTimerState = dismissTimerAlert(timerStateRef.current, timerId, clock);
       syncTimerState(nextTimerState);
       syncSessionState({ ...current, timerStates: { ...nextTimerState.timers } });
-      setStatusAnnouncement('Timer alert dismissed.');
+      setStatusAnnouncement('Timer alert acknowledged.');
       enqueueAutosave();
     },
     [clock, enqueueAutosave, syncSessionState, syncTimerState],
   );
+
+  const openFinishConfirmation = useCallback(() => {
+    const current = sessionRef.current;
+    if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
+      return;
+    }
+    const currentProgress = computeInstructionProgress(
+      current.recipeSnapshot.steps,
+      current.taskStates,
+    );
+    if (!currentProgress.canFinishCooking) {
+      return;
+    }
+    setFinishConfirmationOpen(true);
+  }, []);
+
+  const dismissFinishConfirmation = useCallback(() => {
+    if (completingRef.current) {
+      return;
+    }
+    setFinishConfirmationOpen(false);
+  }, []);
 
   // S7-D2: Dynamic active-session serving adjustment (1..100, immutable recipeSnapshot)
   const adjustServings = useCallback(
@@ -1784,16 +1462,14 @@ export function useCookingSession(
       return;
     }
     const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
-    const pausedSw = pauseAllTaskStopwatches(stopwatchStateRef.current, current.taskStates, clock);
-    stopwatchStateRef.current = pausedSw.stopwatchState;
     syncTimerState(pausedTimers);
     syncSessionState({
       ...current,
       status: 'Paused',
       pausedAt: clock.wallNowIso(),
-      taskStates: pausedSw.taskStates,
       timerStates: { ...pausedTimers.timers },
     });
+    setFinishConfirmationOpen(false);
     audioServiceRef.current?.stopRepeatingAlert();
     setStatusAnnouncement('Cooking session paused.');
     await flushImmediateSave();
@@ -1804,18 +1480,11 @@ export function useCookingSession(
     if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Paused') {
       return;
     }
-    // UX-D3: Resume stopwatches for Active stopwatch-eligible tasks; D13 countdown timers stay paused for deliberate restart
-    const resumedSw = resumeActiveTaskStopwatches(
-      current.recipeSnapshot.tasks,
-      current.taskStates,
-      clock,
-    );
-    stopwatchStateRef.current = resumedSw.stopwatchState;
+    // D13: Countdown timers stay paused until user explicitly resumes them
     syncSessionState({
       ...current,
       status: 'Active',
       pausedAt: null,
-      taskStates: resumedSw.taskStates,
     });
     activeTickLastMonoRef.current = clock.monotonicNowMs();
     setStatusAnnouncement('Cooking session resumed.');
@@ -1826,20 +1495,14 @@ export function useCookingSession(
     const current = sessionRef.current;
     if (current && ownershipStateRef.current === 'owner' && current.status !== 'Completed') {
       const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
-      const pausedSw = pauseAllTaskStopwatches(
-        stopwatchStateRef.current,
-        current.taskStates,
-        clock,
-      );
-      stopwatchStateRef.current = pausedSw.stopwatchState;
       syncTimerState(pausedTimers);
       syncSessionState({
         ...current,
         status: 'Paused',
         pausedAt: clock.wallNowIso(),
-        taskStates: pausedSw.taskStates,
         timerStates: { ...pausedTimers.timers },
       });
+      setFinishConfirmationOpen(false);
       audioServiceRef.current?.stopRepeatingAlert();
       await flushImmediateSave();
       await lockManagerRef.current?.release();
@@ -1857,13 +1520,8 @@ export function useCookingSession(
     const servingsForReturn = current?.servings;
     if (current && ownershipStateRef.current === 'owner' && current.status !== 'Completed') {
       const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
-      const pausedSw = pauseAllTaskStopwatches(
-        stopwatchStateRef.current,
-        current.taskStates,
-        clock,
-      );
-      stopwatchStateRef.current = pausedSw.stopwatchState;
       syncTimerState(pausedTimers);
+      setFinishConfirmationOpen(false);
       audioServiceRef.current?.stopRepeatingAlert();
       pendingSaveRef.current = false;
       clearRetryTimer();
@@ -1890,14 +1548,31 @@ export function useCookingSession(
     await flushImmediateSave();
   }, [clearRetryTimer, flushImmediateSave]);
 
+  /**
+   * Exactly-once idempotent session finalization triggered strictly by explicit Finish Cooking
+   * confirmation when `canFinishCooking` is true (all steps terminal, >= 1 completed).
+   */
   const completeCookingSession = useCallback(
-    async (params: { personalRating: number | null; finalNote?: string }): Promise<boolean> => {
+    async (params: { personalRating?: number | null; finalNote?: string } = {}): Promise<boolean> => {
       if (completingRef.current) {
         return false;
       }
       const current = sessionRef.current;
       const expectedOwner = lockManagerRef.current?.getExpectedOwner() ?? null;
-      if (!current || !expectedOwner || ownershipStateRef.current !== 'owner') {
+      if (
+        !current ||
+        current.status === 'Completed' ||
+        !expectedOwner ||
+        ownershipStateRef.current !== 'owner'
+      ) {
+        return false;
+      }
+
+      const currentProgress = computeInstructionProgress(
+        current.recipeSnapshot.steps,
+        current.taskStates,
+      );
+      if (!currentProgress.canFinishCooking) {
         return false;
       }
 
@@ -1905,28 +1580,25 @@ export function useCookingSession(
       setIsCompleting(true);
 
       try {
-        // Freeze any running timers & task stopwatches cleanly first
-        const pausedTimers = pauseAllRunningTimers(timerStateRef.current, clock);
-        const pausedSw = pauseAllTaskStopwatches(
-          stopwatchStateRef.current,
-          current.taskStates,
-          clock,
-        );
-        stopwatchStateRef.current = pausedSw.stopwatchState;
-        syncTimerState(pausedTimers);
+        // Stop/dismiss any remaining active/paused/expired timers cleanly upon confirmed finalization
+        const resolvedTimers = resolveAllTimersOnSessionFinish(timerStateRef.current, clock);
+        syncTimerState(resolvedTimers);
         syncSessionState({
           ...current,
-          taskStates: pausedSw.taskStates,
-          timerStates: { ...pausedTimers.timers },
+          timerStates: { ...resolvedTimers.timers },
         });
         audioServiceRef.current?.stopRepeatingAlert();
 
-        // Flush any queued autosave first so expectedRevision is current
+        // Flush any queued autosave first so expectedRevision is exact
         if (saveInFlightRef.current || pendingSaveRef.current) {
           await drainSaveQueue();
         }
         const latestBeforeComplete = sessionRef.current;
-        if (!latestBeforeComplete || ownershipStateRef.current !== 'owner') {
+        if (
+          !latestBeforeComplete ||
+          latestBeforeComplete.status === 'Completed' ||
+          ownershipStateRef.current !== 'owner'
+        ) {
           return false;
         }
 
@@ -1944,8 +1616,8 @@ export function useCookingSession(
           {
             activeDurationSeconds: latestBeforeComplete.activeDurationSeconds,
             taskStates: latestBeforeComplete.taskStates,
-            timerStates: { ...pausedTimers.timers },
-            personalRating: params.personalRating,
+            timerStates: { ...resolvedTimers.timers },
+            personalRating: params.personalRating ?? null,
           },
           { now: clock.wallNowIso(), expectedOwner },
         );
@@ -1964,6 +1636,7 @@ export function useCookingSession(
         if (notesAfter) {
           setSessionNotes(notesAfter);
         }
+        setFinishConfirmationOpen(false);
         syncSessionState(result.session);
         setCompletedResult(result);
         setPhase('completed');
@@ -1974,6 +1647,7 @@ export function useCookingSession(
           return false;
         }
         if (error instanceof SessionOwnershipLostError || error instanceof RevisionConflictError) {
+          setFinishConfirmationOpen(false);
           syncOwnershipState(
             'read_only',
             'Control of this session moved to another tab before completion.',
@@ -2008,14 +1682,9 @@ export function useCookingSession(
     ],
   );
 
-  useEffect(() => {
-    triggerAutoCompleteRef.current = () => completeCookingSession({ personalRating: null });
-  }, [completeCookingSession]);
-
   /**
-   * UX-D1 post-completion enrichment: updates the existing cookingHistory entry's optional
-   * 1-5 rating and/or attaches a session note to that historyId without ever creating a
-   * duplicate cookingHistory row or modifying recipe-wide personalRatings/personalNotes.
+   * Post-completion enrichment: updates the finalized cookingHistory entry's optional 1-5 rating
+   * and/or attaches a session note to that historyId without ever creating a duplicate history row.
    */
   const enrichCompletedHistory = useCallback(
     async (params: { personalRating?: number | null; noteContent?: string }): Promise<boolean> => {
@@ -2067,66 +1736,6 @@ export function useCookingSession(
     },
     [clock, completedResult, historyRepo, notesRepo],
   );
-
-  /**
-   * UX-D1 safe final-task Undo recovery:
-   * Atomically reopens the just-completed session on the final task, removes the just-created
-   * history row (preventing duplicates on subsequent completion), unlinks and preserves all
-   * session notes, and reacquires D12 session ownership.
-   */
-  const undoFinalTaskCompletion = useCallback(async (): Promise<boolean> => {
-    if (reopeningRef.current || !completedResult) {
-      return false;
-    }
-    const { session: doneSession, history } = completedResult;
-    const tasks = doneSession.recipeSnapshot.tasks;
-    const targetTaskId = lastCompletedTaskId ?? tasks[tasks.length - 1]?.taskId ?? null;
-    if (!targetTaskId) {
-      return false;
-    }
-
-    const undoRes = undoTask(tasks, doneSession.taskStates, doneSession.timerStates, targetTaskId, {
-      reopenAsActive: true,
-    });
-    if (!undoRes.ok) {
-      return false;
-    }
-
-    reopeningRef.current = true;
-    try {
-      const manager = ensureLockManager();
-      const reopened = await sessionsRepo.reopenCompletedSessionForFinalTaskUndo({
-        sessionId: doneSession.sessionId,
-        historyId: history.historyId,
-        expectedSessionRevision: doneSession.revision,
-        taskStates: undoRes.taskStates,
-        currentTaskId: targetTaskId,
-        ownerTabId: manager.tabId,
-        now: clock.wallNowIso(),
-      });
-      if (!mountedRef.current) {
-        notifySameTabCookbookChange();
-        return true;
-      }
-      notifySameTabCookbookChange();
-      setCompletedResult(null);
-      setLastCompletedTaskId(null);
-      await activateSessionRecord(reopened.session, { isFreshStart: true });
-      setStatusAnnouncement('Reopened cooking session on the last task.');
-      return true;
-    } catch {
-      return false;
-    } finally {
-      reopeningRef.current = false;
-    }
-  }, [
-    activateSessionRecord,
-    clock,
-    completedResult,
-    ensureLockManager,
-    lastCompletedTaskId,
-    sessionsRepo,
-  ]);
 
   // Session notes CRUD (strictly session-scoped per S7-D4)
   const refreshSessionNotes = useCallback(async () => {
@@ -2207,23 +1816,11 @@ export function useCookingSession(
     return perm;
   }, [settingsRepo]);
 
-  const progress = useMemo<SessionProgressSummary>(() => {
+  const progress = useMemo<InstructionProgressSummary>(() => {
     if (!session) {
-      return {
-        totalTasks: 0,
-        completedCount: 0,
-        skippedCount: 0,
-        activeCount: 0,
-        readyCount: 0,
-        waitingCount: 0,
-        doneCount: 0,
-        completedPercent: 0,
-        skippedPercent: 0,
-        percentComplete: 0,
-        allDone: false,
-      };
+      return EMPTY_PROGRESS;
     }
-    return computeSessionProgress(session.recipeSnapshot.tasks, session.taskStates);
+    return computeInstructionProgress(session.recipeSnapshot.steps, session.taskStates);
   }, [session]);
 
   return {
@@ -2236,7 +1833,6 @@ export function useCookingSession(
     corruptedIssues,
     invalidSessionReason,
     completedResult,
-    canUndoFinalTaskCompletion: completedResult !== null,
     ownershipState,
     ownershipNotice,
     isOwner: ownershipState === 'owner',
@@ -2245,7 +1841,8 @@ export function useCookingSession(
     timerEngineState,
     expiredTimers,
     progress,
-    currentTaskId: session?.currentTaskId ?? null,
+    currentStepId: session?.currentTaskId ?? null,
+    finishConfirmationOpen,
     notificationSettings,
     audioStatus,
     browserNotificationPermission,
@@ -2258,26 +1855,20 @@ export function useCookingSession(
     startFreshSessionFromInvalid,
     discardCorruptedSessionAndStartFresh,
     takeOverOwnership,
-    focusTask,
-    startTaskById,
-    pauseTaskStopwatchById,
-    resumeTaskStopwatchById,
-    goToPrevInstruction,
-    goToNextInstruction,
-    setTaskInstructionCursor,
-    goToPreviousTask,
-    goToNextAvailableTask,
-    completeTaskById,
-    skipTaskById,
-    undoTaskById,
-    createAndStartTaskTimer,
-    startTaskTimer,
-    pauseTaskTimer,
-    resumeTaskTimer,
-    resetTaskTimer,
-    cancelTaskTimer,
+    focusStep,
+    goToPreviousStep,
+    goToNextStep,
+    finishStepById,
+    skipStepById,
+    undoStepById,
+    createAndStartStepTimer,
+    pauseStepTimer,
+    resumeStepTimer,
+    cancelStepTimer,
     snoozeExpiredTimer,
     dismissExpiredTimer,
+    openFinishConfirmation,
+    dismissFinishConfirmation,
     adjustServings,
     pauseSession,
     resumeSession,
@@ -2286,7 +1877,6 @@ export function useCookingSession(
     retrySave,
     completeCookingSession,
     enrichCompletedHistory,
-    undoFinalTaskCompletion,
     addSessionNote,
     updateSessionNote,
     deleteSessionNote,

@@ -10,36 +10,29 @@ import {
   type CookingBuddyDatabase,
 } from '@/database';
 import {
-  applyInitialTaskAutoStart,
-  buildInitialTaskStates,
+  buildInitialInstructionStates,
   buildRecipeSnapshot,
-  cancelTimer,
-  completeTask,
-  createEmptyStopwatchEngineState,
+  computeInstructionProgress,
   createEmptyTimerEngineState,
-  createTaskTimer,
+  createStepTimer,
   dismissTimerAlert,
   evaluateSnapshotAllergies,
+  finishInstruction,
   getExpiredTimers,
-  markTaskStarted,
-  pauseAllTaskStopwatches,
-  recoverStopwatchesAfterReload,
+  normalizeSessionToInstructionModel,
   recoverTimersAfterReload,
+  resolveAllTimersOnSessionFinish,
   SessionLockManager,
-  skipTask,
+  skipInstruction,
   snoozeTimer,
-  startTask,
-  startTaskStopwatch,
-  stopTimersForTask,
-  tickTaskStopwatches,
   tickTimers,
-  undoTask,
+  undoInstruction,
   validateStoredSessionSnapshot,
   type TimerClock,
 } from '@/services/cooking';
 import { buildLegacyV1Snapshot, buildSyntheticFullRecipe } from '../fixtures/cookingStudioFixtures';
 
-describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integration', () => {
+describe('Stage 7 Cooking Studio — V1 Instruction-Driven Persistence & Reliability Integration', () => {
   let db: CookingBuddyDatabase;
   let sessionsRepo: ReturnType<typeof createCookingSessionsRepository>;
   let historyRepo: ReturnType<typeof createCookingHistoryRepository>;
@@ -50,7 +43,7 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
 
   beforeEach(async () => {
     monoMs = 10_000;
-    wallMs = Date.parse('2026-12-12T12:00:00.000Z');
+    wallMs = Date.parse('2026-12-13T12:00:00.000Z');
     clock = {
       monotonicNowMs: () => monoMs,
       wallNowIso: () => new Date(wallMs).toISOString(),
@@ -67,16 +60,16 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     await db.delete();
   });
 
-  it('executes diamond DAG with parallel timers, Undo protection after cancelled dependent timer, simultaneous expiry, D13 recovery, and atomic completion', async () => {
+  it('executes instruction-driven workflow with multiple independent timers, simultaneous expiry, D13 recovery, and exactly-once atomic completion', async () => {
     const recipe = buildSyntheticFullRecipe();
     const snapshot = buildRecipeSnapshot({
       recipe,
-      catalogueVersion: '1.0.0',
+      catalogueVersion: '1.1.0',
       selectedServings: 6,
     });
     expect(validateStoredSessionSnapshot(snapshot).valid).toBe(true);
+    expect(snapshot.steps).toHaveLength(4);
 
-    // Start session & claim authoritative ownership (fencingToken = 1)
     const session = await sessionsRepo.startSession(
       {
         recipeId: recipe.recipeId,
@@ -98,60 +91,54 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     expect(acq.acquired).toBe(true);
     const owner = manager.getExpectedOwner()!;
 
-    // 1. Complete task-prep-base -> unlocks parallel branches task-simmer-gravy & task-toast-spices
-    let taskStates = buildInitialTaskStates(snapshot.tasks);
-    taskStates = completeTask(snapshot.tasks, taskStates, 'task-prep-base', clock.wallNowIso());
-    expect(taskStates['task-simmer-gravy']?.status).toBe('Ready');
-    expect(taskStates['task-toast-spices']?.status).toBe('Ready');
+    // 1. Finish step-1, undo step-1, re-finish step-1
+    let stepStates = buildInitialInstructionStates(snapshot.steps);
+    stepStates = finishInstruction(snapshot.steps, stepStates, 'step-1', clock.wallNowIso());
+    expect(computeInstructionProgress(snapshot.steps, stepStates).completedCount).toBe(1);
+    stepStates = undoInstruction(snapshot.steps, stepStates, 'step-1');
+    expect(computeInstructionProgress(snapshot.steps, stepStates).completedCount).toBe(0);
+    stepStates = finishInstruction(snapshot.steps, stepStates, 'step-1', clock.wallNowIso());
 
-    // 2. Start simultaneous timers on both parallel branches + mark startedAt
-    const validIds = new Set(snapshot.tasks.map((t) => t.taskId));
+    // 2. Create two simultaneous manual timers linked to step-2 and step-3
+    const validStepIds = new Set(snapshot.steps.map((s) => s.stepId));
     let timerState = createEmptyTimerEngineState();
-    ({ state: timerState } = createTaskTimer(
+    ({ state: timerState } = createStepTimer(
       timerState,
-      { taskId: 'task-simmer-gravy', durationSeconds: 120, timerId: 'tmr-gravy', autoStart: true },
-      validIds,
+      { taskId: 'step-2', durationSeconds: 120, label: 'Simmer gravy', timerId: 'tmr-gravy', autoStart: true },
+      validStepIds,
       clock,
     ));
-    ({ state: timerState } = createTaskTimer(
+    ({ state: timerState } = createStepTimer(
       timerState,
-      { taskId: 'task-toast-spices', durationSeconds: 120, timerId: 'tmr-spices', autoStart: true },
-      validIds,
+      { taskId: 'step-3', durationSeconds: 120, label: 'Toast spices', timerId: 'tmr-spices', autoStart: true },
+      validStepIds,
       clock,
     ));
-    taskStates = markTaskStarted(taskStates, 'task-simmer-gravy', clock.wallNowIso());
-    taskStates = markTaskStarted(taskStates, 'task-toast-spices', clock.wallNowIso());
 
-    // 3. Even if tmr-spices is cancelled, task-prep-base Undo remains BLOCKED because dependent execution started
-    const cancelledCheck = cancelTimer(timerState, 'tmr-spices');
-    expect(undoTask(snapshot.tasks, taskStates, cancelledCheck.timers, 'task-prep-base').ok).toBe(
-      false,
-    );
-
-    // 4. Advance monotonic clock by 120s while shifting Date.now() by +3h -> BOTH timers expire simultaneously
+    // 3. Advance monotonic clock by 120s while shifting Date.now() by +3h -> BOTH timers expire simultaneously
     wallMs += 3 * 60 * 60 * 1000;
     monoMs += 120_000;
     const tick = tickTimers(timerState, clock);
     timerState = tick.state;
     expect(tick.newlyExpiredTimerIds).toEqual(['tmr-gravy', 'tmr-spices']);
     expect(getExpiredTimers(timerState.timers)).toHaveLength(2);
-    // Neither task auto-completed on expiry
-    expect(taskStates['task-simmer-gravy']?.status).toBe('Ready');
-    expect(taskStates['task-toast-spices']?.status).toBe('Ready');
+    // Neither instruction auto-completed on expiry
+    expect(stepStates['step-2']?.status).toBe('Ready');
+    expect(stepStates['step-3']?.status).toBe('Ready');
 
-    // 5. Dismiss tmr-gravy and snooze tmr-spices independently
+    // 4. Dismiss tmr-gravy and snooze tmr-spices independently
     timerState = dismissTimerAlert(timerState, 'tmr-gravy', clock);
     timerState = snoozeTimer(timerState, 'tmr-spices', 60, clock);
     expect(timerState.timers['tmr-gravy']?.status).toBe('Dismissed');
     expect(timerState.timers['tmr-spices']?.status).toBe('Running');
     expect(timerState.timers['tmr-spices']?.snoozeCount).toBe(1);
 
-    // 6. Persist checkpoint, simulate hard crash & reload (D13): Running timer restores Paused at 60s
+    // 5. Persist checkpoint & verify D13 hard-crash reload recovery restores Paused at 60s
     const saved = await sessionsRepo.autosaveSession(
       session.sessionId,
       session.revision,
       {
-        taskStates,
+        taskStates: stepStates,
         timerStates: { ...timerState.timers },
         activeDurationSeconds: 120,
       },
@@ -161,19 +148,21 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     const recoveredTimers = recoverTimersAfterReload(reloaded!.timerStates);
     expect(recoveredTimers.timers['tmr-spices']?.status).toBe('Paused');
     expect(recoveredTimers.timers['tmr-spices']?.remainingSeconds).toBe(60);
+    expect(recoveredTimers.timers['tmr-spices']?.label).toBe('Toast spices');
 
-    // 7. Finish remaining tasks (Skip one branch, complete other + join) + add session note + atomic complete
-    taskStates = completeTask(snapshot.tasks, taskStates, 'task-simmer-gravy', clock.wallNowIso());
-    taskStates = skipTask(snapshot.tasks, taskStates, 'task-toast-spices', clock.wallNowIso());
-    taskStates = completeTask(
-      snapshot.tasks,
-      taskStates,
-      'task-combine-finish',
-      clock.wallNowIso(),
-    );
+    // 6. Finish step-2, skip step-3, finish step-4 -> canFinishCooking === true -> atomic complete
+    stepStates = finishInstruction(snapshot.steps, stepStates, 'step-2', clock.wallNowIso());
+    stepStates = skipInstruction(snapshot.steps, stepStates, 'step-3', clock.wallNowIso());
+    stepStates = finishInstruction(snapshot.steps, stepStates, 'step-4', clock.wallNowIso());
+    const finalProg = computeInstructionProgress(snapshot.steps, stepStates);
+    expect(finalProg.canFinishCooking).toBe(true);
+    expect(finalProg.completedCount).toBe(3);
+    expect(finalProg.skippedCount).toBe(1);
+
+    const resolvedTimers = resolveAllTimersOnSessionFinish(recoveredTimers, clock);
 
     await notesRepo.createNote(
-      { sessionId: session.sessionId, content: 'Toasting spices in parallel saved 5 minutes.' },
+      { sessionId: session.sessionId, content: 'Manual timers worked cleanly.' },
       { now: clock.wallNowIso(), expectedOwner: owner },
     );
 
@@ -182,8 +171,8 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
       saved.revision,
       {
         activeDurationSeconds: 240,
-        taskStates,
-        timerStates: { ...recoveredTimers.timers },
+        taskStates: stepStates,
+        timerStates: { ...resolvedTimers.timers },
         personalRating: 4,
       },
       { now: clock.wallNowIso(), expectedOwner: owner },
@@ -196,7 +185,7 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     expect(linkedNotes).toHaveLength(1);
     expect(linkedNotes[0]?.historyId).toBe(history.historyId);
 
-    // Verify D14 & S7-D4 invariants: snapshot unchanged & recipe-wide personalRatings untouched
+    // D14 & S7-D4 invariants: snapshot unchanged & recipe-wide personalRatings/personalNotes untouched
     expect(completedSession.recipeSnapshot.baseServings).toBe(4);
     expect(await db.personalRatings.count()).toBe(0);
     expect(await db.personalNotes.count()).toBe(0);
@@ -204,16 +193,40 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     manager.dispose();
   });
 
-  it('validates legacy v1 snapshots without live catalogue data and blocks stale owners after takeover', async () => {
+  it('normalizes legacy parallel-task sessions non-destructively and blocks stale owners after takeover (D12)', async () => {
     const legacy = buildLegacyV1Snapshot();
     expect(validateStoredSessionSnapshot(legacy).valid).toBe(true);
     const allergyEval = evaluateSnapshotAllergies(legacy, []);
     expect(allergyEval.canGuaranteeSafety).toBe(false);
 
     const session = await sessionsRepo.startSession(
-      { recipeId: legacy.recipeId, servings: 4, recipeSnapshot: legacy },
+      {
+        recipeId: legacy.recipeId,
+        servings: 4,
+        recipeSnapshot: legacy,
+        taskStates: {
+          'task-prep-base': {
+            taskId: 'task-prep-base',
+            status: 'Completed',
+            completedAt: clock.wallNowIso(),
+            skippedAt: null,
+          },
+          'task-simmer-gravy': {
+            taskId: 'task-simmer-gravy',
+            status: 'Active',
+            completedAt: null,
+            skippedAt: null,
+          },
+        },
+        currentTaskId: 'task-simmer-gravy',
+      },
       { now: clock.wallNowIso() },
     );
+
+    const normalized = normalizeSessionToInstructionModel(session);
+    expect(normalized.wasNormalizedFromLegacy).toBe(true);
+    expect(normalized.stepStates['step-1']?.status).toBe('Completed');
+    expect(normalized.currentStepId).toBe('step-2');
 
     const claim1 = await sessionsRepo.claimSessionOwnership({
       sessionId: session.sessionId,
@@ -224,7 +237,6 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     });
     expect(claim1.acquired).toBe(true);
 
-    // Expire lease and grant fencingToken = 2 to new tab
     wallMs += 15_000;
     const claim2 = await sessionsRepo.claimSessionOwnership({
       sessionId: session.sessionId,
@@ -235,7 +247,6 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
     });
     expect(claim2.acquired).toBe(true);
 
-    // Old tab cannot persist after takeover
     await expect(
       sessionsRepo.autosaveSession(
         session.sessionId,
@@ -244,141 +255,5 @@ describe('Stage 7 Cooking Studio — End-to-End Persistence & Reliability Integr
         { now: clock.wallNowIso(), expectedOwner: { ownerTabId: 'tab-old', fencingToken: 1 } },
       ),
     ).rejects.toThrow(SessionOwnershipLostError);
-  });
-
-  it('UX-D1 + UX-D3 + Finding 1: atomic final-task Undo reopens cleanly, preserves notes, prevents duplicate history, and stops linked timers on task finish', async () => {
-    const recipe = buildSyntheticFullRecipe();
-    const snapshot = buildRecipeSnapshot({
-      recipe,
-      catalogueVersion: '1.1.0',
-      selectedServings: 4,
-    });
-    const baseStates = buildInitialTaskStates(snapshot.tasks);
-    const { taskStates: initialStates, autoStartedTaskId } = applyInitialTaskAutoStart(
-      snapshot.tasks,
-      baseStates,
-      clock.wallNowIso(),
-    );
-    expect(autoStartedTaskId).toBe('task-prep-base');
-    expect(initialStates['task-prep-base']?.status).toBe('Active');
-
-    const session = await sessionsRepo.startSession(
-      {
-        recipeId: recipe.recipeId,
-        servings: 4,
-        recipeSnapshot: snapshot,
-        taskStates: initialStates,
-      },
-      { now: clock.wallNowIso() },
-    );
-
-    const claim = await sessionsRepo.claimSessionOwnership({
-      sessionId: session.sessionId,
-      ownerTabId: 'tab-ux',
-      lockMode: 'indexeddb_only',
-      now: clock.wallNowIso(),
-    });
-    expect(claim.acquired).toBe(true);
-    const owner = {
-      ownerTabId: 'tab-ux',
-      fencingToken: claim.acquired ? claim.ownership.fencingToken : 1,
-    };
-
-    // Start stopwatch + optional countdown on task-prep-base, tick 15s, then finish task -> both stop!
-    let sw = createEmptyStopwatchEngineState();
-    let taskStates = initialStates;
-    ({ stopwatchState: sw, taskStates } = startTaskStopwatch(
-      sw,
-      taskStates,
-      'task-prep-base',
-      clock,
-    ));
-    let timerState = createEmptyTimerEngineState();
-    ({ state: timerState } = createTaskTimer(
-      timerState,
-      { taskId: 'task-prep-base', durationSeconds: 180, timerId: 'tmr-prep', autoStart: true },
-      new Set(snapshot.tasks.map((t) => t.taskId)),
-      clock,
-    ));
-    monoMs += 15_000;
-    ({ stopwatchState: sw, taskStates } = tickTaskStopwatches(sw, taskStates, clock));
-    expect(taskStates['task-prep-base']?.stopwatchElapsedSeconds).toBe(15);
-
-    // Pause/reload check on stopwatches (D13)
-    const pausedSw = pauseAllTaskStopwatches(sw, taskStates, clock);
-    const recoveredSw = recoverStopwatchesAfterReload(pausedSw.taskStates);
-    expect(recoveredSw.taskStates['task-prep-base']?.stopwatchElapsedSeconds).toBe(15);
-    expect(recoveredSw.taskStates['task-prep-base']?.stopwatchRunning).toBe(false);
-
-    // Finding 1: finishing task-prep-base stops linked countdown timer
-    timerState = stopTimersForTask(timerState, 'task-prep-base', clock);
-    expect(timerState.timers['tmr-prep']?.status).toBe('Paused');
-
-    taskStates = completeTask(snapshot.tasks, taskStates, 'task-prep-base', clock.wallNowIso());
-    taskStates = startTask(snapshot.tasks, taskStates, 'task-simmer-gravy', clock.wallNowIso());
-    taskStates = completeTask(snapshot.tasks, taskStates, 'task-simmer-gravy', clock.wallNowIso());
-    taskStates = skipTask(snapshot.tasks, taskStates, 'task-toast-spices', clock.wallNowIso());
-    taskStates = completeTask(
-      snapshot.tasks,
-      taskStates,
-      'task-combine-finish',
-      clock.wallNowIso(),
-    );
-
-    await notesRepo.createNote(
-      { sessionId: session.sessionId, content: 'Note before auto-complete' },
-      { now: clock.wallNowIso(), expectedOwner: owner },
-    );
-
-    // Automatic completion creates 1 history entry with null rating
-    const done1 = await sessionsRepo.completeSession(
-      session.sessionId,
-      session.revision,
-      {
-        activeDurationSeconds: 120,
-        taskStates,
-        timerStates: { ...timerState.timers },
-        personalRating: null,
-      },
-      { now: clock.wallNowIso(), expectedOwner: owner },
-    );
-    expect(await db.cookingHistory.count()).toBe(1);
-
-    // Post-completion enrichment updates existing history row (no duplicate!)
-    const enriched = await historyRepo.updatePersonalRating(
-      done1.history.historyId,
-      done1.history.revision,
-      5,
-      { now: clock.wallNowIso() },
-    );
-    expect(enriched.personalRating).toBe(5);
-    expect(await db.cookingHistory.count()).toBe(1);
-
-    // Safe atomic final-task Undo reopens session, deletes reverted history, unlinks notes intact
-    const undoRes = undoTask(
-      snapshot.tasks,
-      done1.session.taskStates,
-      done1.session.timerStates,
-      'task-combine-finish',
-      { reopenAsActive: true },
-    );
-    expect(undoRes.ok).toBe(true);
-    if (!undoRes.ok) return;
-
-    const reopened = await sessionsRepo.reopenCompletedSessionForFinalTaskUndo({
-      sessionId: done1.session.sessionId,
-      historyId: done1.history.historyId,
-      expectedSessionRevision: done1.session.revision,
-      taskStates: undoRes.taskStates,
-      currentTaskId: 'task-combine-finish',
-      ownerTabId: 'tab-ux',
-      now: clock.wallNowIso(),
-    });
-    expect(reopened.session.status).toBe('Active');
-    expect(reopened.unlinkedNoteCount).toBe(1);
-    expect(await db.cookingHistory.count()).toBe(0);
-    const notesAfterUndo = await notesRepo.listBySessionId(session.sessionId);
-    expect(notesAfterUndo).toHaveLength(1);
-    expect(notesAfterUndo[0]?.historyId).toBeNull();
   });
 });
