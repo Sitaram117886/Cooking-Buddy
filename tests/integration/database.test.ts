@@ -1191,4 +1191,64 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
     expect(await sessionNotesRepo.listAllActiveLinkedToHistory()).toHaveLength(1);
     expect((await personalNotesRepo.listByRecipeId('cb-in-00102'))[0]?.noteId).toBe(pNote.noteId);
   });
+
+  it('Stage 9 S9-D1 defaultServings=1, permanent delete with D15 parent-dependent cascade, and full resetAllPersonalData', async () => {
+    // 1. S9-D1: Fresh initialization uses defaultServings = 1
+    const initialPrefs = await settingsRepo.getPreferences();
+    expect(initialPrefs.defaultServings).toBe(1);
+
+    // 2. Permanent delete of a deleted collection cascades atomically to its deleted membership without touching active rows
+    const activeCol = await collectionsRepo.createCollection({ name: 'Keep Me' }, { now: T0 });
+    const delCol = await collectionsRepo.createCollection({ name: 'Purge Me' }, { now: T0 });
+    const delMember = await collectionsRepo.addRecipeToCollection(
+      delCol.collectionId,
+      'cb-in-00201',
+      { now: T0 },
+    );
+    const softDel = await collectionsRepo.softDeleteCollection(
+      delCol.collectionId,
+      delCol.revision,
+      { now: T1 },
+    );
+
+    const purged = await metadataRepo.permanentlyDeleteRecentlyDeleted(softDel.deletedRecordId);
+    expect(purged.purgedDeletedRecordIds).toHaveLength(2);
+    expect(await db.collections.get(delCol.collectionId)).toBeUndefined();
+    expect(await db.collectionRecipes.get(delMember.id)).toBeUndefined();
+    expect(await collectionsRepo.getById(activeCol.collectionId)).toBeDefined();
+
+    // 3. Permanent group deletion for clearPlanner() removes all cleared planner rows cleanly
+    await mealPlannerRepo.addEntry(
+      { day: 'monday', mealSlot: 'breakfast', recipeId: 'cb-in-00201', servings: 2 },
+      { now: T1 },
+    );
+    await mealPlannerRepo.addEntry(
+      { day: 'tuesday', mealSlot: 'dinner', recipeId: 'cb-in-00202', servings: 3 },
+      { now: T1 },
+    );
+    const cleared = await mealPlannerRepo.clearPlanner({ now: T2 });
+    const purgedGroup = await metadataRepo.permanentlyDeleteRecentlyDeletedGroup(cleared.groupId);
+    expect(purgedGroup.purgedDeletedRecordIds).toHaveLength(2);
+    expect(await db.mealPlanEntries.toArray()).toHaveLength(0);
+
+    // 4. Full Reset All Data clears personal records and re-initializes defaultServings = 1 (S9-D1)
+    await settingsRepo.updatePreferences(
+      initialPrefs.revision,
+      { defaultServings: 6 },
+      { now: T1 },
+    );
+    await favouritesRepo.addFavourite('cb-in-00201', { now: T1 });
+    await metadataRepo.resetAllPersonalData({ now: T2 });
+
+    expect(await favouritesRepo.listActive()).toHaveLength(0);
+    expect(await collectionsRepo.listActive()).toHaveLength(0);
+    expect(await metadataRepo.listRecentlyDeleted()).toHaveLength(0);
+    const resetPrefs = await settingsRepo.getPreferences();
+    expect(resetPrefs.defaultServings).toBe(1);
+    expect(resetPrefs.spiceLevel).toBe('medium');
+    expect(resetPrefs.measurementSystem).toBe('metric');
+    const resetNotif = await settingsRepo.getNotificationSettings();
+    expect(resetNotif.selectedSound).toBe('classic_bell');
+    expect(resetNotif.snoozeDurationSeconds).toBe(60);
+  });
 });

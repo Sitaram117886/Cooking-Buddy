@@ -91,7 +91,7 @@ export function createDefaultPreferences(now: IsoTimestamp): PreferencesRecord {
     preferenceId: PREFERENCES_SINGLETON_ID,
     preferredCuisines: [],
     spiceLevel: 'medium',
-    defaultServings: 2,
+    defaultServings: 1,
     measurementSystem: 'metric',
     preferredDifficulty: 'any',
     cookingTimePreference: 'any',

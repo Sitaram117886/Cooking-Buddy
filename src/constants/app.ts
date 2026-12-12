@@ -1,5 +1,7 @@
 export const APP_NAME = 'Cooking Buddy' as const;
 export const APP_TAGLINE = 'Your friendly companion in the kitchen.' as const;
+/** Mirrors `version` in package.json (no fabricated release string). */
+export const APP_VERSION = '0.1.0' as const;
 
 export const VIEWPORT_BREAKPOINTS = {
   mobileMax: 639,

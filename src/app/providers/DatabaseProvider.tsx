@@ -5,6 +5,7 @@ import {
   db,
   dbChangeNotifier,
   initializeDatabase,
+  purgeExpiredRecentlyDeleted,
   RecordNotFoundError,
   restoreRecentlyDeletedRecord,
   type AllergyPreferenceRecord,
@@ -109,6 +110,10 @@ export function DatabaseProvider({
       try {
         await ensureDatabaseInitializedOnce(database);
         if (!active) return;
+        // Blueprint §13.2: non-blocking bounded expiry cleanup on launch (retries next launch if interrupted)
+        void purgeExpiredRecentlyDeleted(database, { batchSize: 100, notifier }).catch(() => {
+          // Cleanup errors must never block app startup or discard remaining data.
+        });
         await loadSnapshot();
         if (!active) return;
         setDbError(null);

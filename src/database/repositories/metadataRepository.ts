@@ -3,7 +3,10 @@ import { db, generateRecordId, nowIsoTimestamp, type CookingBuddyDatabase } from
 import { normalizeDatabaseError } from '../errors';
 import { DATABASE_METADATA_KEYS } from '../migrations';
 import {
+  permanentlyDeleteRecentlyDeletedGroup,
+  permanentlyDeleteRecentlyDeletedRecord,
   purgeExpiredRecentlyDeleted,
+  resetAllPersonalData,
   restoreRecentlyDeletedGroup,
   restoreRecentlyDeletedRecord,
 } from '../recentlyDeleted';
@@ -181,6 +184,20 @@ export function createMetadataRepository(
         batchSize: options?.batchSize,
         notifier,
       });
+    },
+
+    async permanentlyDeleteRecentlyDeleted(deletedRecordId: string): Promise<ExpiryCleanupResult> {
+      return permanentlyDeleteRecentlyDeletedRecord(database, deletedRecordId, { notifier });
+    },
+
+    async permanentlyDeleteRecentlyDeletedGroup(groupId: string): Promise<ExpiryCleanupResult> {
+      return permanentlyDeleteRecentlyDeletedGroup(database, groupId, { notifier });
+    },
+
+    async resetAllPersonalData(options?: {
+      now?: IsoTimestamp;
+    }): Promise<{ resetAt: IsoTimestamp }> {
+      return resetAllPersonalData(database, { now: options?.now, notifier });
     },
   };
 }

@@ -1,10 +1,26 @@
 import { z } from 'zod';
 import { dbChangeNotifier, nextRevision, type CrossTabChangeNotifier } from './concurrency';
-import { generateRecordId, nowIsoTimestamp, type CookingBuddyDatabase } from './db';
-import { normalizeDatabaseError, RecordNotFoundError } from './errors';
-import { nonEmptyIdSchema, recentlyDeletedRecordSchema, validateOrThrow } from './schemas';
 import {
+  createDefaultNotificationSettings,
+  createDefaultPreferences,
+  generateRecordId,
+  nowIsoTimestamp,
+  type CookingBuddyDatabase,
+} from './db';
+import { normalizeDatabaseError, RecordNotFoundError } from './errors';
+import {
+  browserNotificationPermissionSchema,
+  nonEmptyIdSchema,
+  notificationSettingsRecordSchema,
+  preferencesRecordSchema,
+  recentlyDeletedRecordSchema,
+  validateOrThrow,
+} from './schemas';
+import {
+  BROWSER_NOTIFICATION_PERMISSION_METADATA_KEY,
+  DATABASE_SCHEMA_VERSION,
   RECENTLY_DELETED_RETENTION_DAYS,
+  type BrowserNotificationPermission,
   type ExpiryCleanupResult,
   type IsoTimestamp,
   type RecentlyDeletedRecord,
@@ -668,6 +684,288 @@ export async function purgeExpiredRecentlyDeleted(
     }
 
     return { purgedDeletedRecordIds, purgedEntities };
+  } catch (error) {
+    throw normalizeDatabaseError(error);
+  }
+}
+
+/**
+ * Permanently deletes a single Recently Deleted record and any dependent child records
+ * in one atomic transaction (D15). Never deletes active (restored) live rows.
+ */
+export async function permanentlyDeleteRecentlyDeletedRecord(
+  database: CookingBuddyDatabase,
+  deletedRecordId: string,
+  options?: { notifier?: CrossTabChangeNotifier },
+): Promise<ExpiryCleanupResult> {
+  const validId = validateOrThrow(
+    nonEmptyIdSchema,
+    deletedRecordId,
+    'recentlyDeleted.deletedRecordId',
+  );
+  const notifier = options?.notifier ?? dbChangeNotifier;
+  const purgedDeletedRecordIds: string[] = [];
+  const purgedEntities: Array<{ table: SoftDeletableTableName; recordId: string }> = [];
+
+  try {
+    await database.transaction('rw', getRecoveryTransactionTables(database), async () => {
+      const target = await database.recentlyDeleted.get(validId);
+      if (!target) {
+        throw new RecordNotFoundError('recentlyDeleted', validId);
+      }
+
+      const toPurgeById = new Map<string, RecentlyDeletedRecord>([
+        [target.deletedRecordId, target],
+      ]);
+      const queue: RecentlyDeletedRecord[] = [target];
+      while (queue.length > 0) {
+        const current = queue.shift()!;
+        const dependents = await database.recentlyDeleted
+          .where('parentDeletedRecordId')
+          .equals(current.deletedRecordId)
+          .toArray();
+        for (const dep of dependents) {
+          if (!toPurgeById.has(dep.deletedRecordId)) {
+            toPurgeById.set(dep.deletedRecordId, dep);
+            queue.push(dep);
+          }
+        }
+      }
+
+      for (const rec of toPurgeById.values()) {
+        const deletedLiveRow = await purgeTypedTableRowIfSoftDeleted(
+          database,
+          rec.originalTable,
+          rec.originalRecordId,
+        );
+        if (deletedLiveRow) {
+          purgedEntities.push({
+            table: rec.originalTable,
+            recordId: rec.originalRecordId,
+          });
+        }
+        await database.recentlyDeleted.delete(rec.deletedRecordId);
+        purgedDeletedRecordIds.push(rec.deletedRecordId);
+      }
+    });
+
+    for (const item of purgedEntities) {
+      notifier.notify({
+        table: item.table,
+        recordId: item.recordId,
+        operation: 'purge',
+        revision: null,
+      });
+    }
+    if (purgedDeletedRecordIds.length > 0) {
+      notifier.notify({
+        table: 'recentlyDeleted',
+        recordId: validId,
+        operation: 'purge',
+        revision: null,
+      });
+    }
+
+    return { purgedDeletedRecordIds, purgedEntities };
+  } catch (error) {
+    throw normalizeDatabaseError(error);
+  }
+}
+
+/**
+ * Permanently deletes an entire Recently Deleted group (e.g., Clear Planner or parent + dependents)
+ * in one atomic transaction (D15). Never deletes active (restored) live rows.
+ */
+export async function permanentlyDeleteRecentlyDeletedGroup(
+  database: CookingBuddyDatabase,
+  groupId: string,
+  options?: { notifier?: CrossTabChangeNotifier },
+): Promise<ExpiryCleanupResult> {
+  const validGroupId = validateOrThrow(nonEmptyIdSchema, groupId, 'recentlyDeleted.groupId');
+  const notifier = options?.notifier ?? dbChangeNotifier;
+  const purgedDeletedRecordIds: string[] = [];
+  const purgedEntities: Array<{ table: SoftDeletableTableName; recordId: string }> = [];
+
+  try {
+    await database.transaction('rw', getRecoveryTransactionTables(database), async () => {
+      const entries = await database.recentlyDeleted
+        .where('groupId')
+        .equals(validGroupId)
+        .toArray();
+      if (entries.length === 0) {
+        throw new RecordNotFoundError('recentlyDeleted', validGroupId);
+      }
+
+      const toPurgeById = new Map<string, RecentlyDeletedRecord>();
+      const queue: RecentlyDeletedRecord[] = [];
+      for (const entry of entries) {
+        toPurgeById.set(entry.deletedRecordId, entry);
+        queue.push(entry);
+      }
+      while (queue.length > 0) {
+        const current = queue.shift()!;
+        const dependents = await database.recentlyDeleted
+          .where('parentDeletedRecordId')
+          .equals(current.deletedRecordId)
+          .toArray();
+        for (const dep of dependents) {
+          if (!toPurgeById.has(dep.deletedRecordId)) {
+            toPurgeById.set(dep.deletedRecordId, dep);
+            queue.push(dep);
+          }
+        }
+      }
+
+      for (const rec of toPurgeById.values()) {
+        const deletedLiveRow = await purgeTypedTableRowIfSoftDeleted(
+          database,
+          rec.originalTable,
+          rec.originalRecordId,
+        );
+        if (deletedLiveRow) {
+          purgedEntities.push({
+            table: rec.originalTable,
+            recordId: rec.originalRecordId,
+          });
+        }
+        await database.recentlyDeleted.delete(rec.deletedRecordId);
+        purgedDeletedRecordIds.push(rec.deletedRecordId);
+      }
+    });
+
+    for (const item of purgedEntities) {
+      notifier.notify({
+        table: item.table,
+        recordId: item.recordId,
+        operation: 'purge',
+        revision: null,
+      });
+    }
+    if (purgedDeletedRecordIds.length > 0) {
+      notifier.notify({
+        table: 'recentlyDeleted',
+        recordId: validGroupId,
+        operation: 'purge',
+        revision: null,
+      });
+    }
+
+    return { purgedDeletedRecordIds, purgedEntities };
+  } catch (error) {
+    throw normalizeDatabaseError(error);
+  }
+}
+
+function detectBrowserPermission(): BrowserNotificationPermission {
+  if (typeof Notification === 'undefined') {
+    return 'unsupported';
+  }
+  const perm = Notification.permission;
+  if (perm === 'default' || perm === 'granted' || perm === 'denied') {
+    return perm;
+  }
+  return 'unsupported';
+}
+
+/**
+ * Full transactional personal-data reset (Blueprint §4.2, §13.2, S9-D1):
+ * Clears all 16 IndexedDB stores and atomically re-initializes fresh default singletons
+ * (`defaultServings: 1`, `spiceLevel: 'medium'`, `measurementSystem: 'metric'`, `classic_bell`,
+ * 60s snooze) and schema metadata. Immutable bundled recipe catalogue is untouched.
+ * Has no ordinary Undo; UI must require two-step confirmation before calling.
+ */
+export async function resetAllPersonalData(
+  database: CookingBuddyDatabase,
+  options?: {
+    now?: IsoTimestamp;
+    browserNotificationPermission?: BrowserNotificationPermission;
+    notifier?: CrossTabChangeNotifier;
+  },
+): Promise<{ resetAt: IsoTimestamp }> {
+  const now = options?.now ?? nowIsoTimestamp();
+  const notifier = options?.notifier ?? dbChangeNotifier;
+  const permission = validateOrThrow(
+    browserNotificationPermissionSchema,
+    options?.browserNotificationPermission ?? detectBrowserPermission(),
+    'browserNotificationPermission',
+  );
+
+  try {
+    const allTables = [
+      database.favourites,
+      database.collections,
+      database.collectionRecipes,
+      database.personalNotes,
+      database.personalRatings,
+      database.cookingSessions,
+      database.cookingHistory,
+      database.sessionNotes,
+      database.mealPlanEntries,
+      database.customMeals,
+      database.preferences,
+      database.allergyPreferences,
+      database.notificationSettings,
+      database.recentlyDeleted,
+      database.backupMetadata,
+      database.databaseMetadata,
+    ];
+
+    await database.transaction('rw', allTables, async () => {
+      for (const table of allTables) {
+        await table.clear();
+      }
+
+      const defaultPrefs = validateOrThrow(
+        preferencesRecordSchema,
+        createDefaultPreferences(now),
+        'reset.preferences',
+      );
+      const defaultNotif = validateOrThrow(
+        notificationSettingsRecordSchema,
+        createDefaultNotificationSettings(now),
+        'reset.notificationSettings',
+      );
+
+      await database.preferences.add(defaultPrefs);
+      await database.notificationSettings.add(defaultNotif);
+      await database.databaseMetadata.bulkPut([
+        { key: 'schema_version', value: DATABASE_SCHEMA_VERSION, updatedAt: now },
+        { key: 'setup_status', value: 'initialized', updatedAt: now },
+        { key: 'last_migration_at', value: now, updatedAt: now },
+        { key: 'last_backup_at', value: null, updatedAt: now },
+        { key: BROWSER_NOTIFICATION_PERMISSION_METADATA_KEY, value: permission, updatedAt: now },
+      ]);
+    });
+
+    const notifiedTables = [
+      'favourites',
+      'collections',
+      'collectionRecipes',
+      'personalNotes',
+      'personalRatings',
+      'cookingSessions',
+      'cookingHistory',
+      'sessionNotes',
+      'mealPlanEntries',
+      'customMeals',
+      'preferences',
+      'allergyPreferences',
+      'notificationSettings',
+      'recentlyDeleted',
+      'backupMetadata',
+      'databaseMetadata',
+    ] as const;
+
+    for (const table of notifiedTables) {
+      notifier.notify({
+        table,
+        recordId: 'reset_all',
+        operation: 'purge',
+        revision: null,
+      });
+    }
+
+    return { resetAt: now };
   } catch (error) {
     throw normalizeDatabaseError(error);
   }
