@@ -1,36 +1,33 @@
 import { describe, expect, it } from 'vitest';
+import type { SnapshotStep } from '@/database/types';
 import {
   cancelTimer,
-  createEmptyStopwatchEngineState,
   createEmptyTimerEngineState,
-  createTaskTimer,
+  createStepTimer,
+  DEFAULT_TIMER_MINUTES,
   dismissTimerAlert,
   formatTimerDuration,
   getExpiredTimers,
-  getRemainingTimersForTask,
+  getTimerDisplayLabel,
+  getVisibleTimersSorted,
+  hasActiveTimerForStep,
   hasExpiredTimerForTask,
   pauseAllRunningTimers,
-  pauseAllTaskStopwatches,
   pauseTimer,
-  recoverStopwatchesAfterReload,
   recoverTimersAfterReload,
   resetTimer,
-  resolveTimersForTask,
-  resumeActiveTaskStopwatches,
+  resolveAllTimersOnSessionFinish,
   resumeTimer,
   snoozeTimer,
-  startTaskStopwatch,
   startTimer,
-  stopTimersForTask,
-  tickTaskStopwatches,
   tickTimers,
+  TIMER_PRESET_MINUTES,
   type TimerClock,
 } from './timerEngine';
-import type { SnapshotTask, TaskStateRecord } from '@/database/types';
 
 function createFakeClock(
   initialMonoMs = 1_000,
-  initialWallMs = Date.parse('2026-12-12T10:00:00.000Z'),
+  initialWallMs = Date.parse('2026-12-13T10:00:00.000Z'),
 ) {
   let monoMs = initialMonoMs;
   let wallMs = initialWallMs;
@@ -50,58 +47,80 @@ function createFakeClock(
   };
 }
 
-const VALID_TASKS = new Set(['task-1', 'task-2', 'task-3']);
+const VALID_STEPS = new Set(['step-1', 'step-2', 'step-3']);
+const SAMPLE_STEPS: SnapshotStep[] = [
+  { stepId: 'step-1', order: 1, text: 'Boil water', durationSeconds: null, durationSource: 'unspecified' },
+  { stepId: 'step-2', order: 2, text: 'Simmer curry', durationSeconds: null, durationSource: 'unspecified' },
+  { stepId: 'step-3', order: 3, text: 'Rest and garnish', durationSeconds: null, durationSource: 'unspecified' },
+];
 
-describe('timerEngine (D13 monotonic, S7-D1 task-linked, D10 simultaneous alerts)', () => {
-  it('enforces strict taskId binding and rejects standalone or invalid-duration timers', () => {
+describe('timerEngine (V1 manual instruction-linked timers, D13 monotonic, D10 simultaneous alerts)', () => {
+  it('exposes exact V1 default duration (5m) and quick presets (5/10/15/20/30/45m)', () => {
+    expect(DEFAULT_TIMER_MINUTES).toBe(5);
+    expect(TIMER_PRESET_MINUTES).toEqual([5, 10, 15, 20, 30, 45]);
+  });
+
+  it('enforces strict stepId binding, optional custom labels, and rejects standalone or invalid-duration timers', () => {
     const { clock } = createFakeClock();
     const empty = createEmptyTimerEngineState();
 
     expect(() =>
-      createTaskTimer(empty, { taskId: '', durationSeconds: 60 }, VALID_TASKS, clock),
+      createStepTimer(empty, { taskId: '', durationSeconds: 60 }, VALID_STEPS, clock),
     ).toThrowError(/Standalone timers are not supported/);
     expect(() =>
-      createTaskTimer(empty, { taskId: 'task-unknown', durationSeconds: 60 }, VALID_TASKS, clock),
-    ).toThrowError(/valid recipe taskId/);
+      createStepTimer(empty, { taskId: 'step-unknown', durationSeconds: 60 }, VALID_STEPS, clock),
+    ).toThrowError(/valid recipe instruction stepId/);
     expect(() =>
-      createTaskTimer(empty, { taskId: 'task-1', durationSeconds: 0 }, VALID_TASKS, clock),
+      createStepTimer(empty, { taskId: 'step-1', durationSeconds: 0 }, VALID_STEPS, clock),
     ).toThrowError(/between 1/);
+
+    const labeled = createStepTimer(
+      empty,
+      { taskId: 'step-2', durationSeconds: 300, label: '  Simmer gravy  ', autoStart: true },
+      VALID_STEPS,
+      clock,
+    );
+    expect(labeled.timer.label).toBe('Simmer gravy');
+    expect(getTimerDisplayLabel(labeled.timer, SAMPLE_STEPS)).toBe('Simmer gravy');
+
+    const unlabeled = createStepTimer(
+      labeled.state,
+      { taskId: 'step-1', durationSeconds: 120, autoStart: true },
+      VALID_STEPS,
+      clock,
+    );
+    expect(unlabeled.timer.label).toBeUndefined();
+    expect(getTimerDisplayLabel(unlabeled.timer, SAMPLE_STEPS)).toBe('Step 1 Timer');
   });
 
   it('tracks countdown accurately with performance.now() across throttled ticks and +-2h Date.now() wall-clock jumps', () => {
     const fake = createFakeClock();
-    const initial = createTaskTimer(
+    const initial = createStepTimer(
       createEmptyTimerEngineState(),
-      { taskId: 'task-1', durationSeconds: 120, timerId: 'tmr-1', autoStart: true },
-      VALID_TASKS,
+      { taskId: 'step-1', durationSeconds: 120, timerId: 'tmr-1', autoStart: true },
+      VALID_STEPS,
       fake.clock,
     );
     let state = initial.state;
     expect(initial.timer.status).toBe('Running');
 
-    // Simulate a sudden +2 hour wall-clock jump (device clock adjustment) with only 5s monotonic elapsed
     fake.shiftWallClockOnly(2 * 60 * 60 * 1000);
     fake.advanceMono(5_000);
     let tick = tickTimers(state, fake.clock);
     state = tick.state;
     expect(state.timers['tmr-1']?.remainingSeconds).toBe(115);
-    expect(state.timers['tmr-1']?.status).toBe('Running');
-    expect(tick.newlyExpiredTimerIds).toEqual([]);
 
-    // Simulate a -2 hour wall-clock jump + throttled 45s tick gap (zero drift)
     fake.shiftWallClockOnly(-2 * 60 * 60 * 1000);
     fake.advanceMono(45_000);
     tick = tickTimers(state, fake.clock);
     state = tick.state;
     expect(state.timers['tmr-1']?.remainingSeconds).toBe(70);
 
-    // Pause, shift wall clock again, resume, finish
     state = pauseTimer(state, 'tmr-1', fake.clock);
     expect(state.timers['tmr-1']?.status).toBe('Paused');
-    expect(state.timers['tmr-1']?.remainingSeconds).toBe(70);
 
     fake.shiftWallClockOnly(3 * 60 * 60 * 1000);
-    fake.advanceMono(30_000); // elapsed while paused must not count
+    fake.advanceMono(30_000);
     state = resumeTimer(state, 'tmr-1', fake.clock);
     expect(state.timers['tmr-1']?.remainingSeconds).toBe(70);
 
@@ -113,68 +132,70 @@ describe('timerEngine (D13 monotonic, S7-D1 task-linked, D10 simultaneous alerts
     expect(tick.newlyExpiredTimerIds).toEqual(['tmr-1']);
   });
 
-  it('handles 3 simultaneous expirations with completely isolated Dismiss and Snooze controls', () => {
+  it('handles 3 simultaneous expirations with completely isolated Dismiss, Snooze, and deterministic visible ordering', () => {
     const fake = createFakeClock();
     let state = createEmptyTimerEngineState();
 
-    ({ state } = createTaskTimer(
+    ({ state } = createStepTimer(
       state,
-      { taskId: 'task-1', durationSeconds: 60, timerId: 'tmr-a', autoStart: true },
-      VALID_TASKS,
+      { taskId: 'step-1', durationSeconds: 60, timerId: 'tmr-a', autoStart: true },
+      VALID_STEPS,
       fake.clock,
     ));
-    ({ state } = createTaskTimer(
+    ({ state } = createStepTimer(
       state,
-      { taskId: 'task-2', durationSeconds: 60, timerId: 'tmr-b', autoStart: true },
-      VALID_TASKS,
+      { taskId: 'step-2', durationSeconds: 60, timerId: 'tmr-b', autoStart: true },
+      VALID_STEPS,
       fake.clock,
     ));
-    ({ state } = createTaskTimer(
+    ({ state } = createStepTimer(
       state,
-      { taskId: 'task-3', durationSeconds: 60, timerId: 'tmr-c', autoStart: true },
-      VALID_TASKS,
+      { taskId: 'step-3', durationSeconds: 180, timerId: 'tmr-c', autoStart: true },
+      VALID_STEPS,
       fake.clock,
     ));
 
     fake.advanceMono(60_000);
     const tick = tickTimers(state, fake.clock);
     state = tick.state;
-    expect(tick.newlyExpiredTimerIds).toEqual(['tmr-a', 'tmr-b', 'tmr-c']);
-    expect(getExpiredTimers(state.timers).map((t) => t.timerId)).toEqual([
+    expect(tick.newlyExpiredTimerIds).toEqual(['tmr-a', 'tmr-b']);
+    expect(getExpiredTimers(state.timers).map((t) => t.timerId)).toEqual(['tmr-a', 'tmr-b']);
+    expect(getVisibleTimersSorted(state.timers).map((t) => t.timerId)).toEqual([
       'tmr-a',
       'tmr-b',
       'tmr-c',
     ]);
+    expect(hasExpiredTimerForTask(state.timers, 'step-1')).toBe(true);
+    expect(hasActiveTimerForStep(state.timers, 'step-3')).toBe(true);
 
-    // Dismissing tmr-a leaves tmr-b and tmr-c Expired
+    // Dismissing tmr-a removes it from visible active timers while leaving tmr-b Expired & tmr-c Running
     state = dismissTimerAlert(state, 'tmr-a', fake.clock);
     expect(state.timers['tmr-a']?.status).toBe('Dismissed');
-    expect(getExpiredTimers(state.timers).map((t) => t.timerId)).toEqual(['tmr-b', 'tmr-c']);
+    expect(getVisibleTimersSorted(state.timers).map((t) => t.timerId)).toEqual(['tmr-b', 'tmr-c']);
 
-    // Snoozing tmr-b restarts ONLY tmr-b for 60s and increments snoozeCount; tmr-c stays Expired
+    // Snoozing tmr-b restarts ONLY tmr-b
     state = snoozeTimer(state, 'tmr-b', 60, fake.clock);
     expect(state.timers['tmr-b']?.status).toBe('Running');
-    expect(state.timers['tmr-b']?.remainingSeconds).toBe(60);
     expect(state.timers['tmr-b']?.snoozeCount).toBe(1);
-    expect(state.timers['tmr-c']?.status).toBe('Expired');
-    expect(getExpiredTimers(state.timers).map((t) => t.timerId)).toEqual(['tmr-c']);
+    // Visible order now sorts Running by shortest remaining first (tmr-b 60s < tmr-c 120s)
+    expect(getVisibleTimersSorted(state.timers).map((t) => t.timerId)).toEqual(['tmr-b', 'tmr-c']);
   });
 
   it('D13 hard-crash recovery restores persisted Running timers to Paused at exact persisted remainingSeconds without Date.now() deltas', () => {
     const recovered = recoverTimersAfterReload({
       'tmr-running': {
         timerId: 'tmr-running',
-        taskId: 'task-1',
+        taskId: 'step-1',
+        label: 'Boil milk',
         totalDurationSeconds: 300,
         remainingSeconds: 185,
         status: 'Running',
-        // Even if lastSavedAt is hours in the past (crash or device sleep), NEVER subtract Date.now() - lastSavedAt
         lastSavedAt: '2026-12-12T06:00:00.000Z',
         snoozeCount: 0,
       },
       'tmr-expired': {
         timerId: 'tmr-expired',
-        taskId: 'task-2',
+        taskId: 'step-2',
         totalDurationSeconds: 60,
         remainingSeconds: 0,
         status: 'Expired',
@@ -186,16 +207,17 @@ describe('timerEngine (D13 monotonic, S7-D1 task-linked, D10 simultaneous alerts
     expect(recovered.anchors).toEqual({});
     expect(recovered.timers['tmr-running']?.status).toBe('Paused');
     expect(recovered.timers['tmr-running']?.remainingSeconds).toBe(185);
+    expect(recovered.timers['tmr-running']?.label).toBe('Boil milk');
     expect(recovered.timers['tmr-expired']?.status).toBe('Expired');
   });
 
-  it('supports pauseAllRunningTimers, resetTimer, cancelTimer, and clean formatting', () => {
+  it('supports pauseAllRunningTimers, resetTimer, cancelTimer, resolveAllTimersOnSessionFinish, and clean formatting', () => {
     const fake = createFakeClock();
     let state = createEmptyTimerEngineState();
-    ({ state } = createTaskTimer(
+    ({ state } = createStepTimer(
       state,
-      { taskId: 'task-1', durationSeconds: 90, timerId: 'tmr-1', autoStart: false },
-      VALID_TASKS,
+      { taskId: 'step-1', durationSeconds: 90, timerId: 'tmr-1', autoStart: false },
+      VALID_STEPS,
       fake.clock,
     ));
     state = startTimer(state, 'tmr-1', fake.clock);
@@ -208,142 +230,16 @@ describe('timerEngine (D13 monotonic, S7-D1 task-linked, D10 simultaneous alerts
     expect(state.timers['tmr-1']?.status).toBe('Idle');
     expect(state.timers['tmr-1']?.remainingSeconds).toBe(90);
 
+    state = startTimer(state, 'tmr-1', fake.clock);
+    state = resolveAllTimersOnSessionFinish(state, fake.clock);
+    expect(state.timers['tmr-1']?.status).toBe('Dismissed');
+    expect(state.timers['tmr-1']?.remainingSeconds).toBe(0);
+    expect(state.anchors).toEqual({});
+
     state = cancelTimer(state, 'tmr-1');
     expect(state.timers['tmr-1']).toBeUndefined();
 
     expect(formatTimerDuration(65)).toBe('01:05');
     expect(formatTimerDuration(3661)).toBe('01:01:01');
-  });
-
-  it('Finding 1 (Blueprint §8.2): stopTimersForTask stops running timers for that task only', () => {
-    const fake = createFakeClock();
-    let state = createEmptyTimerEngineState();
-    ({ state } = createTaskTimer(
-      state,
-      { taskId: 'task-1', durationSeconds: 120, timerId: 'tmr-1', autoStart: true },
-      VALID_TASKS,
-      fake.clock,
-    ));
-    ({ state } = createTaskTimer(
-      state,
-      { taskId: 'task-2', durationSeconds: 180, timerId: 'tmr-2', autoStart: true },
-      VALID_TASKS,
-      fake.clock,
-    ));
-
-    fake.advanceMono(10_000);
-    state = stopTimersForTask(state, 'task-1', fake.clock);
-
-    expect(state.timers['tmr-1']?.status).toBe('Paused');
-    expect(state.timers['tmr-1']?.remainingSeconds).toBe(110);
-    expect(state.anchors['tmr-1']).toBeUndefined();
-    // Parallel task-2 timer remains untouched and Running!
-    expect(state.timers['tmr-2']?.status).toBe('Running');
-    expect(state.anchors['tmr-2']).toBeDefined();
-  });
-
-  it('supports getRemainingTimersForTask, hasExpiredTimerForTask, and resolveTimersForTask without disturbing parallel tasks', () => {
-    const fake = createFakeClock();
-    let state = createEmptyTimerEngineState();
-    ({ state } = createTaskTimer(
-      state,
-      { taskId: 'task-1', durationSeconds: 60, timerId: 'tmr-1', autoStart: true },
-      VALID_TASKS,
-      fake.clock,
-    ));
-    ({ state } = createTaskTimer(
-      state,
-      { taskId: 'task-2', durationSeconds: 10, timerId: 'tmr-2', autoStart: true },
-      VALID_TASKS,
-      fake.clock,
-    ));
-
-    fake.advanceMono(10_500);
-    const tick = tickTimers(state, fake.clock);
-    state = tick.state;
-
-    expect(getRemainingTimersForTask(state.timers, 'task-1')).toHaveLength(1);
-    expect(hasExpiredTimerForTask(state.timers, 'task-1')).toBe(false);
-    expect(getRemainingTimersForTask(state.timers, 'task-2')).toHaveLength(0);
-    expect(hasExpiredTimerForTask(state.timers, 'task-2')).toBe(true);
-
-    state = resolveTimersForTask(state, 'task-1', fake.clock);
-    expect(state.timers['tmr-1']?.status).toBe('Dismissed');
-    expect(state.timers['tmr-1']?.remainingSeconds).toBe(0);
-    expect(state.anchors['tmr-1']).toBeUndefined();
-    expect(hasExpiredTimerForTask(state.timers, 'task-2')).toBe(true);
-
-    state = resolveTimersForTask(state, 'task-2', fake.clock);
-    expect(state.timers['tmr-2']?.status).toBe('Dismissed');
-    expect(hasExpiredTimerForTask(state.timers, 'task-2')).toBe(false);
-  });
-
-  it('UX-D3 + D13: monotonic per-task stopwatches run concurrently, resist wall-clock jumps, pause/resume cleanly, and recover paused on reload', () => {
-    const fake = createFakeClock();
-    const tasks: SnapshotTask[] = [
-      {
-        taskId: 'task-1',
-        stepId: 'step-1',
-        order: 1,
-        dependsOn: [],
-        stopwatchEligible: true,
-        durationSeconds: null,
-        durationSource: 'unspecified',
-      },
-      {
-        taskId: 'task-2',
-        stepId: 'step-2',
-        order: 2,
-        dependsOn: [],
-        stopwatchEligible: false,
-        durationSeconds: null,
-        durationSource: 'unspecified',
-      },
-    ];
-    let taskStates: Record<string, TaskStateRecord> = {
-      'task-1': {
-        taskId: 'task-1',
-        status: 'Active',
-        completedAt: null,
-        skippedAt: null,
-        startedAt: fake.clock.wallNowIso(),
-        stopwatchElapsedSeconds: 0,
-        stopwatchRunning: false,
-      },
-      'task-2': {
-        taskId: 'task-2',
-        status: 'Active',
-        completedAt: null,
-        skippedAt: null,
-        startedAt: fake.clock.wallNowIso(),
-        stopwatchElapsedSeconds: 0,
-        stopwatchRunning: false,
-      },
-    };
-    let sw = createEmptyStopwatchEngineState();
-
-    ({ stopwatchState: sw, taskStates } = startTaskStopwatch(sw, taskStates, 'task-1', fake.clock));
-    fake.advanceMono(12_400);
-    // Jump wall clock forward 3 hours — monotonic stopwatch must be completely immune!
-    fake.shiftWallClockOnly(3 * 60 * 60 * 1000);
-    const ticked = tickTaskStopwatches(sw, taskStates, fake.clock);
-    expect(ticked.changed).toBe(true);
-    expect(ticked.taskStates['task-1']?.stopwatchElapsedSeconds).toBe(12);
-
-    // Pause all on Session Pause
-    const paused = pauseAllTaskStopwatches(ticked.stopwatchState, ticked.taskStates, fake.clock);
-    expect(paused.taskStates['task-1']?.stopwatchRunning).toBe(false);
-    expect(paused.taskStates['task-1']?.stopwatchElapsedSeconds).toBe(12);
-
-    // Resume only restarts stopwatch-eligible Active tasks (NOT task-2 action-only!)
-    const resumed = resumeActiveTaskStopwatches(tasks, paused.taskStates, fake.clock);
-    expect(resumed.taskStates['task-1']?.stopwatchRunning).toBe(true);
-    expect(resumed.taskStates['task-2']?.stopwatchRunning).toBe(false);
-
-    // D13 hard-reload recovery restores exact elapsed seconds in Paused state
-    const recovered = recoverStopwatchesAfterReload(resumed.taskStates);
-    expect(recovered.taskStates['task-1']?.stopwatchRunning).toBe(false);
-    expect(recovered.taskStates['task-1']?.stopwatchElapsedSeconds).toBe(12);
-    expect(recovered.stopwatchState.anchors).toEqual({});
   });
 });

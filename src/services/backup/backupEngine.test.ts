@@ -292,6 +292,25 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
       personalRating: 5,
     });
 
+    // Also include an active instruction-driven session with a labeled manual step timer
+    const activeWithTimer = await sessionsRepo.startSession({
+      recipeId: 'cb-in-00053',
+      servings: 2,
+      recipeSnapshot: { ...enhancedSnapshot, recipeId: 'cb-in-00053' },
+      timerStates: {
+        'tmr-labeled-1': {
+          timerId: 'tmr-labeled-1',
+          taskId: 'step-1',
+          label: 'Boil tomatoes 5m',
+          totalDurationSeconds: 300,
+          remainingSeconds: 240,
+          status: 'Paused',
+          lastSavedAt: '2026-12-13T10:02:00.000Z',
+          snoozeCount: 0,
+        },
+      },
+    });
+
     const exported = await exportPersonalDataBackup(db, { catalogueVersion: '1.1.0' });
     const parsed = validateBackupJsonText(exported.jsonText);
     expect(parsed.valid).toBe(true);
@@ -305,6 +324,11 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
         stagingDbName,
         notifier,
       });
+
+      const targetSessions = createCookingSessionsRepository(targetDb, notifier);
+      const importedActive = await targetSessions.getById(activeWithTimer.sessionId);
+      expect(importedActive?.timerStates['tmr-labeled-1']?.label).toBe('Boil tomatoes 5m');
+      expect(importedActive?.timerStates['tmr-labeled-1']?.remainingSeconds).toBe(240);
 
       const targetHistory = createCookingHistoryRepository(targetDb, notifier);
       const targetNotes = createSessionNotesRepository(targetDb, notifier);

@@ -258,6 +258,7 @@ export const expectedSessionOwnerSchema = z.object({
 export const timerStateRecordSchema = z.object({
   timerId: nonEmptyIdSchema,
   taskId: nonEmptyIdSchema,
+  label: z.string().trim().min(1).max(80).optional(),
   totalDurationSeconds: z.number().int().positive(),
   remainingSeconds: z.number().int().min(0),
   status: timerRunStatusSchema,

@@ -42,7 +42,10 @@ import {
   type TaskStateRecord,
   type TimerStateRecord,
 } from '../types';
-import { InvalidTaskGraphError, validateTaskDag } from '@/services/cooking/taskDagEngine';
+import {
+  InvalidInstructionSetError,
+  validateSnapshotSteps,
+} from '@/services/cooking/instructionEngine';
 import { z } from 'zod';
 
 export const DEFAULT_SESSION_LEASE_MS = 12_000;
@@ -148,13 +151,13 @@ export async function assertSessionOwnershipInTransaction(
   return stored;
 }
 
-function validateSnapshotDagOrThrow(snapshot: CookingSessionRecipeSnapshot): void {
+function validateSnapshotStepsOrThrow(snapshot: CookingSessionRecipeSnapshot): void {
   try {
-    validateTaskDag(snapshot.tasks);
+    validateSnapshotSteps(snapshot.steps);
   } catch (error) {
-    if (error instanceof InvalidTaskGraphError) {
+    if (error instanceof InvalidInstructionSetError) {
       throw new ValidationError(
-        `Invalid task dependency graph in cookingSessions.recipeSnapshot: ${error.message}`,
+        `Invalid instruction steps in cookingSessions.recipeSnapshot: ${error.message}`,
         error.details.length > 0 ? error.details : [error.message],
         error,
       );
@@ -522,7 +525,7 @@ export function createCookingSessionsRepository(
           `Snapshot recipeId (${validSnapshot.recipeId}) must match session recipeId (${validRecipeId}).`,
         );
       }
-      validateSnapshotDagOrThrow(validSnapshot);
+      validateSnapshotStepsOrThrow(validSnapshot);
 
       const defaultTaskStates: Record<string, TaskStateRecord> = {};
       if (input.taskStates) {
@@ -531,10 +534,10 @@ export function createCookingSessionsRepository(
           validateOrThrow(taskStatesMapSchema, input.taskStates, 'cookingSessions.taskStates'),
         );
       } else {
-        for (const task of validSnapshot.tasks) {
-          defaultTaskStates[task.taskId] = {
-            taskId: task.taskId,
-            status: task.dependsOn.length === 0 ? 'Ready' : 'Waiting',
+        for (const step of validSnapshot.steps) {
+          defaultTaskStates[step.stepId] = {
+            taskId: step.stepId,
+            status: 'Ready',
             completedAt: null,
             skippedAt: null,
             startedAt: null,
@@ -563,7 +566,7 @@ export function createCookingSessionsRepository(
           currentTaskId:
             input.currentTaskId !== undefined
               ? input.currentTaskId
-              : (validSnapshot.tasks[0]?.taskId ?? null),
+              : (validSnapshot.steps[0]?.stepId ?? null),
           recipeSnapshot: validSnapshot,
           sessionDataVersion: 1,
           deletedAt: null,
@@ -636,7 +639,7 @@ export function createCookingSessionsRepository(
           `Snapshot recipeId (${validSnapshot.recipeId}) must match session recipeId (${validRecipeId}).`,
         );
       }
-      validateSnapshotDagOrThrow(validSnapshot);
+      validateSnapshotStepsOrThrow(validSnapshot);
 
       const defaultTaskStates: Record<string, TaskStateRecord> = {};
       if (input.taskStates) {
@@ -645,10 +648,10 @@ export function createCookingSessionsRepository(
           validateOrThrow(taskStatesMapSchema, input.taskStates, 'cookingSessions.taskStates'),
         );
       } else {
-        for (const task of validSnapshot.tasks) {
-          defaultTaskStates[task.taskId] = {
-            taskId: task.taskId,
-            status: task.dependsOn.length === 0 ? 'Ready' : 'Waiting',
+        for (const step of validSnapshot.steps) {
+          defaultTaskStates[step.stepId] = {
+            taskId: step.stepId,
+            status: 'Ready',
             completedAt: null,
             skippedAt: null,
             startedAt: null,
@@ -677,7 +680,7 @@ export function createCookingSessionsRepository(
           currentTaskId:
             input.currentTaskId !== undefined
               ? input.currentTaskId
-              : (validSnapshot.tasks[0]?.taskId ?? null),
+              : (validSnapshot.steps[0]?.stepId ?? null),
           recipeSnapshot: validSnapshot,
           sessionDataVersion: 1,
           deletedAt: null,

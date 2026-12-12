@@ -137,33 +137,46 @@ describe('snapshotBuilder (D14 & S7-D6)', () => {
     expect(enhancedResult.valid).toBe(true);
   });
 
-  it('rejects malformed snapshots and snapshots with cyclic task DAGs cleanly without throwing', () => {
+  it('maps recipe.steps[] 1:1 into flat zero-dependency execution units and rejects duplicate stepIds cleanly without throwing', () => {
     expect(validateStoredSessionSnapshot({ snapshotVersion: 99 }).valid).toBe(false);
 
-    const cyclic = buildLegacyV1Snapshot({
-      tasks: [
+    const enhanced = buildRecipeSnapshot({
+      recipe: buildSyntheticFullRecipe(),
+      catalogueVersion: '1.1.0',
+      selectedServings: 4,
+      dictionary: SAMPLE_DICTIONARY,
+      allergensFile: SAMPLE_ALLERGENS,
+      allergenMappingsFile: SAMPLE_MAPPINGS,
+    });
+    expect(enhanced.tasks).toHaveLength(enhanced.steps.length);
+    for (let i = 0; i < enhanced.steps.length; i += 1) {
+      expect(enhanced.tasks[i]?.taskId).toBe(enhanced.steps[i]?.stepId);
+      expect(enhanced.tasks[i]?.dependsOn).toEqual([]);
+      expect(enhanced.tasks[i]?.durationSeconds).toBeNull();
+    }
+
+    const dupSteps = buildLegacyV1Snapshot({
+      steps: [
         {
-          taskId: 't1',
           stepId: 'step-1',
           order: 1,
-          dependsOn: ['t2'],
+          text: 'Step A',
           durationSeconds: null,
           durationSource: 'unspecified',
         },
         {
-          taskId: 't2',
-          stepId: 'step-2',
+          stepId: 'step-1',
           order: 2,
-          dependsOn: ['t1'],
+          text: 'Step B',
           durationSeconds: null,
           durationSource: 'unspecified',
         },
       ],
     });
-    const result = validateStoredSessionSnapshot(cyclic);
+    const result = validateStoredSessionSnapshot(dupSteps);
     expect(result.valid).toBe(false);
     if (!result.valid) {
-      expect(result.issues[0]).toMatch(/Cyclic dependency/);
+      expect(result.issues[0]).toMatch(/Duplicate step IDs/);
     }
   });
 

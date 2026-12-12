@@ -1253,29 +1253,27 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
     expect(resetNotif.snoozeDurationSeconds).toBe(60);
   });
 
-  it('enforces Stage 7 DAG validation, atomic pauseActiveAndStartSession, and D12 persistence-boundary fencing tokens', async () => {
-    const cyclicSnap = buildSampleSnapshot('cb-in-00060', '1.1.0');
-    cyclicSnap.tasks = [
+  it('enforces Stage 7 snapshot step validation, atomic pauseActiveAndStartSession, and D12 persistence-boundary fencing tokens', async () => {
+    const dupStepsSnap = buildSampleSnapshot('cb-in-00060', '1.1.0');
+    dupStepsSnap.steps = [
       {
-        taskId: 't1',
         stepId: 'step-1',
         order: 1,
-        dependsOn: ['t2'],
+        text: 'Step A',
         durationSeconds: null,
         durationSource: 'unspecified',
       },
       {
-        taskId: 't2',
         stepId: 'step-1',
         order: 2,
-        dependsOn: ['t1'],
+        text: 'Step B',
         durationSeconds: null,
         durationSource: 'unspecified',
       },
     ];
     await expect(
       cookingSessionsRepo.startSession(
-        { recipeId: 'cb-in-00060', servings: 2, recipeSnapshot: cyclicSnap },
+        { recipeId: 'cb-in-00060', servings: 2, recipeSnapshot: dupStepsSnap },
         { now: T0 },
       ),
     ).rejects.toThrow(ValidationError);
@@ -1288,7 +1286,8 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
         timerStates: {
           'tmr-1': {
             timerId: 'tmr-1',
-            taskId: 'task-1',
+            taskId: 'step-1',
+            label: 'Simmer gravy',
             totalDurationSeconds: 180,
             remainingSeconds: 120,
             status: 'Running',

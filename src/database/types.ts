@@ -200,7 +200,10 @@ export function getSessionOwnershipMetadataKey(sessionId: string): string {
 
 export interface TimerStateRecord {
   timerId: string;
+  /** Originating recipe stepId (named taskId for Dexie v1 backwards compatibility). */
   taskId: string;
+  /** Optional display label for user-created manual timers (e.g., "Simmer gravy"). */
+  label?: string;
   totalDurationSeconds: number;
   remainingSeconds: number;
   status: TimerRunStatus;

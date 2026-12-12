@@ -1,13 +1,9 @@
 import { generateRecordId } from '@/database/db';
-import type {
-  IsoTimestamp,
-  SnapshotTask,
-  TaskStateRecord,
-  TimerStateRecord,
-} from '@/database/types';
-import { isTaskStopwatchEligible } from './taskDagEngine';
+import type { IsoTimestamp, SnapshotStep, TimerStateRecord } from '@/database/types';
 
 export const MAX_TIMER_DURATION_SECONDS = 24 * 60 * 60; // 24 hours
+export const DEFAULT_TIMER_MINUTES = 5;
+export const TIMER_PRESET_MINUTES = [5, 10, 15, 20, 30, 45] as const;
 
 export interface TimerClock {
   /** Monotonic elapsed clock (defaults to performance.now(); immune to wall-clock jumps). */
@@ -70,23 +66,24 @@ export function recoverTimersAfterReload(
 }
 
 /**
- * S7-D1: Creates a timer strictly bound to an existing recipe task (`taskId`).
- * Rejects missing/unknown task IDs (zero standalone timers) and invalid durations.
+ * Creates a manual countdown timer strictly linked to its originating recipe instruction (`stepId`,
+ * stored in `TimerStateRecord.taskId` for Dexie v1 compatibility). Zero standalone timers.
  */
 export function createTaskTimer(
   state: TimerEngineState,
   params: {
     taskId: string;
     durationSeconds: number;
+    label?: string;
     timerId?: string;
     autoStart?: boolean;
   },
-  validTaskIds: ReadonlySet<string>,
+  validStepIds: ReadonlySet<string>,
   clock: TimerClock = defaultTimerClock,
 ): { state: TimerEngineState; timer: TimerStateRecord } {
-  if (!params.taskId || !validTaskIds.has(params.taskId)) {
+  if (!params.taskId || !validStepIds.has(params.taskId)) {
     throw new Error(
-      `Timer must be linked to a valid recipe taskId (received "${params.taskId}"). Standalone timers are not supported.`,
+      `Timer must be linked to a valid recipe instruction stepId (received "${params.taskId}"). Standalone timers are not supported.`,
     );
   }
   const duration = Math.round(params.durationSeconds);
@@ -96,11 +93,13 @@ export function createTaskTimer(
     );
   }
 
+  const trimmedLabel = params.label?.trim().slice(0, 80);
   const timerId = params.timerId ?? generateRecordId('tmr');
   const nowIso = clock.wallNowIso();
   const baseTimer: TimerStateRecord = {
     timerId,
     taskId: params.taskId,
+    ...(trimmedLabel ? { label: trimmedLabel } : {}),
     totalDurationSeconds: duration,
     remainingSeconds: duration,
     status: 'Idle',
@@ -122,6 +121,9 @@ export function createTaskTimer(
     timer: nextState.timers[timerId]!,
   };
 }
+
+/** Semantic alias for instruction-driven Cooking Studio callers. */
+export const createStepTimer = createTaskTimer;
 
 /** Computes exact remaining milliseconds for a timer using its monotonic anchor. */
 export function computeRemainingMs(
@@ -191,7 +193,6 @@ export function tickTimers(
     }
     const anchor = state.anchors[timerId];
     if (!anchor) {
-      // Defensive: re-anchor if a running timer somehow lacks a runtime anchor
       nextAnchors[timerId] = {
         timerId,
         anchorMonotonicMs: clock.monotonicNowMs(),
@@ -284,93 +285,59 @@ export function pauseAllRunningTimers(
 }
 
 /**
- * Blueprint §8.2 (Finding 1 fix): stops all active/running countdown timers linked to
- * `taskId` when that task is completed or skipped, freezing their exact remaining time.
+ * Resolves all remaining non-dismissed timers when the user explicitly confirms Finish Cooking
+ * on the entire recipe, ensuring no background alerts or running countdowns leak past completion.
  */
-export function stopTimersForTask(
+export function resolveAllTimersOnSessionFinish(
   state: TimerEngineState,
-  taskId: string,
-  clock: TimerClock = defaultTimerClock,
-): TimerEngineState {
-  let next = state;
-  for (const timer of Object.values(state.timers)) {
-    if (timer.taskId === taskId && timer.status === 'Running') {
-      next = pauseTimer(next, timer.timerId, clock);
-    }
-  }
-  return next;
-}
-
-/**
- * Returns all countdown timers linked to `taskId` that still have remaining time
- * (`Running` or `Paused` with `remainingSeconds > 0`), used to trigger Early Completion Confirmation.
- */
-export function getRemainingTimersForTask(
-  timers: Readonly<Record<string, TimerStateRecord>>,
-  taskId: string,
-): TimerStateRecord[] {
-  return Object.values(timers).filter(
-    (timer) =>
-      timer.taskId === taskId &&
-      (timer.status === 'Running' || timer.status === 'Paused') &&
-      timer.remainingSeconds > 0,
-  );
-}
-
-/**
- * Returns true if any timer linked to `taskId` is currently in `Expired` status
- * (drives independent per-task neon-blue expiry highlight).
- */
-export function hasExpiredTimerForTask(
-  timers: Readonly<Record<string, TimerStateRecord>>,
-  taskId: string,
-): boolean {
-  return Object.values(timers).some(
-    (timer) => timer.taskId === taskId && timer.status === 'Expired',
-  );
-}
-
-/**
- * Atomically resolves all active/paused/expired countdown timers linked to `taskId` when the
- * user explicitly completes (including confirmed early completion) or skips that task:
- * - Stops running timers, discards remaining countdown (`remainingSeconds: 0`), and transitions
- *   `Running | Paused | Expired | Idle` timers for `taskId` to `Dismissed`.
- * - Leaves all timers linked to other parallel tasks completely untouched.
- */
-export function resolveTimersForTask(
-  state: TimerEngineState,
-  taskId: string,
   clock: TimerClock = defaultTimerClock,
 ): TimerEngineState {
   let changed = false;
   const nextTimers: Record<string, TimerStateRecord> = { ...state.timers };
-  const nextAnchors: Record<string, RuntimeTimerAnchor> = { ...state.anchors };
   const nowIso = clock.wallNowIso();
 
   for (const [timerId, timer] of Object.entries(state.timers)) {
-    if (timer.taskId !== taskId) {
-      continue;
-    }
-    if (timer.status !== 'Dismissed' || timer.remainingSeconds > 0 || nextAnchors[timerId]) {
+    if (timer.status !== 'Dismissed' || timer.remainingSeconds > 0) {
       nextTimers[timerId] = {
         ...timer,
         remainingSeconds: 0,
         status: 'Dismissed',
         lastSavedAt: nowIso,
       };
-      delete nextAnchors[timerId];
       changed = true;
     }
   }
 
-  if (!changed) {
+  if (!changed && Object.keys(state.anchors).length === 0) {
     return state;
   }
 
   return {
     timers: nextTimers,
-    anchors: nextAnchors,
+    anchors: {},
   };
+}
+
+/** Returns true if any timer linked to `stepId` is currently in `Expired` status. */
+export function hasExpiredTimerForTask(
+  timers: Readonly<Record<string, TimerStateRecord>>,
+  stepId: string,
+): boolean {
+  return Object.values(timers).some(
+    (timer) => timer.taskId === stepId && timer.status === 'Expired',
+  );
+}
+
+/** Returns true if any timer linked to `stepId` is currently `Running`, `Paused`, or `Expired`. */
+export function hasActiveTimerForStep(
+  timers: Readonly<Record<string, TimerStateRecord>>,
+  stepId: string,
+): boolean {
+  return Object.values(timers).some(
+    (timer) =>
+      timer.taskId === stepId &&
+      (timer.status === 'Running' || timer.status === 'Paused' || timer.status === 'Expired'),
+  );
 }
 
 /** Resumes a Paused or Idle timer cleanly from its stored remainingSeconds. */
@@ -412,7 +379,7 @@ export function resetTimer(
   };
 }
 
-/** Removes a timer from active timer states (note: caller preserves task.startedAt!). */
+/** Removes a timer permanently from active timer states when cancelled by the user. */
 export function cancelTimer(state: TimerEngineState, timerId: string): TimerEngineState {
   if (!state.timers[timerId]) {
     return state;
@@ -424,9 +391,7 @@ export function cancelTimer(state: TimerEngineState, timerId: string): TimerEngi
   return { timers: nextTimers, anchors: nextAnchors };
 }
 
-/**
- * Snoozes a single Expired timer independently without affecting any other timer (Blueprint §8.2, D10).
- */
+/** Snoozes a single Expired timer independently without affecting any other timer (Blueprint §8.3, D10). */
 export function snoozeTimer(
   state: TimerEngineState,
   timerId: string,
@@ -463,7 +428,7 @@ export function snoozeTimer(
   };
 }
 
-/** Dismisses a single Expired timer alert without affecting other alerts or auto-completing any task. */
+/** Acknowledges/dismisses a single Expired timer alert without completing any instruction or recipe. */
 export function dismissTimerAlert(
   state: TimerEngineState,
   timerId: string,
@@ -500,6 +465,55 @@ export function getExpiredTimers(
     );
 }
 
+/**
+ * Returns all visible (non-dismissed) user-created timers sorted deterministically:
+ * Expired pinned first, then Running (shortest remaining first), then Paused / Idle.
+ */
+export function getVisibleTimersSorted(
+  timers: Readonly<Record<string, TimerStateRecord>>,
+): TimerStateRecord[] {
+  const rank = (status: TimerStateRecord['status']): number => {
+    switch (status) {
+      case 'Expired':
+        return 0;
+      case 'Running':
+        return 1;
+      case 'Paused':
+        return 2;
+      case 'Idle':
+        return 3;
+      case 'Dismissed':
+        return 4;
+    }
+  };
+
+  return Object.values(timers)
+    .filter((timer) => timer.status !== 'Dismissed')
+    .sort((a, b) => {
+      const rankDiff = rank(a.status) - rank(b.status);
+      if (rankDiff !== 0) return rankDiff;
+      if (a.status === 'Running' && b.status === 'Running') {
+        if (a.remainingSeconds !== b.remainingSeconds) {
+          return a.remainingSeconds - b.remainingSeconds;
+        }
+      }
+      return a.lastSavedAt.localeCompare(b.lastSavedAt) || a.timerId.localeCompare(b.timerId);
+    });
+}
+
+/** Returns a readable timer display name, preferring user-entered label or falling back to `"Step N Timer"`. */
+export function getTimerDisplayLabel(
+  timer: TimerStateRecord,
+  steps: readonly SnapshotStep[],
+): string {
+  const trimmed = timer.label?.trim();
+  if (trimmed) {
+    return trimmed;
+  }
+  const step = steps.find((s) => s.stepId === timer.taskId);
+  return step ? `Step ${step.order} Timer` : 'Cooking Timer';
+}
+
 /** Returns true if at least one timer is actively counting down. */
 export function hasRunningTimers(timers: Readonly<Record<string, TimerStateRecord>>): boolean {
   return Object.values(timers).some((timer) => timer.status === 'Running');
@@ -517,251 +531,4 @@ export function formatTimerDuration(totalSeconds: number): string {
     return `${String(hours).padStart(2, '0')}:${mm}:${ss}`;
   }
   return `${mm}:${ss}`;
-}
-
-/* ============================================================================
- * UX-D3 + D13: Independent Monotonic Per-Task Stopwatch Engine
- *
- * Uses strictly `performance.now()` (via TimerClock.monotonicNowMs) for elapsed
- * deltas, NEVER wall-clock `Date.now()`. After hard crash/reload, every running
- * stopwatch recovers in Paused state at its last persisted `stopwatchElapsedSeconds`.
- * ============================================================================ */
-
-export interface RuntimeStopwatchAnchor {
-  readonly taskId: string;
-  readonly anchorMonotonicMs: number;
-  readonly anchorElapsedMs: number;
-}
-
-export interface StopwatchEngineState {
-  readonly anchors: Readonly<Record<string, RuntimeStopwatchAnchor>>;
-}
-
-export function createEmptyStopwatchEngineState(): StopwatchEngineState {
-  return { anchors: {} };
-}
-
-/**
- * D13 crash/reload recovery for task stopwatches:
- * Resets `stopwatchRunning` to `false` on every task and clears runtime anchors while
- * preserving exact persisted `stopwatchElapsedSeconds` (zero wall-clock Date.now() delta).
- */
-export function recoverStopwatchesAfterReload(
-  persistedTaskStates: Readonly<Record<string, TaskStateRecord>>,
-): {
-  taskStates: Record<string, TaskStateRecord>;
-  stopwatchState: StopwatchEngineState;
-} {
-  const nextStates: Record<string, TaskStateRecord> = {};
-  for (const [taskId, state] of Object.entries(persistedTaskStates)) {
-    nextStates[taskId] = {
-      ...state,
-      stopwatchElapsedSeconds: Math.max(0, Math.floor(state.stopwatchElapsedSeconds ?? 0)),
-      stopwatchRunning: false,
-    };
-  }
-  return {
-    taskStates: nextStates,
-    stopwatchState: createEmptyStopwatchEngineState(),
-  };
-}
-
-/** Starts (or re-anchors) the monotonic stopwatch for a single stopwatch-eligible task. */
-export function startTaskStopwatch(
-  stopwatchState: StopwatchEngineState,
-  taskStates: Readonly<Record<string, TaskStateRecord>>,
-  taskId: string,
-  clock: TimerClock = defaultTimerClock,
-): {
-  stopwatchState: StopwatchEngineState;
-  taskStates: Record<string, TaskStateRecord>;
-} {
-  const state = taskStates[taskId];
-  if (!state) {
-    return { stopwatchState, taskStates: { ...taskStates } };
-  }
-  const baseElapsedSec = Math.max(0, Math.floor(state.stopwatchElapsedSeconds ?? 0));
-  const nowMono = clock.monotonicNowMs();
-
-  return {
-    stopwatchState: {
-      anchors: {
-        ...stopwatchState.anchors,
-        [taskId]: {
-          taskId,
-          anchorMonotonicMs: nowMono,
-          anchorElapsedMs: baseElapsedSec * 1000,
-        },
-      },
-    },
-    taskStates: {
-      ...taskStates,
-      [taskId]: {
-        ...state,
-        stopwatchElapsedSeconds: baseElapsedSec,
-        stopwatchRunning: true,
-      },
-    },
-  };
-}
-
-/** Advances all running task stopwatches independently using monotonic elapsed time. */
-export function tickTaskStopwatches(
-  stopwatchState: StopwatchEngineState,
-  taskStates: Readonly<Record<string, TaskStateRecord>>,
-  clock: TimerClock = defaultTimerClock,
-): {
-  stopwatchState: StopwatchEngineState;
-  taskStates: Record<string, TaskStateRecord>;
-  changed: boolean;
-} {
-  let changed = false;
-  const nextTaskStates: Record<string, TaskStateRecord> = { ...taskStates };
-  const nextAnchors: Record<string, RuntimeStopwatchAnchor> = { ...stopwatchState.anchors };
-  const nowMono = clock.monotonicNowMs();
-
-  for (const [taskId, state] of Object.entries(taskStates)) {
-    if (!state.stopwatchRunning || state.status !== 'Active') {
-      if (nextAnchors[taskId]) {
-        delete nextAnchors[taskId];
-        changed = true;
-      }
-      continue;
-    }
-
-    const anchor = stopwatchState.anchors[taskId];
-    if (!anchor) {
-      const baseSec = Math.max(0, Math.floor(state.stopwatchElapsedSeconds ?? 0));
-      nextAnchors[taskId] = {
-        taskId,
-        anchorMonotonicMs: nowMono,
-        anchorElapsedMs: baseSec * 1000,
-      };
-      changed = true;
-      continue;
-    }
-
-    const elapsedMs = anchor.anchorElapsedMs + Math.max(0, nowMono - anchor.anchorMonotonicMs);
-    const nextSeconds = Math.floor(elapsedMs / 1000);
-    if (nextSeconds !== (state.stopwatchElapsedSeconds ?? 0)) {
-      nextTaskStates[taskId] = {
-        ...state,
-        stopwatchElapsedSeconds: nextSeconds,
-      };
-      changed = true;
-    }
-  }
-
-  if (!changed) {
-    return {
-      stopwatchState,
-      taskStates: taskStates as Record<string, TaskStateRecord>,
-      changed: false,
-    };
-  }
-
-  return {
-    stopwatchState: { anchors: nextAnchors },
-    taskStates: nextTaskStates,
-    changed: true,
-  };
-}
-
-/** Pauses a single task's stopwatch, freezing its exact monotonic elapsed seconds. */
-export function pauseTaskStopwatch(
-  stopwatchState: StopwatchEngineState,
-  taskStates: Readonly<Record<string, TaskStateRecord>>,
-  taskId: string,
-  clock: TimerClock = defaultTimerClock,
-): {
-  stopwatchState: StopwatchEngineState;
-  taskStates: Record<string, TaskStateRecord>;
-} {
-  const state = taskStates[taskId];
-  const nextAnchors = { ...stopwatchState.anchors };
-  const anchor = nextAnchors[taskId];
-  delete nextAnchors[taskId];
-
-  if (!state) {
-    return {
-      stopwatchState: { anchors: nextAnchors },
-      taskStates: { ...taskStates },
-    };
-  }
-
-  let nextSeconds = Math.max(0, Math.floor(state.stopwatchElapsedSeconds ?? 0));
-  if (state.stopwatchRunning && anchor) {
-    const elapsedMs =
-      anchor.anchorElapsedMs + Math.max(0, clock.monotonicNowMs() - anchor.anchorMonotonicMs);
-    nextSeconds = Math.floor(elapsedMs / 1000);
-  }
-
-  return {
-    stopwatchState: { anchors: nextAnchors },
-    taskStates: {
-      ...taskStates,
-      [taskId]: {
-        ...state,
-        stopwatchElapsedSeconds: nextSeconds,
-        stopwatchRunning: false,
-      },
-    },
-  };
-}
-
-/** Pauses all running task stopwatches atomically (Pause Session, Exit & Save, Take Over). */
-export function pauseAllTaskStopwatches(
-  stopwatchState: StopwatchEngineState,
-  taskStates: Readonly<Record<string, TaskStateRecord>>,
-  clock: TimerClock = defaultTimerClock,
-): {
-  stopwatchState: StopwatchEngineState;
-  taskStates: Record<string, TaskStateRecord>;
-} {
-  let nextSw = stopwatchState;
-  let nextStates: Record<string, TaskStateRecord> = { ...taskStates };
-
-  for (const [taskId, state] of Object.entries(taskStates)) {
-    if (state.stopwatchRunning || nextSw.anchors[taskId]) {
-      const res = pauseTaskStopwatch(nextSw, nextStates, taskId, clock);
-      nextSw = res.stopwatchState;
-      nextStates = res.taskStates;
-    }
-  }
-  return { stopwatchState: nextSw, taskStates: nextStates };
-}
-
-/**
- * Resumes monotonic stopwatches for every `Active` stopwatch-eligible task when
- * resuming a paused cooking session (UX-D3).
- */
-export function resumeActiveTaskStopwatches(
-  tasks: readonly SnapshotTask[],
-  taskStates: Readonly<Record<string, TaskStateRecord>>,
-  clock: TimerClock = defaultTimerClock,
-): {
-  stopwatchState: StopwatchEngineState;
-  taskStates: Record<string, TaskStateRecord>;
-} {
-  let nextSw = createEmptyStopwatchEngineState();
-  let nextStates: Record<string, TaskStateRecord> = { ...taskStates };
-
-  for (const task of tasks) {
-    const state = nextStates[task.taskId];
-    if (state && state.status === 'Active' && isTaskStopwatchEligible(task)) {
-      const res = startTaskStopwatch(nextSw, nextStates, task.taskId, clock);
-      nextSw = res.stopwatchState;
-      nextStates = res.taskStates;
-    }
-  }
-  return { stopwatchState: nextSw, taskStates: nextStates };
-}
-
-/** Returns true if at least one task stopwatch is actively running. */
-export function hasRunningTaskStopwatches(
-  taskStates: Readonly<Record<string, TaskStateRecord>>,
-): boolean {
-  return Object.values(taskStates).some(
-    (s) => s.status === 'Active' && Boolean(s.stopwatchRunning),
-  );
 }

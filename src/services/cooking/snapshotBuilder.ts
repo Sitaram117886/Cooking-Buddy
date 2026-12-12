@@ -20,7 +20,7 @@ import type {
   CatalogueIngredientDictionary,
   FullCatalogueRecipe,
 } from '@/types/catalogue';
-import { validateTaskDag } from './taskDagEngine';
+import { validateSnapshotSteps } from './instructionEngine';
 
 const DEFAULT_SAFETY_DISCLAIMER =
   'Allergy information is based on listed ingredients only and cannot guarantee allergy safety. Cross-contamination during farming, processing, packaging, or kitchen preparation cannot be ruled out.';
@@ -147,26 +147,20 @@ export function buildRecipeSnapshot(
     };
   });
 
-  const tasks: SnapshotTask[] = recipe.tasks.map((task) => {
-    const normalizedDuration = normalizePositiveDuration(task.durationSeconds);
-    const stepIds = task.stepIds && task.stepIds.length > 0 ? [...task.stepIds] : [task.stepId];
-    return {
-      taskId: task.taskId,
-      ...(task.title ? { title: task.title } : {}),
-      stepId: task.stepId,
-      stepIds,
-      order: task.order,
-      dependsOn: [...task.dependsOn],
-      ...(typeof task.stopwatchEligible === 'boolean'
-        ? { stopwatchEligible: task.stopwatchEligible }
-        : {}),
-      durationSeconds: normalizedDuration,
-      durationSource: normalizedDuration !== null ? task.durationSource : 'unspecified',
-    };
-  });
+  const orderedSteps = validateSnapshotSteps(steps);
 
-  // Enforce acyclic valid DAG before snapshot leaves builder.
-  validateTaskDag(tasks);
+  // V1 instruction-driven model: 1:1 flat zero-dependency execution units mirroring recipe.steps[]
+  // (satisfies Dexie v1 snapshot schema without DAG dependency inference or stopwatch flags).
+  const tasks: SnapshotTask[] = orderedSteps.map((step) => ({
+    taskId: step.stepId,
+    title: `Step ${step.order}`,
+    stepId: step.stepId,
+    stepIds: [step.stepId],
+    order: step.order,
+    dependsOn: [],
+    durationSeconds: null,
+    durationSource: 'unspecified',
+  }));
 
   const rawSourceName = (recipe.source.RecipeName ?? '').trim();
   const originalRecipeName =
@@ -215,7 +209,7 @@ export function buildRecipeSnapshot(
       rawOriginal,
       rawTranslated,
     },
-    steps,
+    steps: orderedSteps,
     tasks,
     warnings: collectedWarnings,
     tips: collectedTips,
@@ -241,11 +235,11 @@ export function validateStoredSessionSnapshot(snapshot: unknown): StoredSnapshot
   }
 
   try {
-    validateTaskDag(parsed.data.tasks);
+    validateSnapshotSteps(parsed.data.steps);
   } catch (error) {
     return {
       valid: false,
-      issues: [error instanceof Error ? error.message : 'Invalid task dependency graph'],
+      issues: [error instanceof Error ? error.message : 'Invalid recipe instruction steps'],
     };
   }
 
