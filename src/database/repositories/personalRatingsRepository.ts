@@ -20,6 +20,23 @@ export function createPersonalRatingsRepository(
   notifier: CrossTabChangeNotifier = dbChangeNotifier,
 ) {
   return {
+    /** Lists all active overall personal ratings newest-updated first with deterministic tie-break (S8-D3). */
+    async listAllActive(): Promise<PersonalRatingRecord[]> {
+      try {
+        const rows = await database.personalRatings.toArray();
+        return rows
+          .filter((r) => r.deletedAt === null)
+          .sort(
+            (a, b) =>
+              b.updatedAt.localeCompare(a.updatedAt) ||
+              a.recipeId.localeCompare(b.recipeId) ||
+              a.ratingId.localeCompare(b.ratingId),
+          );
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
     async getActiveByRecipeId(recipeId: string): Promise<PersonalRatingRecord | undefined> {
       const validId = validateOrThrow(nonEmptyIdSchema, recipeId, 'personalRatings.recipeId');
       try {

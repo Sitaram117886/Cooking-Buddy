@@ -148,4 +148,40 @@ describe('DatabaseProvider & useFavourites (IndexedDB persistence, Undo, same-ta
     tab1Notifier.close();
     tab2Notifier.close();
   });
+
+  it('handles stale Undo click gracefully as a benign no-op when recipe was already manually re-favourited', async () => {
+    const user = userEvent.setup();
+    const bus = createInMemoryBus();
+    const testDb = createDatabase(`cb-fav-stale-${Date.now()}-${Math.random()}`);
+    databases.push(testDb);
+    const notifier = new CrossTabChangeNotifier({ tabId: 'tab-1', channelFactory: bus.factory });
+
+    render(
+      <DatabaseProvider database={testDb} notifier={notifier}>
+        <FavouriteHarness recipeId="cb-in-00003" />
+        <AppToaster />
+      </DatabaseProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ready')).toHaveTextContent('yes');
+    });
+
+    // Save -> Remove (shows Undo toast) -> Manually re-save (removes recentlyDeleted) -> Click old Undo
+    await user.click(screen.getByRole('button', { name: 'Toggle favourite' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('saved'));
+
+    await user.click(screen.getByRole('button', { name: 'Toggle favourite' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('unsaved'));
+    const undoButton = await screen.findByRole('button', { name: 'Undo' });
+
+    await user.click(screen.getByRole('button', { name: 'Toggle favourite' }));
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('saved'));
+
+    await user.click(undoButton);
+    await waitFor(() => expect(screen.getByTestId('status')).toHaveTextContent('saved'));
+    expect(screen.queryByText(/Could not restore favourite/i)).not.toBeInTheDocument();
+
+    notifier.close();
+  });
 });

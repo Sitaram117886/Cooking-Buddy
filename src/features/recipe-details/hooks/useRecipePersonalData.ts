@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ConstraintViolationError,
   createCollectionsRepository,
   createCookingSessionsRepository,
   createPersonalNotesRepository,
@@ -7,6 +8,7 @@ import {
   db,
   dbChangeNotifier,
   initializeDatabase,
+  RecordNotFoundError,
   restoreRecentlyDeletedRecord,
   RevisionConflictError,
   type CollectionRecipeRecord,
@@ -43,7 +45,7 @@ export interface UseRecipePersonalDataResult {
   readonly membershipByCollectionId: ReadonlyMap<string, CollectionRecipeRecord>;
   readonly pendingCollectionIds: ReadonlySet<string>;
   readonly notes: readonly PersonalNoteRecord[];
-  /** Private overall rating displayed strictly read-only in Stage 6 (S6-D9). */
+  /** Private overall rating editable in both Recipe Details & My Cookbook (S8-D3). */
   readonly personalRating: PersonalRatingRecord | null;
   /** Highest-priority non-deleted resumable session (Active first, then latest Paused; S6-D10). */
   readonly resumableSession: CookingSessionRecord | null;
@@ -62,6 +64,8 @@ export interface UseRecipePersonalDataResult {
     content: string,
   ) => Promise<NoteMutationResult>;
   readonly deleteNote: (noteId: string, expectedRevision: number) => Promise<NoteMutationResult>;
+  readonly setPersonalRating: (rating: number, recipeName?: string) => Promise<NoteMutationResult>;
+  readonly clearPersonalRating: (recipeName?: string) => Promise<NoteMutationResult>;
   readonly refresh: () => Promise<void>;
 }
 
@@ -114,8 +118,13 @@ export function useRecipePersonalData(
     () => new Set(),
   );
   const [notes, setNotes] = useState<readonly PersonalNoteRecord[]>([]);
-  const [personalRating, setPersonalRating] = useState<PersonalRatingRecord | null>(null);
+  const [personalRating, setPersonalRatingState] = useState<PersonalRatingRecord | null>(null);
   const [resumableSession, setResumableSession] = useState<CookingSessionRecord | null>(null);
+
+  const personalRatingRef = useRef(personalRating);
+  useEffect(() => {
+    personalRatingRef.current = personalRating;
+  }, [personalRating]);
 
   const loadAll = useCallback(async () => {
     if (!trimmedRecipeId) {
@@ -136,7 +145,7 @@ export function useRecipePersonalData(
     setCollections(activeCollections);
     setMemberships(recipeMemberships);
     setNotes(recipeNotes);
-    setPersonalRating(rating ?? null);
+    setPersonalRatingState(rating ?? null);
     setResumableSession(sessions[0] ?? null);
     setLoadedRecipeId(trimmedRecipeId);
   }, [database, trimmedRecipeId, collectionsRepo, notesRepo, ratingsRepo, sessionsRepo]);
@@ -203,10 +212,23 @@ export function useRecipePersonalData(
           showUndoToast(`Removed recipe from ${label}`, {
             onUndo: async () => {
               try {
-                await restoreRecentlyDeletedRecord(database, deletedRecordId, { notifier });
+                const res = await restoreRecentlyDeletedRecord(database, deletedRecordId, {
+                  notifier,
+                });
                 await loadAll();
-                showSuccessToast(`Restored recipe to ${label}`);
-              } catch {
+                if (res.restored.length > 0) {
+                  showSuccessToast(`Restored recipe to ${label}`);
+                } else if (res.skippedDependents.length > 0) {
+                  showWarningToast(
+                    `Recipe is already in ${label} or the collection is no longer active.`,
+                  );
+                }
+              } catch (undoError) {
+                if (undoError instanceof RecordNotFoundError) {
+                  await loadAll();
+                  showWarningToast('Undo window expired or collection link was already restored.');
+                  return;
+                }
                 showErrorToast('Could not restore collection assignment. Please try again.');
               }
             },
@@ -354,6 +376,97 @@ export function useRecipePersonalData(
     [notesRepo, database, notifier, loadAll],
   );
 
+  const setPersonalRating = useCallback(
+    async (rating: number, recipeName?: string): Promise<NoteMutationResult> => {
+      const trimmedId = recipeId.trim();
+      if (!trimmedId) {
+        return { ok: false, error: 'Recipe ID is required.' };
+      }
+
+      const existing = personalRatingRef.current;
+      const label = recipeName ? `"${recipeName}"` : 'this recipe';
+
+      try {
+        await ratingsRepo.setRating(
+          trimmedId,
+          rating,
+          existing ? { expectedRevision: existing.revision } : undefined,
+        );
+        await loadAll();
+        showSuccessToast(`Saved private rating (${rating}/5) for ${label}`);
+        return { ok: true };
+      } catch (error) {
+        if (error instanceof RevisionConflictError || error instanceof ConstraintViolationError) {
+          await loadAll();
+          const msg =
+            'Your rating for this recipe changed in another tab. Refreshed latest rating.';
+          showWarningToast(msg);
+          return { ok: false, conflict: true, error: msg };
+        }
+        const message =
+          error instanceof Error ? error.message : 'Could not save rating. Please try again.';
+        showErrorToast(message);
+        return { ok: false, error: message };
+      }
+    },
+    [recipeId, ratingsRepo, loadAll],
+  );
+
+  const clearPersonalRating = useCallback(
+    async (recipeName?: string): Promise<NoteMutationResult> => {
+      const existing = personalRatingRef.current;
+      if (!existing) {
+        return { ok: true };
+      }
+
+      const label = recipeName ? `"${recipeName}"` : 'this recipe';
+      try {
+        const { deletedRecordId } = await ratingsRepo.softDeleteRating(
+          existing.ratingId,
+          existing.revision,
+        );
+        await loadAll();
+        showUndoToast(`Cleared private rating for ${label}`, {
+          onUndo: async () => {
+            try {
+              const res = await restoreRecentlyDeletedRecord(database, deletedRecordId, {
+                notifier,
+              });
+              await loadAll();
+              if (res.restored.length > 0) {
+                showSuccessToast(`Restored private rating for ${label}`);
+              } else if (res.skippedDependents.length > 0) {
+                showWarningToast(
+                  `A newer private rating already exists for ${label}; previous rating was not restored.`,
+                );
+              }
+            } catch (undoError) {
+              if (undoError instanceof RecordNotFoundError) {
+                await loadAll();
+                showWarningToast('Undo window expired or rating was already restored.');
+                return;
+              }
+              showErrorToast('Could not restore personal rating. Please try again.');
+            }
+          },
+        });
+        return { ok: true };
+      } catch (error) {
+        if (error instanceof RevisionConflictError) {
+          await loadAll();
+          const msg = 'Your rating changed in another tab. Refreshed latest rating.';
+          showWarningToast(msg);
+          return { ok: false, conflict: true, error: msg };
+        }
+        const message =
+          error instanceof Error ? error.message : 'Could not clear rating. Please try again.';
+        showErrorToast(message);
+        return { ok: false, error: message };
+      }
+    },
+    [ratingsRepo, database, notifier, loadAll],
+  );
+
   return {
     isLoading,
     collections,
@@ -368,6 +481,8 @@ export function useRecipePersonalData(
     createNote,
     updateNote,
     deleteNote,
+    setPersonalRating,
+    clearPersonalRating,
     refresh: loadAll,
   };
 }

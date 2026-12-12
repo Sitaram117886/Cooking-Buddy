@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   PRIMARY_NAV_DESTINATIONS,
   ROUTES,
+  buildCookbookCollectionPath,
+  buildCookbookPath,
   buildCookingStudioPath,
   buildRecipeDetailsPath,
   isValidCatalogueRecipeId,
+  parseCookbookTabParam,
   parseCookingStudioHandoffParams,
   parseServingsParam,
 } from './routes';
@@ -82,5 +85,23 @@ describe('routes', () => {
       hasInvalidSessionParam: true,
       hasInvalidServingsParam: true,
     });
+  });
+
+  it('builds and parses My Cookbook tab and collection detail routes (S8-D1)', () => {
+    expect(ROUTES.COOKBOOK_COLLECTION).toBe('/cookbook/collections/:collectionId');
+    expect(buildCookbookPath()).toBe('/cookbook');
+    expect(buildCookbookPath('collections')).toBe('/cookbook');
+    expect(buildCookbookPath('favourites')).toBe('/cookbook?tab=favourites');
+    expect(buildCookbookPath('history')).toBe('/cookbook?tab=history');
+    expect(buildCookbookCollectionPath('col_123')).toBe('/cookbook/collections/col_123');
+    expect(buildCookbookCollectionPath('col/a b')).toBe('/cookbook/collections/col%2Fa%20b');
+
+    expect(parseCookbookTabParam(null)).toBe('collections');
+    expect(parseCookbookTabParam('')).toBe('collections');
+    expect(parseCookbookTabParam('invalid')).toBe('collections');
+    expect(parseCookbookTabParam('FAVOURITES')).toBe('favourites');
+    expect(parseCookbookTabParam('notes')).toBe('notes');
+    expect(parseCookbookTabParam('ratings')).toBe('ratings');
+    expect(parseCookbookTabParam('history')).toBe('history');
   });
 });

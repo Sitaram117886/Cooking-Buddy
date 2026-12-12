@@ -15,12 +15,16 @@ export function createFavouritesRepository(
   notifier: CrossTabChangeNotifier = dbChangeNotifier,
 ) {
   return {
+    /** Lists active favourites newest-updated first (S8-D7: restored re-favourites rise to top while preserving createdAt). */
     async listActive(): Promise<FavouriteRecord[]> {
       try {
         const all = await database.favourites.toArray();
         return all
           .filter((row) => row.deletedAt === null)
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+          .sort(
+            (a, b) =>
+              b.updatedAt.localeCompare(a.updatedAt) || a.recipeId.localeCompare(b.recipeId),
+          );
       } catch (error) {
         throw normalizeDatabaseError(error);
       }

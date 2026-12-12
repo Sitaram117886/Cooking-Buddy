@@ -7,6 +7,7 @@ export const ROUTES = {
   COOKING_STUDIO: '/recipes/:recipeId/cook',
   MEAL_PLANNER: '/meal-planner',
   COOKBOOK: '/cookbook',
+  COOKBOOK_COLLECTION: '/cookbook/collections/:collectionId',
   SHOPPING_LIST: '/shopping-list',
   SETTINGS: '/settings',
   SETTINGS_PREFERENCES: '/settings/preferences',
@@ -72,6 +73,38 @@ export interface CookingStudioHandoffParams {
   readonly servings: number | null;
   readonly hasInvalidSessionParam: boolean;
   readonly hasInvalidServingsParam: boolean;
+}
+
+export type CookbookTabId = 'collections' | 'favourites' | 'notes' | 'ratings' | 'history';
+
+export const COOKBOOK_TAB_IDS: readonly CookbookTabId[] = [
+  'collections',
+  'favourites',
+  'notes',
+  'ratings',
+  'history',
+] as const;
+
+const COOKBOOK_TAB_SET = new Set<string>(COOKBOOK_TAB_IDS);
+
+/** Parses `?tab=...` on `/cookbook`, resolving missing or invalid values cleanly to `collections` (S8-D1). */
+export function parseCookbookTabParam(rawValue: string | null | undefined): CookbookTabId {
+  if (!rawValue) {
+    return 'collections';
+  }
+  const normalized = rawValue.trim().toLowerCase();
+  return COOKBOOK_TAB_SET.has(normalized) ? (normalized as CookbookTabId) : 'collections';
+}
+
+export function buildCookbookPath(tab?: CookbookTabId): string {
+  if (!tab || tab === 'collections') {
+    return ROUTES.COOKBOOK;
+  }
+  return `${ROUTES.COOKBOOK}?tab=${tab}`;
+}
+
+export function buildCookbookCollectionPath(collectionId: string): string {
+  return `/cookbook/collections/${encodeURIComponent(collectionId)}`;
 }
 
 export function buildRecipeDetailsPath(

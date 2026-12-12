@@ -56,6 +56,13 @@ export const appRoutes: RouteObject[] = [
           import('@/features/cookbook/CookbookPage').then((m) => ({ Component: m.CookbookPage })),
       },
       {
+        path: 'cookbook/collections/:collectionId',
+        lazy: () =>
+          import('@/features/cookbook/CollectionDetailPage').then((m) => ({
+            Component: m.CollectionDetailPage,
+          })),
+      },
+      {
         path: 'shopping-list',
         lazy: () =>
           import('@/features/shopping-list/ShoppingListPage').then((m) => ({

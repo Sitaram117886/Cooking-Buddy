@@ -159,7 +159,19 @@ export function createCollectionsRepository(
           .toArray();
         return rows
           .filter((r) => r.deletedAt === null)
-          .sort((a, b) => a.addedAt.localeCompare(b.addedAt));
+          .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id));
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /** Lists all active collection-recipe memberships deterministically (avoids N+1 reads on My Cookbook). */
+    async listAllActiveMemberships(): Promise<CollectionRecipeRecord[]> {
+      try {
+        const rows = await database.collectionRecipes.toArray();
+        return rows
+          .filter((r) => r.deletedAt === null)
+          .sort((a, b) => a.addedAt.localeCompare(b.addedAt) || a.id.localeCompare(b.id));
       } catch (error) {
         throw normalizeDatabaseError(error);
       }
