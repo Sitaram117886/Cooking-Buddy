@@ -261,7 +261,9 @@
 - **Decision Record:** `docs/decisions/STAGE_9_DECISION_LOG.md` (`S9-D1` through `S9-D5`, `S9-UI-1` through `S9-UI-3`)
 - **Readiness Audit:** `docs/planning/STAGE_9_READINESS_AUDIT.md`
 - **Implementation Plan:** `docs/planning/STAGE_9_IMPLEMENTATION_PLAN.md`
-- **Status:** Implemented, verified, and committed locally on `feature/stage-9-meal-planner-settings` — awaiting Product Owner review, formal acceptance, and merge authorization into `develop`.
+- **Feature Commits:** `31fc5ed`, `a45d33b`, `d5f0d77`, `4a4bcd2` (preserved on `feature/stage-9-meal-planner-settings`)
+- **Integration Merge Commit:** `0694939` (`merge: integrate Stage 9 Meal Planner and Settings into develop`)
+- **Status:** Accepted and integrated into `develop` (`0694939`; local only, not pushed to `origin`). **Milestone M8 (Meal Planning — Stage 9) complete.**
 
 ### Completed Work
 
@@ -285,13 +287,13 @@
    - Implemented compact, read-only `TodaysMealPlanSection.tsx` and inserted it in exact position #2 on `ExplorePage.tsx` (`1. Hero + Search → 2. Today's Meal Plan → 3. Browse by Cuisine → 4. Featured Collections → 5. Quick & Easy Recipes`) with zero new navigation tabs, shared Meal Planner single source of truth, same-tab + cross-tab live sync, Recipe Details `?servings=N` links, and calm empty state (`"Nothing planned for today yet"`).
 5. **Unit 6 — Verification & Regression Suite**
    - Added unit, component, integration, and Playwright Chromium E2E tests (`weekdays.test.ts`, `timerSoundPreview.test.ts`, `backupEngine.test.ts`, `MealPlannerPage.test.tsx`, `SettingsPages.test.tsx`, `tests/e2e/meal-planner.spec.ts`, `tests/e2e/settings.spec.ts`, plus extensions to `db.test.ts`, `ExplorePage.test.tsx`, and `tests/integration/database.test.ts`).
+   - Post-merge verification on integrated `develop` (`0694939`): `tsc -b --noEmit` (`0` errors), `eslint .` (`0` errors/warnings), `prettier --check .` (clean), `vitest run` (`43/43` files, `173/173` tests passed), `vite build` (succeeded), `playwright test --project=chromium` (`21/21` passed across `1440×900`, `768×1024`, `390×844`), Python recipe-processing suite (`32/32` passed), and raw CSV (`273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`) + all `11/11` recipe chunk SHA-256 checksums verified.
 
 ---
 
 ### Pending & Deferred Work (Upcoming Stages)
 
 - **Stage 7 — Cooking Studio:** In progress on `feature/stage-7-cooking-studio` in the primary worktree; remains unmerged on `develop`. Once merged alongside Stages 8–9, completed Cooking Studio sessions will automatically populate My Cookbook History and consume persisted Timer Settings.
-- **Stage 9 Closure & Milestone M8:** Product Owner review, formal acceptance of Stage 9, and authorized merge of `feature/stage-9-meal-planner-settings` into `develop`.
 - **Stage 10 — Integration & Release Preparation:** Cross-browser real-IndexedDB E2E testing across Chrome, Safari, Brave, Edge, and Firefox (including Safari/WebKit `Blob` cover storage and quota behavior), WCAG 2.2 AA accessibility audit, performance verification, and Netlify deployment configuration (`D17`).
 
 ### Known Issues, Limitations & Open Items
