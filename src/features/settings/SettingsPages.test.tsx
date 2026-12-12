@@ -314,7 +314,7 @@ describe('Settings Hub & Subpages (Stage 9 Units 3 & 4)', () => {
     renderWithProviders(<AboutAppPage />);
 
     expect(await screen.findByText('0.1.0')).toBeInTheDocument();
-    expect(screen.getByText('1.0.0')).toBeInTheDocument();
+    expect(screen.getByText(manifestData.catalogueVersion)).toBeInTheDocument();
     expect(screen.getByText('2,594 recipes')).toBeInTheDocument();
     expect(screen.getByText(/CC0 1\.0 Universal/i)).toBeInTheDocument();
     expect(screen.getByTestId('privacy-policy-section')).toHaveTextContent(

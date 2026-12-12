@@ -1,10 +1,12 @@
 import { Suspense } from 'react';
-import { Link, Outlet, ScrollRestoration } from 'react-router';
+import { Link, Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
 import { DesktopTopNav, MobileBottomNav, ProfileSettingsButton } from '@/components/navigation';
 import { Container } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
 import { ROUTES } from '@/constants/routes';
+
+const COOKING_STUDIO_OFFLINE_MESSAGE = "You're offline — your cooking session is saved locally.";
 
 /**
  * Responsive V1.0 application shell (Blueprint §3, §4.1):
@@ -13,6 +15,8 @@ import { ROUTES } from '@/constants/routes';
  * - Global offline banner and mobile bottom clearance
  */
 export function RootLayout() {
+  const isCookingStudio = Boolean(useMatch(ROUTES.COOKING_STUDIO));
+
   return (
     <div className="flex min-h-dvh flex-col">
       <SkipLink />
@@ -41,18 +45,22 @@ export function RootLayout() {
         </Container>
       </header>
 
-      <OfflineBanner />
+      <OfflineBanner message={isCookingStudio ? COOKING_STUDIO_OFFLINE_MESSAGE : undefined} />
 
       <main
         id="main-content"
-        className="flex-1 pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+1rem)] sm:pb-8"
+        className={
+          isCookingStudio
+            ? 'flex-1 pb-24 sm:pb-8'
+            : 'flex-1 pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+1rem)] sm:pb-8'
+        }
       >
         <Suspense fallback={<LoadingFallback />}>
           <Outlet />
         </Suspense>
       </main>
 
-      <MobileBottomNav />
+      {!isCookingStudio && <MobileBottomNav />}
       <ScrollRestoration />
     </div>
   );

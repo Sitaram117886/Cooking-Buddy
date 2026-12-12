@@ -33,7 +33,7 @@ export type MealSlot = 'breakfast' | 'lunch' | 'evening_snacks' | 'dinner';
 
 export type CookingSessionStatus = 'Active' | 'Paused' | 'Completed' | 'Abandoned';
 
-export type CookingTaskStatus = 'Ready' | 'Waiting' | 'Completed' | 'Skipped';
+export type CookingTaskStatus = 'Ready' | 'Waiting' | 'Active' | 'Completed' | 'Skipped';
 
 export type TimerRunStatus = 'Idle' | 'Running' | 'Paused' | 'Expired' | 'Dismissed';
 
@@ -69,6 +69,14 @@ export interface DislikedIngredientEntry {
   normalizedKey: string;
 }
 
+export interface SnapshotIngredientAllergenMatch {
+  allergenId: string;
+  allergenName: string;
+  verificationStatus: 'verified' | 'needs_review' | 'unverified';
+  basis?: string;
+  evidenceNote?: string;
+}
+
 export interface SnapshotIngredient {
   position: number;
   ingredientId: string | null;
@@ -81,6 +89,10 @@ export interface SnapshotIngredient {
   quantityType: QuantityType;
   prepNote: string | null;
   role: IngredientRole;
+  /** S7-D6 optional v1 metadata for self-contained nonlinear scaling & allergy cues. */
+  categoryId?: string | null;
+  normalizedName?: string;
+  allergenMatches?: SnapshotIngredientAllergenMatch[];
 }
 
 export interface SnapshotAllergenInfo {
@@ -105,9 +117,15 @@ export interface SnapshotStep {
 
 export interface SnapshotTask {
   taskId: string;
+  /** UX-D2 optional v1 metadata naming this cooking task. */
+  title?: string;
   stepId: string;
+  /** UX-D2 optional v1 metadata listing all ordered instruction stepIds owned by this task. */
+  stepIds?: string[];
   order: number;
   dependsOn: string[];
+  /** UX-D3 optional v1 metadata declaring whether this task runs an automatic stopwatch. */
+  stopwatchEligible?: boolean;
   durationSeconds: number | null;
   durationSource: DurationSource;
 }
@@ -118,6 +136,8 @@ export interface CookingSessionRecipeSnapshot {
   catalogueVersion: string;
   recipeId: string;
   name: string;
+  /** S7-D6 optional v1 metadata preserving original Hindi/source recipe title. */
+  originalRecipeName?: string | null;
   description: string | null;
   cuisineDisplay: string;
   courseDisplay: string;
@@ -125,6 +145,8 @@ export interface CookingSessionRecipeSnapshot {
   selectedServings: number;
   ingredients: SnapshotIngredient[];
   allergenInfo: SnapshotAllergenInfo;
+  /** S7-D6 optional v1 metadata capturing V1.0 coconut policy notice trigger. */
+  hasCoconutIngredient?: boolean;
   sourceInstructions: SnapshotSourceInstructions;
   steps: SnapshotStep[];
   tasks: SnapshotTask[];
@@ -137,11 +159,51 @@ export interface TaskStateRecord {
   status: CookingTaskStatus;
   completedAt: IsoTimestamp | null;
   skippedAt: IsoTimestamp | null;
+  /**
+   * Optional timestamp recording when execution first began on this task
+   * (e.g., starting a task, creating/starting a timer, or completing/skipping).
+   * Preserved whenever a timer or stopwatch work occurred so dependency-aware Undo remains sound.
+   */
+  startedAt?: IsoTimestamp | null;
+  /** UX-D2/UX-D3 zero-based instruction cursor within this task's `stepIds`. */
+  currentInstructionIndex?: number;
+  /** UX-D3 accumulated monotonic elapsed seconds for this task's automatic stopwatch. */
+  stopwatchElapsedSeconds?: number;
+  /** UX-D3 persisted running flag (restored paused after hard reload per D13). */
+  stopwatchRunning?: boolean;
+}
+
+export type SessionLockMode = 'web_locks' | 'storage_lease' | 'indexeddb_only';
+
+/** D12 — Authoritative cross-tab session ownership & monotonic fencing token record. */
+export interface CookingSessionOwnershipRecord {
+  sessionId: string;
+  ownerTabId: string;
+  fencingToken: number;
+  acquiredAt: IsoTimestamp;
+  heartbeatAt: IsoTimestamp;
+  leaseExpiresAt: IsoTimestamp;
+  lockMode: SessionLockMode;
+  releasedAt: IsoTimestamp | null;
+}
+
+export interface ExpectedSessionOwner {
+  ownerTabId: string;
+  fencingToken: number;
+}
+
+export const COOKING_SESSION_OWNER_METADATA_PREFIX = 'cooking_session_owner:';
+
+export function getSessionOwnershipMetadataKey(sessionId: string): string {
+  return `${COOKING_SESSION_OWNER_METADATA_PREFIX}${sessionId}`;
 }
 
 export interface TimerStateRecord {
   timerId: string;
+  /** Originating recipe stepId (named taskId for Dexie v1 backwards compatibility). */
   taskId: string;
+  /** Optional display label for user-created manual timers (e.g., "Simmer gravy"). */
+  label?: string;
   totalDurationSeconds: number;
   remainingSeconds: number;
   status: TimerRunStatus;

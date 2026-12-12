@@ -37,11 +37,16 @@ from clean_data import (  # noqa: E402
     compute_sha256,
     load_and_normalize_records,
 )
+from curated_tasks_definitions import (  # noqa: E402
+    EXCLUDED_CANDIDATES_AUDIT,
+    get_curated_tasks_by_recipe_id,
+    validate_curated_entry,
+)
 from qualify_recipes import qualify_dataset  # noqa: E402
 from structure_recipes import structure_recipe_record  # noqa: E402
 
 CATALOGUE_SCHEMA_VERSION = "1.0.0"
-CATALOGUE_VERSION = "1.0.0"
+CATALOGUE_VERSION = "1.1.0"
 CHUNK_SIZE = 250
 
 DEFAULT_RECIPE_DATA_DIR = REPO_ROOT / "recipe-data"
@@ -387,13 +392,20 @@ def _render_report(
             "|---|---:|",
         ]
     )
-    for basis in ("newline_boundaries", "explicit_numbering", "single_unsplit_block"):
+    for basis in (
+        "deterministic_sentence_segmentation",
+        "newline_boundaries",
+        "explicit_numbering",
+        "single_unsplit_block",
+    ):
         lines.append(f"| `{basis}` | {split_basis_counts.get(basis, 0):,} |")
 
+    curated_total = counts.get("curatedMultiTaskTotal", 0)
+    action_only_total = counts.get("actionOnlyRecipeTotal", 0)
     lines.extend(
         [
             "",
-            "Note: Every selected record in `IndianFoodDatasetCSV.csv` stores `TranslatedInstructions` as an unnumbered single prose block (any newline characters are trailing only). In strict adherence to the approved Part 2B rules against manufacturing artificial sentence-split steps or ambiguous timers, all 2,594 source records are preserved as verbatim single-step/single-task entries with `durationSource: \"unspecified\"` (sub-clause durations inside multi-sentence full-recipe paragraphs are never misattributed as a whole-recipe timer). The deterministic structurer supports reliable explicit numbering, multi-line newline step boundaries, and unambiguous single-step duration extraction whenever present.",
+            f"Note: Catalogue `{manifest['catalogueVersion']}` applies deterministic lossless sentence segmentation across all {counts['selectedCatalogueTotal']:,} recipes (preserving 100% of original wording and order while leaving `recipe.source` byte-identical to the immutable CSV). Per UX-D4, sentence-level duration hints remain deferred (`durationSource: \"unspecified\"`) on segmented prose. Per UX-D2, {curated_total:,} human-validated multi-component Indian recipes carry curated multi-task DAG definitions in `recipe-data/tasks/curated_tasks.json`, and {action_only_total:,} no-cook action-only recipes carry `stopwatchEligible: false`.",
             "",
             "## 6. Generated Catalogue Chunks & Manifest Inventory",
             "",
@@ -441,6 +453,8 @@ def build_catalogue_artifacts(
                 if srno != group.canonical_srno:
                     counterparts_by_canonical_srno[group.canonical_srno].append(srno)
 
+    curated_by_recipe_id = get_curated_tasks_by_recipe_id()
+
     approved_pool_count = 0
     needs_review_count = 0
     rejected_count = 0
@@ -470,6 +484,7 @@ def build_catalogue_artifacts(
             dictionary_by_id=dictionary_by_id,
             allergen_mappings_by_ingredient=allergen_mappings_by_ingredient,
             catalogue_version=CATALOGUE_VERSION,
+            curated_task_entry=curated_by_recipe_id.get(rec.derived.recipe_id),
         )
 
         ings = structured["ingredients"]
@@ -558,13 +573,56 @@ def build_catalogue_artifacts(
         "byteSize": len(matching_index_serialized.encode("utf-8")),
     }
 
-    # Deterministic content digest across all chunks + linked Part 2A reference files
-    hash_inputs = [
-        f"{ch['path']}:{ch['sha256']}" for ch in chunk_manifest_entries
-    ] + [
-        f"{entry['path']}:{entry['sha256']}"
-        for _k, entry in sorted(ref_bundle["referenceManifest"].items())
-    ]
+    # Validate and build deterministic curated multi-task pilot artifact (UX-D2)
+    selected_by_id = {r["recipeId"]: r for r in selected_recipes}
+    validated_curated_entries: list[dict[str, Any]] = []
+    for recipe_id in sorted(curated_by_recipe_id):
+        entry = curated_by_recipe_id[recipe_id]
+        if recipe_id not in selected_by_id:
+            raise RuntimeError(f"Curated recipe {recipe_id!r} is not in the selected catalogue!")
+        actual_step_count = len(selected_by_id[recipe_id]["steps"])
+        validate_curated_entry(entry, actual_step_count)
+        validated_curated_entries.append(
+            {
+                "recipeId": entry["recipeId"],
+                "recipeName": selected_by_id[recipe_id]["name"],
+                "stepCount": actual_step_count,
+                "curationStatus": "verified",
+                "curationNotes": entry["curationNotes"],
+                "tasks": entry["tasks"],
+            }
+        )
+
+    curated_tasks_payload: dict[str, Any] = {
+        "schemaVersion": CATALOGUE_SCHEMA_VERSION,
+        "catalogueVersion": CATALOGUE_VERSION,
+        "recipeCount": len(validated_curated_entries),
+        "recipes": validated_curated_entries,
+        "excludedCandidatesAudit": [dict(item) for item in EXCLUDED_CANDIDATES_AUDIT],
+    }
+    curated_tasks_serialized = _serialize_json(curated_tasks_payload)
+    curated_tasks_manifest_entry: dict[str, Any] = {
+        "path": "tasks/curated_tasks.json",
+        "recipeCount": len(validated_curated_entries),
+        "sha256": _sha256_text(curated_tasks_serialized),
+        "byteSize": len(curated_tasks_serialized.encode("utf-8")),
+    }
+
+    action_only_recipe_total = sum(
+        1
+        for r in selected_recipes
+        if len(r["tasks"]) == 1 and r["tasks"][0].get("stopwatchEligible") is False
+    )
+
+    # Deterministic content digest across all chunks + curated tasks + linked Part 2A reference files
+    hash_inputs = (
+        [f"{ch['path']}:{ch['sha256']}" for ch in chunk_manifest_entries]
+        + [f"{curated_tasks_manifest_entry['path']}:{curated_tasks_manifest_entry['sha256']}"]
+        + [
+            f"{entry['path']}:{entry['sha256']}"
+            for _k, entry in sorted(ref_bundle["referenceManifest"].items())
+        ]
+    )
     catalogue_content_sha256 = hashlib.sha256("\n".join(hash_inputs).encode("utf-8")).hexdigest()
 
     manifest: dict[str, Any] = {
@@ -590,8 +648,8 @@ def build_catalogue_artifacts(
             "preservesDietLikeCourseWhenQualified": True,
             "keepsCourseAndDietSeparate": True,
             "optionalIngredientRule": "explicit_optional_or_explicit_garnish_only",
-            "stepSplittingRule": "reliable_newline_or_explicit_numbering_only_no_sentence_splitting",
-            "durationExtractionRule": "single_unambiguous_explicit_duration_only",
+            "stepSplittingRule": "deterministic_lossless_sentence_segmentation_with_curated_multi_task_pilot",
+            "durationExtractionRule": "deferred_on_segmented_prose_user_set_timers_only",
         },
         "counts": {
             "sourceTotal": len(records),
@@ -601,6 +659,8 @@ def build_catalogue_artifacts(
             "approvedExcludedZeroMapped": len(zero_mapped_excluded),
             "approvedExcludedPartialOrAmbiguous": approved_excluded_partial_or_ambig,
             "selectedCatalogueTotal": total_selected,
+            "curatedMultiTaskTotal": len(validated_curated_entries),
+            "actionOnlyRecipeTotal": action_only_recipe_total,
             "chunkCount": len(chunk_manifest_entries),
             "chunkSize": CHUNK_SIZE,
         },
@@ -614,6 +674,7 @@ def build_catalogue_artifacts(
         },
         "searchIndex": search_index_manifest_entry,
         "matchingIndex": matching_index_manifest_entry,
+        "curatedTasks": curated_tasks_manifest_entry,
         "chunks": chunk_manifest_entries,
         "referenceData": ref_bundle["referenceManifest"],
     }
@@ -631,6 +692,11 @@ def build_catalogue_artifacts(
         for rel_path, payload in chunk_artifacts.items():
             out_path = recipe_data_dir / rel_path
             out_path.write_text(_serialize_json(payload), encoding="utf-8")
+
+        tasks_dir = recipe_data_dir / "tasks"
+        tasks_dir.mkdir(parents=True, exist_ok=True)
+        curated_tasks_path = tasks_dir / "curated_tasks.json"
+        curated_tasks_path.write_text(curated_tasks_serialized, encoding="utf-8")
 
         search_index_path = recipe_data_dir / "search-index.json"
         search_index_path.write_text(search_index_serialized, encoding="utf-8")
@@ -652,6 +718,7 @@ def build_catalogue_artifacts(
     return {
         "manifest": manifest,
         "chunks": chunk_artifacts,
+        "curatedTasks": curated_tasks_payload,
         "searchIndex": search_index_payload,
         "matchingIndex": matching_index_payload,
         "reportMarkdown": report_markdown,

@@ -15,7 +15,7 @@ export function AboutAppPage() {
   useDocumentTitle('About Cooking Buddy — Settings');
   const catalogue = useCatalogue();
 
-  const catalogueVersion = catalogue.bundle?.manifest.catalogueVersion ?? '1.0.0';
+  const catalogueVersion = catalogue.bundle?.manifest.catalogueVersion ?? '1.1.0';
   const recipeCount = catalogue.bundle?.manifest.counts.selectedCatalogueTotal ?? 2594;
 
   return (

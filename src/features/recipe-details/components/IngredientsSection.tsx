@@ -107,8 +107,8 @@ export function IngredientsSection({
         </div>
       )}
 
-      <Surface variant="elevated" className="divide-y divide-[var(--color-border-subtle)]">
-        <ul className="divide-y divide-[var(--color-border-subtle)]">
+      <Surface variant="elevated" className="p-4 sm:p-5">
+        <ul data-testid="ingredients-bullet-list" className="space-y-2.5">
           {scaled.rows.map((row) => {
             const { ingredient } = row;
             const matchDetail =
@@ -129,92 +129,101 @@ export function IngredientsSection({
             return (
               <li
                 key={`${ingredient.position}-${ingredient.ingredientId ?? ingredient.normalizedName}`}
-                className="flex flex-col gap-2 px-4 py-3.5 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:px-5"
+                className="flex items-start gap-3 py-0.5"
               >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="font-semibold text-[var(--color-text-primary)]">
-                      {row.adjustedDisplay}
-                    </span>
-
-                    {row.isApproximate && !row.adjustedDisplay.toLowerCase().includes('approx') && (
-                      <span className="text-xs font-medium text-[var(--color-text-muted)]">
-                        (approx.)
+                <span
+                  aria-hidden="true"
+                  className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--cb-terracotta-500)]"
+                />
+                <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                      <span className="font-semibold text-[var(--color-text-primary)]">
+                        {row.adjustedDisplay}
                       </span>
+
+                      {row.isApproximate &&
+                        !row.adjustedDisplay.toLowerCase().includes('approx') && (
+                          <span className="text-xs font-medium text-[var(--color-text-muted)]">
+                            (approx.)
+                          </span>
+                        )}
+
+                      <span className="text-[15px] font-medium text-[var(--color-text-primary)]">
+                        {ingredient.displayName}
+                      </span>
+
+                      {ingredient.prepNote && (
+                        <span className="text-sm text-[var(--color-text-secondary)]">
+                          — {ingredient.prepNote}
+                        </span>
+                      )}
+
+                      {ingredient.role === 'optional' && <Badge tone="neutral">Optional</Badge>}
+                    </div>
+
+                    {/* Secondary original authored quantity whenever scaling or conversion changed it (S6-D11) */}
+                    {row.showOriginalSecondary && (
+                      <p className="text-xs text-[var(--color-text-muted)]">
+                        Original authored quantity: {row.originalDisplay}
+                      </p>
                     )}
 
-                    <span className="text-base font-medium text-[var(--color-text-primary)]">
-                      {ingredient.displayName}
-                    </span>
-
-                    {ingredient.prepNote && (
-                      <span className="text-sm text-[var(--color-text-secondary)]">
-                        — {ingredient.prepNote}
-                      </span>
+                    {/* Generic nonlinear guidance badge (S6-D3) — never attributed to recipe author */}
+                    {row.retainedOriginalDueToNonlinearity && row.nonlinear.guidanceLabel && (
+                      <p className="text-xs font-medium text-[var(--color-accent-highlight)]">
+                        General guidance: {row.nonlinear.guidanceLabel} (original quantity retained)
+                      </p>
                     )}
 
-                    {ingredient.role === 'optional' && <Badge tone="neutral">Optional</Badge>}
+                    {/* Preserved verbatim source line for regional names / parentheticals (S6-D11) */}
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Listed as: {ingredient.originalText}
+                    </p>
+
+                    {/* Detailed Mode uncertainty notice (Blueprint §5.3, §7.2) */}
+                    {matchDetail?.quantityNotice && (
+                      <p className="text-xs font-medium text-[var(--color-status-warning-hover)]">
+                        {matchDetail.quantityNotice}
+                      </p>
+                    )}
+
+                    {matchDetail?.substitution?.notes && (
+                      <p className="text-xs text-[var(--color-text-secondary)]">
+                        Substitution note: {matchDetail.substitution.notes}
+                      </p>
+                    )}
                   </div>
 
-                  {/* Secondary original authored quantity whenever scaling or conversion changed it (S6-D11) */}
-                  {row.showOriginalSecondary && (
-                    <p className="text-xs text-[var(--color-text-muted)]">
-                      Original authored quantity: {row.originalDisplay}
-                    </p>
+                  {/* Status, allergy, and separate D02 dislike cues */}
+                  {(matchDetail || userAllergenCues.length > 0 || isDisliked) && (
+                    <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[42%] sm:justify-end">
+                      {matchDetail && (
+                        <IngredientChip
+                          status={mapMatchStateToChipStatus(matchDetail.state)}
+                          label={matchStateLabel(matchDetail)}
+                          className="min-h-8 px-2.5 py-0.5 text-xs"
+                        />
+                      )}
+
+                      {userAllergenCues.map((cue) =>
+                        cue.verificationStatus === 'verified' ? (
+                          <Badge key={`${cue.allergenId}-verified`} tone="danger" className="gap-1">
+                            <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                            <span>Allergy: {cue.allergenName}</span>
+                          </Badge>
+                        ) : (
+                          <Badge key={`${cue.allergenId}-review`} tone="warning" className="gap-1">
+                            <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+                            <span>Check {cue.allergenName}</span>
+                          </Badge>
+                        ),
+                      )}
+
+                      {/* Strictly neutral D02 disliked cue, separate from allergy badges */}
+                      {isDisliked && <Badge tone="neutral">Disliked preference</Badge>}
+                    </div>
                   )}
-
-                  {/* Generic nonlinear guidance badge (S6-D3) — never attributed to recipe author */}
-                  {row.retainedOriginalDueToNonlinearity && row.nonlinear.guidanceLabel && (
-                    <p className="text-xs font-medium text-[var(--color-accent-highlight)]">
-                      General guidance: {row.nonlinear.guidanceLabel} (original quantity retained)
-                    </p>
-                  )}
-
-                  {/* Preserved verbatim source line for regional names / parentheticals (S6-D11) */}
-                  <p className="text-xs text-[var(--color-text-muted)]">
-                    Listed as: {ingredient.originalText}
-                  </p>
-
-                  {/* Detailed Mode uncertainty notice (Blueprint §5.3, §7.2) */}
-                  {matchDetail?.quantityNotice && (
-                    <p className="text-xs font-medium text-[var(--color-status-warning-hover)]">
-                      {matchDetail.quantityNotice}
-                    </p>
-                  )}
-
-                  {matchDetail?.substitution?.notes && (
-                    <p className="text-xs text-[var(--color-text-secondary)]">
-                      Substitution note: {matchDetail.substitution.notes}
-                    </p>
-                  )}
-                </div>
-
-                {/* Status, allergy, and separate D02 dislike cues */}
-                <div className="flex flex-wrap items-center gap-1.5 sm:max-w-[42%] sm:justify-end">
-                  {matchDetail && (
-                    <IngredientChip
-                      status={mapMatchStateToChipStatus(matchDetail.state)}
-                      label={matchStateLabel(matchDetail)}
-                      className="min-h-8 px-2.5 py-0.5 text-xs"
-                    />
-                  )}
-
-                  {userAllergenCues.map((cue) =>
-                    cue.verificationStatus === 'verified' ? (
-                      <Badge key={`${cue.allergenId}-verified`} tone="danger" className="gap-1">
-                        <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-                        <span>Allergy: {cue.allergenName}</span>
-                      </Badge>
-                    ) : (
-                      <Badge key={`${cue.allergenId}-review`} tone="warning" className="gap-1">
-                        <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-                        <span>Check {cue.allergenName}</span>
-                      </Badge>
-                    ),
-                  )}
-
-                  {/* Strictly neutral D02 disliked cue, separate from allergy badges */}
-                  {isDisliked && <Badge tone="neutral">Disliked preference</Badge>}
                 </div>
               </li>
             );

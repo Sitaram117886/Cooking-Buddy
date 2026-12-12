@@ -854,4 +854,19 @@ describe('RecipeDetailsPage (Blueprint §5.4; S6-D1..S6-D11)', () => {
       screen.getAllByText(new RegExp(UNABLE_TO_VERIFY_QUANTITY_MESSAGE)).length,
     ).toBeGreaterThan(0);
   });
+
+  it('UX-D5: renders compact bullet ingredients (no divider lines) and numbered instructions from shared recipe.steps', async () => {
+    renderPageAt('/recipes/cb-in-00001');
+    await expect(
+      screen.findByRole('heading', { name: 'Paneer Coconut Curry', level: 1 }),
+    ).resolves.toBeInTheDocument();
+
+    const ingredientList = screen.getByTestId('ingredients-bullet-list');
+    expect(ingredientList.className).not.toContain('divide-y');
+    expect(within(ingredientList).getAllByRole('listitem')).toHaveLength(4);
+
+    const instructionsList = screen.getByTestId('instructions-numbered-list');
+    expect(instructionsList.tagName).toBe('OL');
+    expect(within(instructionsList).getAllByRole('listitem').length).toBeGreaterThanOrEqual(1);
+  });
 });

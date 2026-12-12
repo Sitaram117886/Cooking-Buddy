@@ -44,6 +44,14 @@ test.describe('Stage 6 — Recipe Details (Milestone M5)', () => {
     await expect(sectionNav.getByRole('link', { name: 'Allergy Information' })).toBeVisible();
     await expect(sectionNav.getByRole('link', { name: 'Instructions' })).toBeVisible();
 
+    // Verify desktop side-by-side layout: Ingredients left, Allergy Information right
+    const ingredientsBox = await page.locator('#ingredients').boundingBox();
+    const allergyBox = await page.locator('#allergy-information').boundingBox();
+    expect(ingredientsBox).not.toBeNull();
+    expect(allergyBox).not.toBeNull();
+    expect(allergyBox!.x).toBeGreaterThan(ingredientsBox!.x + ingredientsBox!.width - 4);
+    expect(Math.abs(allergyBox!.y - ingredientsBox!.y)).toBeLessThan(40);
+
     // Verify no Nutrition / Equipment / Shopping List action
     await expect(page.getByText(/Nutrition Facts/i)).toHaveCount(0);
     await expect(page.getByText(/Add to Shopping List/i)).toHaveCount(0);
@@ -82,11 +90,14 @@ test.describe('Stage 6 — Recipe Details (Milestone M5)', () => {
     await expect(page.getByRole('button', { name: /Save to Cookbook \(1\)/i })).toBeVisible();
     await expect(page.getByRole('button', { name: /Personal Notes \(1\)/i })).toBeVisible();
 
-    // Adjust servings to 7 and verify Start Cooking handoff on untouched Stage 7 placeholder
+    // Adjust servings to 7 and verify Start Cooking handoff opens real Stage 7 Cooking Studio
     await page.getByRole('button', { name: 'Increase servings' }).click();
     await page.getByRole('link', { name: /Start Cooking/i }).click();
     await expect(page).toHaveURL(/\/recipes\/cb-in-00001\/cook\?servings=7$/);
-    await expect(page.getByRole('heading', { name: 'Cooking Studio' })).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: /Masala Karela Recipe/i, level: 1 }),
+    ).toBeVisible();
+    await expect(page.getByText('7 servings')).toBeVisible();
 
     // Zero horizontal overflow and zero console/page errors
     expect(await hasHorizontalOverflow(page)).toBe(false);
@@ -202,6 +213,13 @@ test.describe('Stage 6 — Recipe Details (Milestone M5)', () => {
 
     await expect(page.getByRole('heading', { name: 'Ingredient Analysis' })).toBeVisible();
     await expect(page.getByText(/Edit selected ingredients \(1\)/i)).toBeVisible();
+
+    // Verify mobile stacked layout: Allergy Information below Ingredients
+    const mobileIngredientsBox = await page.locator('#ingredients').boundingBox();
+    const mobileAllergyBox = await page.locator('#allergy-information').boundingBox();
+    expect(mobileIngredientsBox).not.toBeNull();
+    expect(mobileAllergyBox).not.toBeNull();
+    expect(mobileAllergyBox!.y).toBeGreaterThan(mobileIngredientsBox!.y);
 
     expect(await hasHorizontalOverflow(page)).toBe(false);
 

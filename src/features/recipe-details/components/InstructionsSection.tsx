@@ -17,11 +17,11 @@ function formatStepDuration(durationSeconds: number): string {
 }
 
 /**
- * Instructions & Provenance section (#instructions) adhering to Blueprint §5.4 & S6-D6:
- * - Renders a clean single instruction block when `steps.length === 1` without inventing splits.
- * - Extensible for multi-step recipes, step durations, ingredient references, tips, and warnings
- *   whenever present in data (omitting all missing fields cleanly).
- * - Inline English Translation / Original Source (Hindi) toggle for the 14 genuinely translated recipes.
+ * Instructions & Provenance section (#instructions) adhering to Blueprint §5.4, S6-D6 & UX-D5:
+ * - Reads directly from the shared lossless segmented `recipe.steps[]` used by Cooking Studio
+ *   (zero duplicate segmentation pipelines) and renders them as a clear, readable numbered list.
+ * - Preserves step durations, ingredient references, tips, and warnings whenever present in data.
+ * - Inline English Translation / Original Source (Hindi) toggle for genuinely translated recipes.
  * - Compact Source & Provenance disclosure citing CC0 1.0 and marking raw `Diet` as unverified.
  */
 export function InstructionsSection({ recipe }: InstructionsSectionProps) {
@@ -33,8 +33,6 @@ export function InstructionsSection({ recipe }: InstructionsSectionProps) {
     rawOriginal.trim() !== rawTranslated.trim();
 
   const [viewLanguage, setViewLanguage] = useState<'translated' | 'original'>('translated');
-
-  const isMultiStep = recipe.steps.length > 1;
 
   return (
     <section
@@ -100,80 +98,52 @@ export function InstructionsSection({ recipe }: InstructionsSectionProps) {
               {rawOriginal.trim()}
             </div>
           </div>
-        ) : isMultiStep ? (
-          <ol className="space-y-4">
+        ) : (
+          <ol data-testid="instructions-numbered-list" className="space-y-3.5">
             {recipe.steps.map((step) => (
-              <li
-                key={step.stepId}
-                className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-cream-100)] p-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-bold text-[var(--color-accent-primary)]">
-                    Step {step.order}
-                  </span>
+              <li key={step.stepId} className="flex items-start gap-3">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--cb-cream-200)] text-xs font-bold text-[var(--color-accent-primary)] tabular-nums"
+                >
+                  {step.order}
+                </span>
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <p className="text-[15px] leading-relaxed whitespace-pre-line text-[var(--color-text-primary)] sm:text-base">
+                    <span className="sr-only">Step {step.order}: </span>
+                    {step.text}
+                  </p>
+
                   {step.durationSeconds !== null && step.durationSeconds > 0 && (
                     <Badge tone="neutral" className="gap-1">
                       <Clock className="h-3 w-3" aria-hidden="true" />
                       {formatStepDuration(step.durationSeconds)}
                     </Badge>
                   )}
+
+                  {step.ingredientReferences && step.ingredientReferences.length > 0 && (
+                    <p className="text-xs text-[var(--color-text-muted)]">
+                      Ingredients used: {step.ingredientReferences.join(', ')}
+                    </p>
+                  )}
+
+                  {step.tips && step.tips.length > 0 && (
+                    <div className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--cb-gold-100)]/60 p-2.5 text-xs text-[var(--color-text-secondary)]">
+                      <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{step.tips.join(' ')}</span>
+                    </div>
+                  )}
+
+                  {step.warnings && step.warnings.length > 0 && (
+                    <div className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--color-status-warning-soft)] p-2.5 text-xs text-[var(--color-status-warning-hover)]">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{step.warnings.join(' ')}</span>
+                    </div>
+                  )}
                 </div>
-
-                <p className="mt-2 text-base leading-relaxed whitespace-pre-line text-[var(--color-text-primary)]">
-                  {step.text}
-                </p>
-
-                {step.ingredientReferences && step.ingredientReferences.length > 0 && (
-                  <p className="mt-2 text-xs text-[var(--color-text-muted)]">
-                    Ingredients used: {step.ingredientReferences.join(', ')}
-                  </p>
-                )}
-
-                {step.tips && step.tips.length > 0 && (
-                  <div className="mt-2.5 flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--cb-gold-100)]/60 p-2.5 text-xs text-[var(--color-text-secondary)]">
-                    <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{step.tips.join(' ')}</span>
-                  </div>
-                )}
-
-                {step.warnings && step.warnings.length > 0 && (
-                  <div className="mt-2 flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--color-status-warning-soft)] p-2.5 text-xs text-[var(--color-status-warning-hover)]">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{step.warnings.join(' ')}</span>
-                  </div>
-                )}
               </li>
             ))}
           </ol>
-        ) : (
-          <div className="space-y-3">
-            {recipe.steps[0]?.durationSeconds !== null &&
-              recipe.steps[0]?.durationSeconds !== undefined &&
-              recipe.steps[0].durationSeconds > 0 && (
-                <Badge tone="neutral" className="gap-1">
-                  <Clock className="h-3 w-3" aria-hidden="true" />
-                  {formatStepDuration(recipe.steps[0].durationSeconds)}
-                </Badge>
-              )}
-
-            <div className="text-base leading-relaxed whitespace-pre-line text-[var(--color-text-primary)]">
-              {recipe.steps[0]?.text ?? rawTranslated.trim()}
-            </div>
-
-            {recipe.steps[0]?.tips && recipe.steps[0].tips.length > 0 && (
-              <div className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--cb-gold-100)]/60 p-3 text-xs text-[var(--color-text-secondary)]">
-                <Lightbulb className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{recipe.steps[0].tips.join(' ')}</span>
-              </div>
-            )}
-
-            {recipe.steps[0]?.warnings && recipe.steps[0].warnings.length > 0 && (
-              <div className="flex items-start gap-2 rounded-[var(--radius-sm)] bg-[var(--color-status-warning-soft)] p-3 text-xs text-[var(--color-status-warning-hover)]">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{recipe.steps[0].warnings.join(' ')}</span>
-              </div>
-            )}
-          </div>
         )}
 
         {/* Compact Source & Provenance disclosure (S6-D6, D07) */}

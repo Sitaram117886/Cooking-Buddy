@@ -194,7 +194,7 @@ export function AllergyInformationSection({ evaluation }: AllergyInformationSect
               listed ingredients. Absence of a mapping does not guarantee an allergen-free dish.
             </p>
           ) : (
-            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
               {evaluation.allRecipeAllergens.map((group) => (
                 <li
                   key={group.allergenId}

@@ -20,7 +20,12 @@ from clean_data import (  # noqa: E402
     SourceRecord,
     compute_sha256,
 )
+from curated_tasks_definitions import (  # noqa: E402
+    CURATED_MULTI_TASK_RECIPES,
+    validate_curated_entry,
+)
 from generate_catalogue import (  # noqa: E402
+    CATALOGUE_VERSION,
     CHUNK_SIZE,
     DEFAULT_RECIPE_DATA_DIR,
     DEFAULT_REPORT_PATH,
@@ -29,9 +34,11 @@ from generate_catalogue import (  # noqa: E402
 )
 from structure_recipes import (  # noqa: E402
     build_immutable_source_layer,
+    compute_default_stopwatch_eligibility,
     detect_ingredient_role,
     extract_unambiguous_duration_seconds,
     parse_quantity_and_unit,
+    segment_prose_losslessly,
     structure_instructions_and_tasks,
 )
 
@@ -79,19 +86,38 @@ class TestStructureRecipesUnitRules(unittest.TestCase):
         )
 
     def test_step_splitting_and_task_separation_rules(self) -> None:
-        # Unnumbered multi-sentence prose must NOT be sentence-split and must NOT extract sub-clause timers
+        # Unnumbered multi-sentence prose is losslessly segmented into readable steps under
+        # one default sequential task, with durationSeconds deferred (UX-D2 + UX-D4).
         prose = (
             "Wash and soak the dal for 20 minutes. Pressure cook until soft. "
             "Heat oil and temper for 2 seconds, then serve hot."
         )
         steps, tasks, basis = structure_instructions_and_tasks(prose)
-        self.assertEqual(basis, "single_unsplit_block")
-        self.assertEqual(len(steps), 1)
+        self.assertEqual(basis, "deterministic_sentence_segmentation")
+        self.assertEqual(len(steps), 3)
         self.assertEqual(len(tasks), 1)
         self.assertEqual(tasks[0]["stepId"], "step-1")
+        self.assertEqual(tasks[0]["stepIds"], ["step-1", "step-2", "step-3"])
         self.assertEqual(tasks[0]["dependsOn"], [])
-        self.assertIsNone(steps[0]["durationSeconds"])
-        self.assertEqual(steps[0]["durationSource"], "unspecified")
+        self.assertTrue(tasks[0]["stopwatchEligible"])
+        for step in steps:
+            self.assertIsNone(step["durationSeconds"])
+            self.assertEqual(step["durationSource"], "unspecified")
+
+        # Lossless edge cases: abbreviations, decimals, ellipses, missing space after period,
+        # NBSP normalization, short-fragment merge, and continuation ("But ...") merge.
+        tricky = (
+            "Use 1.5 tsp. of oil and 2 tbsp. ghee\u00a0in a pan.Heat well! "
+            "Use cream if desired. But keep it light. Simmer gently... Then serve."
+        )
+        segs = segment_prose_losslessly(tricky)
+        self.assertGreaterEqual(len(segs), 3)
+        self.assertTrue(any("1.5 tsp. of oil and 2 tbsp. ghee" in s for s in segs))
+        self.assertTrue(any("Use cream if desired. But keep it light." in s for s in segs))
+        self.assertEqual(
+            "".join("".join(segs).split()),
+            "".join(tricky.replace("\u00a0", " ").split()),
+        )
 
         # Explicit newline-separated steps produce sequential tasks and unambiguous per-step durations
         multiline = (
@@ -108,10 +134,8 @@ class TestStructureRecipesUnitRules(unittest.TestCase):
         self.assertEqual(steps[0]["durationSource"], "unspecified")
         self.assertEqual(steps[1]["durationSeconds"], 600)
         self.assertEqual(steps[1]["durationSource"], "extracted")
-        # Range duration must remain unspecified
         self.assertIsNone(steps[2]["durationSeconds"])
         self.assertEqual(steps[2]["durationSource"], "unspecified")
-        # Multiple durations in one step must remain unspecified
         self.assertIsNone(steps[3]["durationSeconds"])
         self.assertEqual(steps[3]["durationSource"], "unspecified")
 
@@ -120,9 +144,58 @@ class TestStructureRecipesUnitRules(unittest.TestCase):
         steps, tasks, basis = structure_instructions_and_tasks(numbered)
         self.assertEqual(basis, "explicit_numbering")
         self.assertEqual(len(steps), 2)
+        self.assertEqual(len(tasks), 2)
         self.assertEqual(tasks[1]["dependsOn"], ["task-1"])
         self.assertEqual(tasks[1]["durationSeconds"], 1500)
         self.assertEqual(tasks[1]["durationSource"], "extracted")
+
+        # Action-only whole recipe classification (no cook time and no thermal/resting verbs)
+        self.assertFalse(
+            compute_default_stopwatch_eligibility(
+                0, "Chop onions and mint leaves. Toss with lemon juice and salt and serve."
+            )
+        )
+        self.assertTrue(
+            compute_default_stopwatch_eligibility(
+                0, "Soak almonds in warm water for 30 minutes, peel, and blend smooth."
+            )
+        )
+        self.assertTrue(
+            compute_default_stopwatch_eligibility(10, "Mix everything and serve.")
+        )
+
+        # Malformed curated task metadata falls back safely to 1 default sequential task
+        bad_curated = {
+            "recipeId": "cb-in-test",
+            "tasks": [
+                {
+                    "taskId": "task-a",
+                    "title": "A",
+                    "order": 1,
+                    "dependsOn": ["task-b"],
+                    "stopwatchEligible": True,
+                    "instructionIndices": [0],
+                },
+                {
+                    "taskId": "task-b",
+                    "title": "B",
+                    "order": 2,
+                    "dependsOn": ["task-a"],
+                    "stopwatchEligible": True,
+                    "instructionIndices": [1],
+                },
+            ],
+        }
+        with self.assertRaises(ValueError):
+            validate_curated_entry(bad_curated, 2)
+        steps_fb, tasks_fb, _basis_fb = structure_instructions_and_tasks(
+            "Step one instruction here. Step two instruction here.",
+            curated_entry=bad_curated,
+        )
+        self.assertEqual(len(steps_fb), 2)
+        self.assertEqual(len(tasks_fb), 1)
+        self.assertEqual(tasks_fb[0]["taskId"], "task-1")
+        self.assertEqual(tasks_fb[0]["stepIds"], ["step-1", "step-2"])
 
     def test_build_immutable_source_layer_preserves_empty_and_raw_chars(self) -> None:
         raw_rec = SourceRecord(
@@ -167,6 +240,7 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
     def test_cross_run_and_on_disk_byte_determinism(self) -> None:
         self.assertEqual(self.run_a["manifest"], self.run_b["manifest"])
         self.assertEqual(self.run_a["chunks"], self.run_b["chunks"])
+        self.assertEqual(self.run_a["curatedTasks"], self.run_b["curatedTasks"])
         self.assertEqual(self.run_a["searchIndex"], self.run_b["searchIndex"])
         self.assertEqual(self.run_a["matchingIndex"], self.run_b["matchingIndex"])
         self.assertEqual(self.run_a["reportMarkdown"], self.run_b["reportMarkdown"])
@@ -175,6 +249,12 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
             (DEFAULT_RECIPE_DATA_DIR / "manifest.json").read_text(encoding="utf-8")
         )
         self.assertEqual(disk_manifest, self.run_a["manifest"])
+        self.assertEqual(disk_manifest["catalogueVersion"], CATALOGUE_VERSION)
+
+        disk_curated_tasks = json.loads(
+            (DEFAULT_RECIPE_DATA_DIR / "tasks" / "curated_tasks.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(disk_curated_tasks, self.run_a["curatedTasks"])
 
         disk_search_index = json.loads(
             (DEFAULT_RECIPE_DATA_DIR / "search-index.json").read_text(encoding="utf-8")
@@ -206,6 +286,9 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
         self.assertEqual(counts["approvedExcludedZeroMapped"], 5)
         self.assertEqual(counts["approvedExcludedPartialOrAmbiguous"], 3106)
         self.assertEqual(counts["selectedCatalogueTotal"], 2594)
+        self.assertEqual(counts["curatedMultiTaskTotal"], len(CURATED_MULTI_TASK_RECIPES))
+        self.assertEqual(counts["curatedMultiTaskTotal"], 19)
+        self.assertEqual(counts["actionOnlyRecipeTotal"], 50)
         self.assertEqual(counts["chunkSize"], CHUNK_SIZE)
         self.assertEqual(counts["chunkCount"], 11)
 
@@ -248,6 +331,13 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
         self.assertEqual(
             hashlib.sha256(matching_idx_bytes).hexdigest(), matching_idx_entry["sha256"]
         )
+
+        curated_entry = manifest["curatedTasks"]
+        curated_path = DEFAULT_RECIPE_DATA_DIR / curated_entry["path"]
+        curated_bytes = curated_path.read_bytes()
+        self.assertEqual(curated_entry["recipeCount"], 19)
+        self.assertEqual(len(curated_bytes), curated_entry["byteSize"])
+        self.assertEqual(hashlib.sha256(curated_bytes).hexdigest(), curated_entry["sha256"])
 
         for ch in manifest["chunks"]:
             disk_path = DEFAULT_RECIPE_DATA_DIR / ch["path"]
@@ -450,14 +540,44 @@ class TestGeneratedCatalogueArtifacts(unittest.TestCase):
                     self.assertNotIn("alg-tree-nuts", verified_set)
                     self.assertNotIn("alg-tree-nuts", needs_review_set)
 
-                # Steps and tasks are separate and consistent
+                # Steps and tasks are separate, lossless, and consistent (UX-D2, UX-D4)
                 self.assertGreater(len(r["steps"]), 0)
-                self.assertEqual(len(r["steps"]), len(r["tasks"]))
-                for idx, (step, task) in enumerate(zip(r["steps"], r["tasks"]), start=1):
-                    self.assertEqual(step["stepId"], f"step-{idx}")
-                    self.assertEqual(task["taskId"], f"task-{idx}")
-                    self.assertEqual(task["stepId"], step["stepId"])
-                    self.assertEqual(task["dependsOn"], [f"task-{idx - 1}"] if idx > 1 else [])
+                self.assertGreater(len(r["tasks"]), 0)
+                step_ids = [s["stepId"] for s in r["steps"]]
+                self.assertEqual(step_ids, [f"step-{idx}" for idx in range(1, len(r["steps"]) + 1)])
+
+                # Lossless non-whitespace character preservation across all 2,594 recipes
+                raw_compact = "".join(
+                    r["source"]["TranslatedInstructions"].replace("\u00a0", " ").split()
+                )
+                seg_compact = "".join(
+                    "".join(s["text"] for s in r["steps"]).replace("\u00a0", " ").split()
+                )
+                self.assertEqual(seg_compact, raw_compact, f"Lossy segmentation in {r['recipeId']}")
+
+                # Zero exposed sentence-level countdown durations (UX-D4)
+                for step in r["steps"]:
+                    self.assertIsNone(step["durationSeconds"])
+                    self.assertEqual(step["durationSource"], "unspecified")
+
+                task_ids = [t["taskId"] for t in r["tasks"]]
+                self.assertEqual(len(set(task_ids)), len(task_ids))
+                covered_step_ids: list[str] = []
+                for task in r["tasks"]:
+                    self.assertIsNone(task["durationSeconds"])
+                    self.assertEqual(task["durationSource"], "unspecified")
+                    self.assertIsInstance(task["title"], str)
+                    self.assertTrue(task["title"].strip())
+                    self.assertIsInstance(task["stopwatchEligible"], bool)
+                    self.assertGreater(len(task["stepIds"]), 0)
+                    self.assertEqual(task["stepId"], task["stepIds"][0])
+                    covered_step_ids.extend(task["stepIds"])
+                    for dep in task["dependsOn"]:
+                        self.assertIn(dep, task_ids)
+                        self.assertNotEqual(dep, task["taskId"])
+
+                self.assertEqual(sorted(covered_step_ids), sorted(step_ids))
+                self.assertEqual(len(covered_step_ids), len(step_ids))
 
         # Confirmed preserved subsets meeting the exact same 100%-mapped criteria
         self.assertEqual(hindi_preserved, 14)

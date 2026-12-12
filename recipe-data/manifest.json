@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
-  "catalogueVersion": "1.0.0",
-  "catalogueContentSha256": "5000a6c2678a5ef54998efaf3c2072d0c9f36c921e1e9a37baf3968bff4b2e26",
+  "catalogueVersion": "1.1.0",
+  "catalogueContentSha256": "0ea55963b8755377458b974ac8622fe180fb3ea0d2958fae9b31cd666f36f599",
   "provenance": {
     "sourceFile": "data/raw/IndianFoodDatasetCSV.csv",
     "sourceCsvSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
@@ -21,8 +21,8 @@
     "preservesDietLikeCourseWhenQualified": true,
     "keepsCourseAndDietSeparate": true,
     "optionalIngredientRule": "explicit_optional_or_explicit_garnish_only",
-    "stepSplittingRule": "reliable_newline_or_explicit_numbering_only_no_sentence_splitting",
-    "durationExtractionRule": "single_unambiguous_explicit_duration_only"
+    "stepSplittingRule": "deterministic_lossless_sentence_segmentation_with_curated_multi_task_pilot",
+    "durationExtractionRule": "deferred_on_segmented_prose_user_set_timers_only"
   },
   "counts": {
     "sourceTotal": 6871,
@@ -32,6 +32,8 @@
     "approvedExcludedZeroMapped": 5,
     "approvedExcludedPartialOrAmbiguous": 3106,
     "selectedCatalogueTotal": 2594,
+    "curatedMultiTaskTotal": 19,
+    "actionOnlyRecipeTotal": 50,
     "chunkCount": 11,
     "chunkSize": 250
   },
@@ -46,15 +48,21 @@
   "searchIndex": {
     "path": "search-index.json",
     "recipeCount": 2594,
-    "sha256": "e17df0f7e105f8128d7d46046d46428c03031ce267c2dc2eea1709bca2031cf2",
+    "sha256": "d8df764b52205de3e22a13d586015b2ba0a73b8649f3de5d2265ed8b117d7a0f",
     "byteSize": 1667093
   },
   "matchingIndex": {
     "path": "matching-index.json",
     "recipeCount": 2594,
     "ingredientRowCount": 28924,
-    "sha256": "41f63d005b87d0ad9dbcefa2e668c5f42ce024b50e69df9675f76d9d0ca1d2dd",
+    "sha256": "6856e4ee83845dd4e6c01317c0f91271344485ea1fca7aed97708a62e764a317",
     "byteSize": 1908789
+  },
+  "curatedTasks": {
+    "path": "tasks/curated_tasks.json",
+    "recipeCount": 19,
+    "sha256": "f2e86d3e5f3b9926bfb6b112d095425092d2f404bd0b65c1dcfbaf009b5e6efe",
+    "byteSize": 47892
   },
   "chunks": [
     {
@@ -63,8 +71,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-00001",
       "lastRecipeId": "cb-in-00681",
-      "sha256": "3c1bb5bc4008df1915ca985aba7d6f9f7ec58e86fef049e2a276150918b2a2dc",
-      "byteSize": 3217885
+      "sha256": "47327f5847f308f88d72ff5bcfd51b42c98b98ce696b44dfccea16a382825436",
+      "byteSize": 3891010
     },
     {
       "chunkId": "recipes-002",
@@ -72,8 +80,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-00694",
       "lastRecipeId": "cb-in-01506",
-      "sha256": "8ee240ad19d089e4117c2c94ed9904c0e7280c1432e5a79ac30eabf20afa8223",
-      "byteSize": 3136571
+      "sha256": "99f9a2b675cc157efb0069ce5246d77c68cf4163ae1c9fecddda5754fc759f18",
+      "byteSize": 3786620
     },
     {
       "chunkId": "recipes-003",
@@ -81,8 +89,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-01508",
       "lastRecipeId": "cb-in-02243",
-      "sha256": "8aeeec7e2b32c7b51ff9255331871b4b370b05e70bede32fc2e81ea55f2fb0ba",
-      "byteSize": 3199585
+      "sha256": "f97210d6267c0441d6a1eb5dcacf0bd7d282d3e0600fd49e6e47be85b4b2aa2d",
+      "byteSize": 3852996
     },
     {
       "chunkId": "recipes-004",
@@ -90,8 +98,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-02245",
       "lastRecipeId": "cb-in-03036",
-      "sha256": "636eadac03926d5a1458df54946e307b1a79bd6259b6ca752fbe7cebd3d21f94",
-      "byteSize": 3248469
+      "sha256": "70874328c5e858f33d24d76d132a4a04b7f0363ed3d52291c5e48e84cffb8512",
+      "byteSize": 3876598
     },
     {
       "chunkId": "recipes-005",
@@ -99,8 +107,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-03040",
       "lastRecipeId": "cb-in-03975",
-      "sha256": "4f029461662c2fc08a8374411460d4ff0972249feaadeb82334a0fce910c90db",
-      "byteSize": 3202378
+      "sha256": "7b0581aec86777636c3b1630facacbd12c340d4053349d05d278e63dedf6aa98",
+      "byteSize": 3860773
     },
     {
       "chunkId": "recipes-006",
@@ -108,8 +116,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-03977",
       "lastRecipeId": "cb-in-05169",
-      "sha256": "157ef72274e1a440177dcbf148620bcb3c7cbea6a2307d649b51f27fd380cd08",
-      "byteSize": 3224307
+      "sha256": "4ab76eec06847c01beec4b47bf6f77aecf1ebd235056560ed461503a36cf8004",
+      "byteSize": 3873832
     },
     {
       "chunkId": "recipes-007",
@@ -117,8 +125,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-05170",
       "lastRecipeId": "cb-in-06346",
-      "sha256": "a3e31b4b714b663384964252b3a327b830206d67038ca88b63b7d1fed5c7f839",
-      "byteSize": 3286701
+      "sha256": "c757e7aade4cc85dbb63c321bb93536d755b9c9fff2de83fabcf52b0a071da63",
+      "byteSize": 3980813
     },
     {
       "chunkId": "recipes-008",
@@ -126,8 +134,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-06355",
       "lastRecipeId": "cb-in-07748",
-      "sha256": "d8a09b1ae596021579d5dd41728da0d39e476e3befc3bbef2736062ff16b0a19",
-      "byteSize": 3101005
+      "sha256": "5e2a4433d1e8c04caa434415363996d18b7b47aad01ab3fb6680beddd9fd9744",
+      "byteSize": 3725181
     },
     {
       "chunkId": "recipes-009",
@@ -135,8 +143,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-07754",
       "lastRecipeId": "cb-in-09459",
-      "sha256": "de74dc46b2cbca7c4e9c26d7459aa6f654882dd001bd389dc09290772252d67c",
-      "byteSize": 3058284
+      "sha256": "374b198e76cefb18bba28b62e4d1a6003248624573cb8bbd62da1dc3fefff163",
+      "byteSize": 3702541
     },
     {
       "chunkId": "recipes-010",
@@ -144,8 +152,8 @@
       "recipeCount": 250,
       "firstRecipeId": "cb-in-09467",
       "lastRecipeId": "cb-in-12021",
-      "sha256": "a9d3306787f7eb8386a14a006e65c1381090ee206586c8d5d8b239cc183966be",
-      "byteSize": 3247858
+      "sha256": "65b9359f46eb9e8fed24726e0fbf7f7d653b8e9b719720c902da80ac76f8d90f",
+      "byteSize": 3914250
     },
     {
       "chunkId": "recipes-011",
@@ -153,8 +161,8 @@
       "recipeCount": 94,
       "firstRecipeId": "cb-in-12036",
       "lastRecipeId": "cb-in-14165",
-      "sha256": "6003cffb27c6ed5eeb1803f0e59573879d73a0699136af54f0286ac7f43d2dca",
-      "byteSize": 1155132
+      "sha256": "03e7de4edd00e375d7f499c2752487556a8928b8a6a6bd54eb2fbbd513031e30",
+      "byteSize": 1382410
     }
   ],
   "referenceData": {
