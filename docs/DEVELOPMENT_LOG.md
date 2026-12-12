@@ -291,15 +291,48 @@
 
 ---
 
+## Stage 7 — Cooking Studio Recovery & Final UX (Milestone M6)
+
+- **Date:** 12 December 2026
+- **Branch & Worktree:** `feature/stage-7-cooking-studio-recovery` branched cleanly from latest integrated `develop` (`a95ef74`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-recovery` (preserving the original Stage 7 worktree at `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` completely untouched).
+- **Decision Records:** `docs/decisions/STAGE_7_DECISION_LOG.md` (`S7-D1`–`S7-D6`, `UX-D1`–`UX-D5`, `S7-UX-D1`–`S7-UX-D5`) and `docs/decisions/PHASE_2_DECISION_LOG.md` (`D05`, `D10`, `D12`, `D13`, `D14`)
+- **Planning & Specification Docs:** `docs/planning/STAGE_7_RECOVERY_AUDIT.md`, `docs/planning/STAGE_7_DEVELOP_INTEGRATION_ANALYSIS.md`, `docs/planning/STAGE_7_UX_AND_BEHAVIOUR_SPECIFICATION.md`, `docs/planning/STAGE_7_IMPLEMENTATION_PLAN.md`, `docs/planning/STAGE_7_HANDOFF.md`
+- **Status:** Implemented, verified, and committed locally on `feature/stage-7-cooking-studio-recovery` (not yet merged into `develop` or pushed; awaiting product-owner review and merge authorization).
+
+### Completed Work
+
+1. **Unit 1 — Isolated Recovery Worktree, Selective Transfer & `develop` Compatibility**
+   - Transferred verified Stage 7 recipe-processing, catalogue (`catalogueVersion: "1.1.0"`, lossless instruction segmentation across all `2,594` recipes, `19` curated multi-task recipes, `50` action-only recipes, zero raw CSV mutation), database fencing, Cooking Studio engines, Recipe Details UX-D5 presentation, and Cooking Studio UI into `feature/stage-7-cooking-studio-recovery` while omitting obsolete `ActiveTasksStrip.tsx`, `SessionCompletionDialog.tsx`, and unrelated `STAGE_8_READINESS_AUDIT.md`.
+   - Reconciled all `4` overlapping files with Stages 8 & 9 on `develop` (`src/database/index.ts`, `src/database/repositories/sessionNotesRepository.ts`, `tests/integration/database.test.ts`, and `catalogueVersion: "1.1.0"` references in Settings pages/tests) and added Stage 7 active/completed session + `sessionNotes` D11 backup round-trip tests in `backupEngine.test.ts`.
+   - Consolidated all five formally approved UX amendment decisions (`S7-UX-D1` through `S7-UX-D5`) across the Stage 7 decision log and planning documents.
+2. **Unit 2 — Task DAG, Timer Lifecycle Hardening & Stage 8/9 Live Sync**
+   - Hardened `timerEngine.ts` with `getRemainingTimersForTask`, `hasExpiredTimerForTask`, and `resolveTimersForTask` so explicit task completion or skip deterministically stops and dismisses only that task's timers without affecting parallel tasks.
+   - Updated `taskDagEngine.ts` with honest `S7-UX-D1` Option C progress (`completedPercent` vs `skippedPercent`) and `canSessionAutoComplete(tasks, taskStates, timerStates)` enforcing explicit user completion even on the recipe's final timed task (timer expiry never auto-completes a task or session).
+   - Hardened `useCookingSession.ts` with `exitWithoutSaving()` (`S7-UX-D2` Option A — soft-deletes unfinished session + `sessionNotes`, zero `cookingHistory` row, 30-day recovery via Recently Deleted), automatic `Ready -> Active` transition when starting a timer, live `notifySameTabCookbookChange()` sync into My Cookbook History, and live `dbChangeNotifier` subscription to Settings `'notificationSettings'`.
+3. **Units 3, 4 & 5 — Dynamic 2:1 Workspace, Neon-Blue Timer Expiry Glow, Chef-Hat Progress & Final Dish Celebration**
+   - Added `--cb-timer-expired-blue`, `--cb-progress-gold-*`, and pure-CSS `1.0s` alternating neon-blue `.cb-task-expired-glow` keyframe (`0.5s` brighten / `0.5s` soften) with `@media (prefers-reduced-motion: reduce)` high-contrast static fallback in `tokens.css` & `globals.css`.
+   - Implemented `ChefHatProgressBar.tsx` (`S7-UX-D1` Option C: thicker `h-4` track, warm golden completed trail, separate muted striped skipped segment, custom inline SVG chef-hat pointer at the completed frontier, `"X of Y completed (Z skipped)"` label, and separate `Instruction i of n` badge for single-task recipes that remain `0%` until completed).
+   - Implemented dynamic `single-expanded` vs `split-2-1` workspace (`S7-UX-D3` Option A) in `CookingStudioPage.tsx` and refactored `ParallelTasksPanel.tsx` (removed permanent single-task `Instructions Outline` and `ActiveTasksStrip`, pinned expired tasks first with independent neon-blue glows for simultaneous expiries, decluttered Completed/Skipped behind a collapsed `Finished Tasks (N)` toggle, added one-tap focus swap + compact Pause/Resume controls).
+   - Upgraded `ActiveTaskWorkspace.tsx` with `Complete Task`, `Next` (`S7-UX-D4` Option A — shifts focus while moving active timed task into Parallel Tasks without stopping or completing), `Skip Task`, neon-blue expired glow + `"Timer Finished — Action Needed"` badge, and `S7-UX-D5` Option A prep screen & stopwatch-eligible-only timing.
+   - Added Early Completion Confirmation dialog (`Keep Cooking` / `Complete Task Early` when a task has remaining timer duration; zero warning after expiry) and Exit Cooking dialog (`Continue Cooking`, `Exit & Save`, `Exit Without Saving`).
+   - Implemented zero-dependency Canvas 2D `CompletionCelebration.tsx` + `celebrationRegistry.ts` (`~3.2s` colourful confetti + curved ribbon burst, strictly one-shot per persisted `historyId`, static festive emblem under `prefers-reduced-motion: reduce`).
+4. **Unit 6 — Complete Verification & Regression Suite**
+   - `tsc -b --noEmit` (`0` errors), `eslint .` (`0` errors, `0` warnings), `prettier --check .` (clean), `vite build` (succeeded).
+   - `vitest run`: **`53/53` test files, `236/236` tests passed** (including unit, hook, component, backup, and IndexedDB integration suites across Stages 1–9).
+   - `playwright test --project=chromium`: **`28/28` E2E tests passed** across Stages 1–9 (including real 2-second timer expiry + neon-blue glow + final timed-task edge case + celebration + My Cookbook History sync, Early Completion Confirmation, dynamic `single-expanded` / `split-2-1` workspace, `Next` task transfer + compact parallel Pause/Resume, `Exit Without Saving` → Recently Deleted recovery, D12 multi-tab takeover, D13 hard-crash reload recovery, offline mode, and responsive `390×844` / `768×1024` / `1440×900` zero-overflow checks).
+   - Python recipe-processing suite: **`32/32` passed**; raw CSV SHA-256 (`273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`) and all `11/11` recipe chunks (`catalogueVersion: "1.1.0"`) verified against `recipe-data/manifest.json`.
+
+---
+
 ### Pending & Deferred Work (Upcoming Stages)
 
-- **Stage 7 — Cooking Studio:** In progress on `feature/stage-7-cooking-studio` in the primary worktree; remains unmerged on `develop`. Once merged alongside Stages 8–9, completed Cooking Studio sessions will automatically populate My Cookbook History and consume persisted Timer Settings.
+- **Stage 7 Integration:** Completed and verified locally on `feature/stage-7-cooking-studio-recovery`; awaiting product-owner review and merge authorization into `develop`.
 - **Stage 10 — Integration & Release Preparation:** Cross-browser real-IndexedDB E2E testing across Chrome, Safari, Brave, Edge, and Firefox (including Safari/WebKit `Blob` cover storage and quota behavior), WCAG 2.2 AA accessibility audit, performance verification, and Netlify deployment configuration (`D17`).
 
 ### Known Issues, Limitations & Open Items
 
 1. **ESLint 9 Deprecation Warning:** `eslint@9.39.5` emits an npm deprecation notice on install; it is intentionally pinned to v9 because `eslint-plugin-jsx-a11y@6.10.2` (latest) does not yet declare ESLint 10 peer support. Re-evaluate when `eslint-plugin-jsx-a11y` adds ESLint 10 support.
 2. **Playwright WebKit & Firefox Binaries:** `playwright.config.ts` defines `chromium`, `webkit`, and `firefox` projects, with only Chromium installed so far per Product Owner instruction. WebKit and Firefox binaries should be installed before cross-browser E2E testing in later stages (`npx playwright install webkit firefox`).
-3. **Cooking Studio Route Shape:** `/recipes/:recipeId/cook` is a Stage 1 placeholder and remains refinable in Stage 6/7 to accommodate session resume identifiers.
+3. **Cooking Studio Route Shape:** `/recipes/:recipeId/cook` is now implemented in Stage 7 with `?servings=N` and `?sessionId=<id>` handoff parameters (Stage 6/7 contract complete).
 4. **In-Browser IndexedDB & Coconut Allergen Policy:** Automated Part 2C database tests run against `fake-indexeddb` in Node 24 (`@vitest-environment node`); Stage 4 Playwright E2E verifies real-browser IndexedDB favourite persistence and Undo in Chromium, while full Safari/WebKit `Blob` persistence remains scheduled for Stage 10 browser-matrix verification. Coconut (`4` canonical ingredients) remains intentionally unmapped to `alg-tree-nuts` with the unresolved allergen classification policy documented in `recipe-data/allergens/ingredient_allergen_mappings.json`.
 5. **Vite Main Bundle Size Notice:** `dist/assets/index-*.js` grew to `639.43 kB` (`193.91 kB` gzip) once Dexie, Zod, React Router, and Sonner were linked into the initial shell via `DatabaseProvider`, triggering Vite's default `500 kB` chunk warning. Manual vendor chunk splitting can be evaluated in Stage 10 performance optimization if needed for Lighthouse targets.
