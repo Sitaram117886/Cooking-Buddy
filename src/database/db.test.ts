@@ -81,6 +81,12 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
       initializedMetadata: true,
     });
 
+    // Verify S9-D1 initial defaultServings === 1 on fresh initialization
+    const initialPrefs = await first.preferences.get('global_preferences');
+    expect(initialPrefs?.defaultServings).toBe(1);
+    expect(initialPrefs?.spiceLevel).toBe('medium');
+    expect(initialPrefs?.measurementSystem).toBe('metric');
+
     // Verify D10 defaults and separate browser notification permission metadata
     const notif = await first.notificationSettings.get(NOTIFICATION_SETTINGS_SINGLETON_ID);
     expect(notif).toMatchObject({

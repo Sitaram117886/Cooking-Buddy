@@ -40,7 +40,10 @@ export {
 export {
   buildRecentlyDeletedRecord,
   computeExpiryTimestamp,
+  permanentlyDeleteRecentlyDeletedGroup,
+  permanentlyDeleteRecentlyDeletedRecord,
   purgeExpiredRecentlyDeleted,
+  resetAllPersonalData,
   restoreRecentlyDeletedGroup,
   restoreRecentlyDeletedRecord,
 } from './recentlyDeleted';
