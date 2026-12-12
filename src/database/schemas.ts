@@ -50,7 +50,13 @@ export const mealSlotSchema = z.enum(['breakfast', 'lunch', 'evening_snacks', 'd
 
 export const cookingSessionStatusSchema = z.enum(['Active', 'Paused', 'Completed', 'Abandoned']);
 
-export const cookingTaskStatusSchema = z.enum(['Ready', 'Waiting', 'Completed', 'Skipped']);
+export const cookingTaskStatusSchema = z.enum([
+  'Ready',
+  'Waiting',
+  'Active',
+  'Completed',
+  'Skipped',
+]);
 
 export const timerRunStatusSchema = z.enum(['Idle', 'Running', 'Paused', 'Expired', 'Dismissed']);
 
@@ -134,6 +140,14 @@ export const dislikedIngredientEntrySchema = z
     }
   });
 
+export const snapshotIngredientAllergenMatchSchema = z.object({
+  allergenId: nonEmptyIdSchema,
+  allergenName: z.string().min(1),
+  verificationStatus: z.enum(['verified', 'needs_review', 'unverified']),
+  basis: z.string().optional(),
+  evidenceNote: z.string().optional(),
+});
+
 export const snapshotIngredientSchema = z
   .object({
     position: z.number().int().min(1),
@@ -147,6 +161,9 @@ export const snapshotIngredientSchema = z
     quantityType: quantityTypeSchema,
     prepNote: z.string().nullable(),
     role: ingredientRoleSchema,
+    categoryId: nonEmptyIdSchema.nullable().optional(),
+    normalizedName: z.string().min(1).optional(),
+    allergenMatches: z.array(snapshotIngredientAllergenMatchSchema).optional(),
   })
   .superRefine((ing, ctx) => {
     if (ing.quantity !== null && ing.quantityMax !== null && ing.quantityMax < ing.quantity) {
@@ -175,9 +192,12 @@ export const snapshotStepSchema = z.object({
 
 export const snapshotTaskSchema = z.object({
   taskId: nonEmptyIdSchema,
+  title: z.string().min(1).optional(),
   stepId: nonEmptyIdSchema,
+  stepIds: z.array(nonEmptyIdSchema).min(1).optional(),
   order: z.number().int().min(1),
   dependsOn: z.array(nonEmptyIdSchema),
+  stopwatchEligible: z.boolean().optional(),
   durationSeconds: z.number().int().positive().nullable(),
   durationSource: durationSourceSchema,
 });
@@ -187,6 +207,7 @@ export const cookingSessionRecipeSnapshotSchema = z.object({
   catalogueVersion: z.string().min(1),
   recipeId: nonEmptyIdSchema,
   name: z.string().min(1),
+  originalRecipeName: z.string().min(1).nullable().optional(),
   description: z.string().nullable(),
   cuisineDisplay: z.string().min(1),
   courseDisplay: z.string().min(1),
@@ -194,6 +215,7 @@ export const cookingSessionRecipeSnapshotSchema = z.object({
   selectedServings: servingsSchema,
   ingredients: z.array(snapshotIngredientSchema).min(1),
   allergenInfo: snapshotAllergenInfoSchema,
+  hasCoconutIngredient: z.boolean().optional(),
   sourceInstructions: z.object({
     rawOriginal: z.string(),
     rawTranslated: z.string().min(1),
@@ -209,6 +231,28 @@ export const taskStateRecordSchema = z.object({
   status: cookingTaskStatusSchema,
   completedAt: nullableIsoTimestampSchema,
   skippedAt: nullableIsoTimestampSchema,
+  startedAt: nullableIsoTimestampSchema.optional(),
+  currentInstructionIndex: z.number().int().min(0).optional(),
+  stopwatchElapsedSeconds: z.number().int().min(0).optional(),
+  stopwatchRunning: z.boolean().optional(),
+});
+
+export const sessionLockModeSchema = z.enum(['web_locks', 'storage_lease', 'indexeddb_only']);
+
+export const cookingSessionOwnershipRecordSchema = z.object({
+  sessionId: nonEmptyIdSchema,
+  ownerTabId: nonEmptyIdSchema,
+  fencingToken: z.number().int().min(1),
+  acquiredAt: isoTimestampSchema,
+  heartbeatAt: isoTimestampSchema,
+  leaseExpiresAt: isoTimestampSchema,
+  lockMode: sessionLockModeSchema,
+  releasedAt: nullableIsoTimestampSchema,
+});
+
+export const expectedSessionOwnerSchema = z.object({
+  ownerTabId: nonEmptyIdSchema,
+  fencingToken: z.number().int().min(1),
 });
 
 export const timerStateRecordSchema = z.object({

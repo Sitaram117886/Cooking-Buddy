@@ -3,12 +3,15 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   createCollectionsRepository,
+  createCookingHistoryRepository,
+  createCookingSessionsRepository,
   createDatabase,
   createFavouritesRepository,
   createMealPlannerRepository,
   createMetadataRepository,
   createPersonalNotesRepository,
   createPersonalRatingsRepository,
+  createSessionNotesRepository,
   createSettingsRepository,
   CrossTabChangeNotifier,
   initializeDatabase,
@@ -189,6 +192,130 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
       expect((await targetRatings.getActiveByRecipeId('cb-in-00001'))?.rating).toBe(5);
       expect((await targetSettings.getPreferences()).defaultServings).toBe(4);
       expect((await targetNotes.listAllActive()).map((n) => n.content)).toEqual(['Backup note']);
+    } finally {
+      targetDb.close();
+      await targetDb.delete();
+    }
+  });
+
+  it('round-trips Stage 7 active and completed cooking sessions (with S7-D6 snapshot metadata, Active task status, and linked sessionNotes) through D11 export/restore', async () => {
+    const sessionsRepo = createCookingSessionsRepository(db, notifier);
+    const historyRepo = createCookingHistoryRepository(db, notifier);
+    const sessionNotesRepo = createSessionNotesRepository(db, notifier);
+
+    const enhancedSnapshot = {
+      snapshotVersion: 1 as const,
+      catalogueVersion: '1.1.0',
+      recipeId: 'cb-in-00052',
+      name: 'Andhra Tomato Chutney',
+      originalRecipeName: null,
+      description: 'Tangy tomato chutney',
+      cuisineDisplay: 'Andhra',
+      courseDisplay: 'Side Dish',
+      baseServings: 4,
+      selectedServings: 4,
+      ingredients: [
+        {
+          position: 1,
+          ingredientId: 'ing-tomato',
+          displayName: 'Tomato',
+          originalText: '4 Tomatoes',
+          quantity: 4,
+          quantityMax: null,
+          unit: null,
+          unitNormalized: null,
+          quantityType: 'exact' as const,
+          prepNote: 'chopped',
+          role: 'essential' as const,
+          categoryId: 'cat-vegetables',
+          normalizedName: 'tomato',
+        },
+      ],
+      allergenInfo: {
+        verifiedAllergenIds: [],
+        needsReviewAllergenIds: [],
+        hasUnresolvedOrAmbiguousIngredients: false,
+        canGuaranteeAllergySafety: false as const,
+      },
+      hasCoconutIngredient: false,
+      sourceInstructions: { rawOriginal: 'Boil tomatoes.', rawTranslated: 'Boil tomatoes.' },
+      steps: [
+        {
+          stepId: 'step-1',
+          order: 1,
+          text: 'Boil tomatoes.',
+          durationSeconds: null,
+          durationSource: 'unspecified' as const,
+        },
+      ],
+      tasks: [
+        {
+          taskId: 'task-1',
+          title: 'Boil Tomatoes',
+          stepId: 'step-1',
+          stepIds: ['step-1'],
+          order: 1,
+          dependsOn: [],
+          stopwatchEligible: true,
+          durationSeconds: null,
+          durationSource: 'unspecified' as const,
+        },
+      ],
+      warnings: [],
+      tips: [],
+    };
+
+    const started = await sessionsRepo.startSession({
+      recipeId: 'cb-in-00052',
+      servings: 4,
+      recipeSnapshot: enhancedSnapshot,
+      taskStates: {
+        'task-1': {
+          taskId: 'task-1',
+          status: 'Active',
+          completedAt: null,
+          skippedAt: null,
+          startedAt: '2026-12-12T10:00:00.000Z',
+          currentInstructionIndex: 0,
+          stopwatchElapsedSeconds: 45,
+          stopwatchRunning: false,
+        },
+      },
+      currentTaskId: 'task-1',
+    });
+    await sessionNotesRepo.createNote({
+      sessionId: started.sessionId,
+      content: 'Simmered gently until thick.',
+    });
+    const completed = await sessionsRepo.completeSession(started.sessionId, started.revision, {
+      activeDurationSeconds: 120,
+      personalRating: 5,
+    });
+
+    const exported = await exportPersonalDataBackup(db, { catalogueVersion: '1.1.0' });
+    const parsed = validateBackupJsonText(exported.jsonText);
+    expect(parsed.valid).toBe(true);
+    if (!parsed.valid) return;
+
+    const targetDb = createDatabase(`cb-bkp-s7-target-${crypto.randomUUID()}`);
+    await initializeDatabase(targetDb);
+    try {
+      await executeStagedBackupImport(targetDb, parsed.payload, 'replace', {
+        batchSize: 50,
+        stagingDbName,
+        notifier,
+      });
+
+      const targetHistory = createCookingHistoryRepository(targetDb, notifier);
+      const targetNotes = createSessionNotesRepository(targetDb, notifier);
+      const restoredHistory = await targetHistory.listActiveNewestFirst();
+      expect(restoredHistory).toHaveLength(1);
+      expect(restoredHistory[0]?.historyId).toBe(completed.history.historyId);
+      expect(restoredHistory[0]?.personalRating).toBe(5);
+      const restoredNotes = await targetNotes.listAllActiveLinkedToHistory();
+      expect(restoredNotes).toHaveLength(1);
+      expect(restoredNotes[0]?.content).toBe('Simmered gently until thick.');
+      expect(await historyRepo.listActiveNewestFirst()).toHaveLength(1);
     } finally {
       targetDb.close();
       await targetDb.delete();

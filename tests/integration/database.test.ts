@@ -19,6 +19,7 @@ import {
   RecordNotFoundError,
   restoreRecentlyDeletedRecord,
   RevisionConflictError,
+  SessionOwnershipLostError,
   StorageQuotaError,
   ValidationError,
   type BroadcastChannelLike,
@@ -1250,5 +1251,152 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
     const resetNotif = await settingsRepo.getNotificationSettings();
     expect(resetNotif.selectedSound).toBe('classic_bell');
     expect(resetNotif.snoozeDurationSeconds).toBe(60);
+  });
+
+  it('enforces Stage 7 DAG validation, atomic pauseActiveAndStartSession, and D12 persistence-boundary fencing tokens', async () => {
+    const cyclicSnap = buildSampleSnapshot('cb-in-00060', '1.1.0');
+    cyclicSnap.tasks = [
+      {
+        taskId: 't1',
+        stepId: 'step-1',
+        order: 1,
+        dependsOn: ['t2'],
+        durationSeconds: null,
+        durationSource: 'unspecified',
+      },
+      {
+        taskId: 't2',
+        stepId: 'step-1',
+        order: 2,
+        dependsOn: ['t1'],
+        durationSeconds: null,
+        durationSource: 'unspecified',
+      },
+    ];
+    await expect(
+      cookingSessionsRepo.startSession(
+        { recipeId: 'cb-in-00060', servings: 2, recipeSnapshot: cyclicSnap },
+        { now: T0 },
+      ),
+    ).rejects.toThrow(ValidationError);
+
+    const first = await cookingSessionsRepo.startSession(
+      {
+        recipeId: 'cb-in-00060',
+        servings: 2,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00060', '1.1.0'),
+        timerStates: {
+          'tmr-1': {
+            timerId: 'tmr-1',
+            taskId: 'task-1',
+            totalDurationSeconds: 180,
+            remainingSeconds: 120,
+            status: 'Running',
+            lastSavedAt: T0,
+            snoozeCount: 0,
+          },
+        },
+      },
+      { now: T0 },
+    );
+    const { pausedSessions, createdSession } = await cookingSessionsRepo.pauseActiveAndStartSession(
+      {
+        recipeId: 'cb-in-00060',
+        servings: 4,
+        recipeSnapshot: buildSampleSnapshot('cb-in-00060', '1.1.0'),
+      },
+      { now: T1 },
+    );
+    expect(pausedSessions).toHaveLength(1);
+    expect(pausedSessions[0]?.sessionId).toBe(first.sessionId);
+    expect(pausedSessions[0]?.status).toBe('Paused');
+    expect(pausedSessions[0]?.timerStates['tmr-1']?.status).toBe('Paused');
+    expect(createdSession.status).toBe('Active');
+    expect(createdSession.servings).toBe(4);
+
+    const claimA = await cookingSessionsRepo.claimSessionOwnership({
+      sessionId: createdSession.sessionId,
+      ownerTabId: 'tab-A',
+      lockMode: 'storage_lease',
+      leaseDurationMs: 12_000,
+      now: T1,
+    });
+    expect(claimA.acquired).toBe(true);
+    if (!claimA.acquired) throw new Error('expected claimA');
+    expect(claimA.ownership.fencingToken).toBe(1);
+
+    const claimBFresh = await cookingSessionsRepo.claimSessionOwnership({
+      sessionId: createdSession.sessionId,
+      ownerTabId: 'tab-B',
+      lockMode: 'storage_lease',
+      leaseDurationMs: 12_000,
+      now: '2026-12-11T10:15:05.000Z',
+    });
+    expect(claimBFresh.acquired).toBe(false);
+
+    const claimBExpired = await cookingSessionsRepo.claimSessionOwnership({
+      sessionId: createdSession.sessionId,
+      ownerTabId: 'tab-B',
+      lockMode: 'storage_lease',
+      leaseDurationMs: 12_000,
+      now: '2026-12-11T10:15:20.000Z',
+    });
+    expect(claimBExpired.acquired).toBe(true);
+    if (!claimBExpired.acquired) throw new Error('expected claimBExpired');
+    expect(claimBExpired.ownership.fencingToken).toBe(2);
+
+    await expect(
+      cookingSessionsRepo.autosaveSession(
+        createdSession.sessionId,
+        createdSession.revision,
+        { servings: 6 },
+        { now: T2, expectedOwner: { ownerTabId: 'tab-A', fencingToken: 1 } },
+      ),
+    ).rejects.toThrow(SessionOwnershipLostError);
+
+    await expect(
+      sessionNotesRepo.createNote(
+        { sessionId: createdSession.sessionId, content: 'Stale tab note' },
+        { now: T2, expectedOwner: { ownerTabId: 'tab-A', fencingToken: 1 } },
+      ),
+    ).rejects.toThrow(SessionOwnershipLostError);
+
+    await expect(
+      cookingSessionsRepo.completeSession(
+        createdSession.sessionId,
+        createdSession.revision,
+        { activeDurationSeconds: 60 },
+        { now: T2, expectedOwner: { ownerTabId: 'tab-A', fencingToken: 1 } },
+      ),
+    ).rejects.toThrow(SessionOwnershipLostError);
+
+    const untouched = await cookingSessionsRepo.getById(createdSession.sessionId);
+    expect(untouched?.servings).toBe(4);
+    expect(untouched?.status).toBe('Active');
+    expect(await sessionNotesRepo.listBySessionId(createdSession.sessionId)).toHaveLength(0);
+
+    const savedByB = await cookingSessionsRepo.autosaveSession(
+      createdSession.sessionId,
+      createdSession.revision,
+      { servings: 5 },
+      { now: T2, expectedOwner: { ownerTabId: 'tab-B', fencingToken: 2 } },
+    );
+    expect(savedByB.servings).toBe(5);
+    await sessionNotesRepo.createNote(
+      { sessionId: createdSession.sessionId, content: 'Owner B note' },
+      { now: T2, expectedOwner: { ownerTabId: 'tab-B', fencingToken: 2 } },
+    );
+    const completed = await cookingSessionsRepo.completeSession(
+      createdSession.sessionId,
+      savedByB.revision,
+      { activeDurationSeconds: 90, personalRating: 5 },
+      { now: T2, expectedOwner: { ownerTabId: 'tab-B', fencingToken: 2 } },
+    );
+    expect(completed.session.status).toBe('Completed');
+    expect(completed.history.personalRating).toBe(5);
+    const ownerAfterComplete = await cookingSessionsRepo.getSessionOwnership(
+      createdSession.sessionId,
+    );
+    expect(ownerAfterComplete?.releasedAt).toBe(T2);
   });
 });

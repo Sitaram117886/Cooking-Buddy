@@ -1,6 +1,7 @@
 export type DatabaseErrorCode =
   | 'VALIDATION_ERROR'
   | 'REVISION_CONFLICT'
+  | 'SESSION_OWNERSHIP_LOST'
   | 'CONSTRAINT_VIOLATION'
   | 'RECORD_NOT_FOUND'
   | 'STORAGE_QUOTA_EXCEEDED'
@@ -45,6 +46,33 @@ export class RevisionConflictError extends DatabaseError {
     this.recordId = recordId;
     this.expectedRevision = expectedRevision;
     this.actualRevision = actualRevision;
+  }
+}
+
+export class SessionOwnershipLostError extends DatabaseError {
+  readonly sessionId: string;
+  readonly expectedOwnerTabId: string;
+  readonly expectedFencingToken: number;
+  readonly actualOwnerTabId: string | null;
+  readonly actualFencingToken: number | null;
+
+  constructor(params: {
+    sessionId: string;
+    expectedOwnerTabId: string;
+    expectedFencingToken: number;
+    actualOwnerTabId: string | null;
+    actualFencingToken: number | null;
+  }) {
+    super(
+      'SESSION_OWNERSHIP_LOST',
+      `Cooking session ${params.sessionId} ownership lost (expected ${params.expectedOwnerTabId}#${params.expectedFencingToken}, stored ${params.actualOwnerTabId ?? 'none'}#${params.actualFencingToken ?? 0}).`,
+    );
+    this.name = 'SessionOwnershipLostError';
+    this.sessionId = params.sessionId;
+    this.expectedOwnerTabId = params.expectedOwnerTabId;
+    this.expectedFencingToken = params.expectedFencingToken;
+    this.actualOwnerTabId = params.actualOwnerTabId;
+    this.actualFencingToken = params.actualFencingToken;
   }
 }
 

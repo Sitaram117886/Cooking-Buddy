@@ -26,6 +26,7 @@ export {
   normalizeDatabaseError,
   RecordNotFoundError,
   RevisionConflictError,
+  SessionOwnershipLostError,
   StorageQuotaError,
   ValidationError,
   type DatabaseErrorCode,

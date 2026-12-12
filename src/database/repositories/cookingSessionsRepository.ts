@@ -5,31 +5,47 @@ import {
   type CrossTabChangeNotifier,
 } from '../concurrency';
 import { db, generateRecordId, nowIsoTimestamp, type CookingBuddyDatabase } from '../db';
-import { ConstraintViolationError, normalizeDatabaseError, RecordNotFoundError } from '../errors';
+import {
+  ConstraintViolationError,
+  normalizeDatabaseError,
+  RecordNotFoundError,
+  SessionOwnershipLostError,
+  ValidationError,
+} from '../errors';
 import { buildRecentlyDeletedRecord } from '../recentlyDeleted';
 import {
   cookingHistoryRecordSchema,
+  cookingSessionOwnershipRecordSchema,
   cookingSessionRecipeSnapshotSchema,
   cookingSessionRecordSchema,
+  expectedSessionOwnerSchema,
   nonEmptyIdSchema,
   ratingSchema,
   revisionSchema,
+  sessionLockModeSchema,
   servingsSchema,
   sessionNoteRecordSchema,
   taskStateRecordSchema,
   timerStateRecordSchema,
   validateOrThrow,
 } from '../schemas';
-import type {
-  CookingHistoryRecord,
-  CookingSessionRecipeSnapshot,
-  CookingSessionRecord,
-  CookingSessionStatus,
-  IsoTimestamp,
-  TaskStateRecord,
-  TimerStateRecord,
+import {
+  getSessionOwnershipMetadataKey,
+  type CookingHistoryRecord,
+  type CookingSessionOwnershipRecord,
+  type CookingSessionRecipeSnapshot,
+  type CookingSessionRecord,
+  type CookingSessionStatus,
+  type ExpectedSessionOwner,
+  type IsoTimestamp,
+  type SessionLockMode,
+  type TaskStateRecord,
+  type TimerStateRecord,
 } from '../types';
+import { InvalidTaskGraphError, validateTaskDag } from '@/services/cooking/taskDagEngine';
 import { z } from 'zod';
+
+export const DEFAULT_SESSION_LEASE_MS = 12_000;
 
 export interface StartCookingSessionInput {
   recipeId: string;
@@ -57,8 +73,113 @@ export interface CompleteCookingSessionInput {
   personalRating?: number | null;
 }
 
+export interface ClaimSessionOwnershipInput {
+  sessionId: string;
+  ownerTabId: string;
+  lockMode: SessionLockMode;
+  /** True only when the browser's exclusive Web Lock was actually acquired by this tab. */
+  webLocksExclusiveConfirmed?: boolean;
+  leaseDurationMs?: number;
+  now?: IsoTimestamp;
+}
+
+export type ClaimSessionOwnershipResult =
+  | {
+      readonly acquired: true;
+      readonly ownership: CookingSessionOwnershipRecord;
+      readonly session: CookingSessionRecord;
+    }
+  | {
+      readonly acquired: false;
+      readonly currentOwner: CookingSessionOwnershipRecord;
+      readonly session: CookingSessionRecord;
+    };
+
+export type RenewSessionOwnershipResult =
+  | {
+      readonly renewed: true;
+      readonly ownership: CookingSessionOwnershipRecord;
+    }
+  | {
+      readonly renewed: false;
+      readonly currentOwner: CookingSessionOwnershipRecord | null;
+    };
+
 const taskStatesMapSchema = z.record(z.string(), taskStateRecordSchema);
 const timerStatesMapSchema = z.record(z.string(), timerStateRecordSchema);
+
+function addMsIso(iso: IsoTimestamp, deltaMs: number): IsoTimestamp {
+  return new Date(Date.parse(iso) + deltaMs).toISOString();
+}
+
+function parseOwnershipMetadata(value: unknown): CookingSessionOwnershipRecord | null {
+  const parsed = cookingSessionOwnershipRecordSchema.safeParse(value);
+  return parsed.success ? parsed.data : null;
+}
+
+export async function assertSessionOwnershipInTransaction(
+  database: CookingBuddyDatabase,
+  sessionId: string,
+  expectedOwner: ExpectedSessionOwner,
+): Promise<CookingSessionOwnershipRecord> {
+  const validExpected = validateOrThrow(
+    expectedSessionOwnerSchema,
+    expectedOwner,
+    'cookingSessions.expectedOwner',
+  );
+  const meta = await database.databaseMetadata.get(getSessionOwnershipMetadataKey(sessionId));
+  const stored = meta ? parseOwnershipMetadata(meta.value) : null;
+
+  if (
+    !stored ||
+    stored.releasedAt !== null ||
+    stored.ownerTabId !== validExpected.ownerTabId ||
+    stored.fencingToken !== validExpected.fencingToken
+  ) {
+    throw new SessionOwnershipLostError({
+      sessionId,
+      expectedOwnerTabId: validExpected.ownerTabId,
+      expectedFencingToken: validExpected.fencingToken,
+      actualOwnerTabId: stored?.releasedAt === null ? stored.ownerTabId : null,
+      actualFencingToken: stored?.fencingToken ?? null,
+    });
+  }
+
+  return stored;
+}
+
+function validateSnapshotDagOrThrow(snapshot: CookingSessionRecipeSnapshot): void {
+  try {
+    validateTaskDag(snapshot.tasks);
+  } catch (error) {
+    if (error instanceof InvalidTaskGraphError) {
+      throw new ValidationError(
+        `Invalid task dependency graph in cookingSessions.recipeSnapshot: ${error.message}`,
+        error.details.length > 0 ? error.details : [error.message],
+        error,
+      );
+    }
+    throw error;
+  }
+}
+
+function pauseRunningTimersMap(
+  timerStates: Record<string, TimerStateRecord>,
+  now: IsoTimestamp,
+): Record<string, TimerStateRecord> {
+  const paused: Record<string, TimerStateRecord> = {};
+  for (const [id, timer] of Object.entries(timerStates)) {
+    paused[id] =
+      timer.status === 'Running'
+        ? {
+            ...timer,
+            status: 'Paused',
+            lastSavedAt: now,
+          }
+        : timer;
+  }
+  return paused;
+}
 
 export function createCookingSessionsRepository(
   database: CookingBuddyDatabase = db,
@@ -157,9 +278,222 @@ export function createCookingSessionsRepository(
       }
     },
 
+    /** Reads the authoritative D12 ownership / fencing token record for a session. */
+    async getSessionOwnership(sessionId: string): Promise<CookingSessionOwnershipRecord | null> {
+      const validId = validateOrThrow(nonEmptyIdSchema, sessionId, 'cookingSessions.sessionId');
+      try {
+        const meta = await database.databaseMetadata.get(getSessionOwnershipMetadataKey(validId));
+        return meta ? parseOwnershipMetadata(meta.value) : null;
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /**
+     * Atomically claims or renews authoritative D12 session ownership inside one serializable
+     * IndexedDB `rw` transaction over `[databaseMetadata, cookingSessions]`, advancing the
+     * monotonic `fencingToken` whenever ownership changes and returning the latest session row.
+     */
+    async claimSessionOwnership(
+      input: ClaimSessionOwnershipInput,
+    ): Promise<ClaimSessionOwnershipResult> {
+      const validSessionId = validateOrThrow(
+        nonEmptyIdSchema,
+        input.sessionId,
+        'cookingSessions.sessionId',
+      );
+      const validOwnerTabId = validateOrThrow(
+        nonEmptyIdSchema,
+        input.ownerTabId,
+        'cookingSessions.ownerTabId',
+      );
+      const validLockMode = validateOrThrow(
+        sessionLockModeSchema,
+        input.lockMode,
+        'cookingSessions.lockMode',
+      );
+      const leaseDurationMs = input.leaseDurationMs ?? DEFAULT_SESSION_LEASE_MS;
+      const now = input.now ?? nowIsoTimestamp();
+      const nowMs = Date.parse(now);
+      const ownerKey = getSessionOwnershipMetadataKey(validSessionId);
+
+      try {
+        return await database.transaction(
+          'rw',
+          [database.databaseMetadata, database.cookingSessions],
+          async () => {
+            const session = await database.cookingSessions.get(validSessionId);
+            if (!session || session.deletedAt !== null) {
+              throw new RecordNotFoundError('cookingSessions', validSessionId);
+            }
+
+            const existingMeta = await database.databaseMetadata.get(ownerKey);
+            const existingOwner = existingMeta ? parseOwnershipMetadata(existingMeta.value) : null;
+
+            const isHeldByOther =
+              existingOwner !== null &&
+              existingOwner.releasedAt === null &&
+              existingOwner.ownerTabId !== validOwnerTabId;
+
+            if (isHeldByOther) {
+              const leaseExpired = nowMs >= Date.parse(existingOwner.leaseExpiresAt);
+              const priorWebLockReleased =
+                input.webLocksExclusiveConfirmed === true && existingOwner.lockMode === 'web_locks';
+
+              if (!leaseExpired && !priorWebLockReleased) {
+                return {
+                  acquired: false,
+                  currentOwner: existingOwner,
+                  session,
+                };
+              }
+            }
+
+            const sameActiveOwner =
+              existingOwner !== null &&
+              existingOwner.releasedAt === null &&
+              existingOwner.ownerTabId === validOwnerTabId;
+
+            const nextToken = sameActiveOwner
+              ? existingOwner.fencingToken
+              : (existingOwner?.fencingToken ?? 0) + 1;
+
+            const nextOwnership = validateOrThrow(
+              cookingSessionOwnershipRecordSchema,
+              {
+                sessionId: validSessionId,
+                ownerTabId: validOwnerTabId,
+                fencingToken: nextToken,
+                acquiredAt: sameActiveOwner ? existingOwner.acquiredAt : now,
+                heartbeatAt: now,
+                leaseExpiresAt: addMsIso(now, leaseDurationMs),
+                lockMode: validLockMode,
+                releasedAt: null,
+              },
+              'cookingSessions.ownership',
+            );
+
+            await database.databaseMetadata.put({
+              key: ownerKey,
+              value: nextOwnership,
+              updatedAt: now,
+            });
+
+            return {
+              acquired: true,
+              ownership: nextOwnership,
+              session,
+            };
+          },
+        );
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /** Renews the heartbeat & lease TTL only if `(ownerTabId, fencingToken)` still owns the session. */
+    async renewSessionOwnership(params: {
+      sessionId: string;
+      ownerTabId: string;
+      fencingToken: number;
+      leaseDurationMs?: number;
+      now?: IsoTimestamp;
+    }): Promise<RenewSessionOwnershipResult> {
+      const validSessionId = validateOrThrow(
+        nonEmptyIdSchema,
+        params.sessionId,
+        'cookingSessions.sessionId',
+      );
+      const validExpected = validateOrThrow(
+        expectedSessionOwnerSchema,
+        { ownerTabId: params.ownerTabId, fencingToken: params.fencingToken },
+        'cookingSessions.expectedOwner',
+      );
+      const leaseDurationMs = params.leaseDurationMs ?? DEFAULT_SESSION_LEASE_MS;
+      const now = params.now ?? nowIsoTimestamp();
+      const ownerKey = getSessionOwnershipMetadataKey(validSessionId);
+
+      try {
+        return await database.transaction('rw', database.databaseMetadata, async () => {
+          const meta = await database.databaseMetadata.get(ownerKey);
+          const stored = meta ? parseOwnershipMetadata(meta.value) : null;
+          if (
+            !stored ||
+            stored.releasedAt !== null ||
+            stored.ownerTabId !== validExpected.ownerTabId ||
+            stored.fencingToken !== validExpected.fencingToken
+          ) {
+            return { renewed: false, currentOwner: stored };
+          }
+
+          const renewed: CookingSessionOwnershipRecord = {
+            ...stored,
+            heartbeatAt: now,
+            leaseExpiresAt: addMsIso(now, leaseDurationMs),
+          };
+          await database.databaseMetadata.put({
+            key: ownerKey,
+            value: renewed,
+            updatedAt: now,
+          });
+          return { renewed: true, ownership: renewed };
+        });
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /** Releases ownership cleanly only if `(ownerTabId, fencingToken)` still matches. */
+    async releaseSessionOwnership(params: {
+      sessionId: string;
+      ownerTabId: string;
+      fencingToken: number;
+      now?: IsoTimestamp;
+    }): Promise<boolean> {
+      const validSessionId = validateOrThrow(
+        nonEmptyIdSchema,
+        params.sessionId,
+        'cookingSessions.sessionId',
+      );
+      const validExpected = validateOrThrow(
+        expectedSessionOwnerSchema,
+        { ownerTabId: params.ownerTabId, fencingToken: params.fencingToken },
+        'cookingSessions.expectedOwner',
+      );
+      const now = params.now ?? nowIsoTimestamp();
+      const ownerKey = getSessionOwnershipMetadataKey(validSessionId);
+
+      try {
+        return await database.transaction('rw', database.databaseMetadata, async () => {
+          const meta = await database.databaseMetadata.get(ownerKey);
+          const stored = meta ? parseOwnershipMetadata(meta.value) : null;
+          if (
+            !stored ||
+            stored.releasedAt !== null ||
+            stored.ownerTabId !== validExpected.ownerTabId ||
+            stored.fencingToken !== validExpected.fencingToken
+          ) {
+            return false;
+          }
+          const released: CookingSessionOwnershipRecord = {
+            ...stored,
+            releasedAt: now,
+          };
+          await database.databaseMetadata.put({
+            key: ownerKey,
+            value: released,
+            updatedAt: now,
+          });
+          return true;
+        });
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
     /**
      * Starts a new Cooking Studio session with an immutable recipe snapshot (D14).
-     * Enforces at most one Active session per recipe atomically (Blueprint §12.1).
+     * Enforces acyclic task DAG validation and at most one Active session per recipe atomically (Blueprint §12.1).
      */
     async startSession(
       input: StartCookingSessionInput,
@@ -188,6 +522,7 @@ export function createCookingSessionsRepository(
           `Snapshot recipeId (${validSnapshot.recipeId}) must match session recipeId (${validRecipeId}).`,
         );
       }
+      validateSnapshotDagOrThrow(validSnapshot);
 
       const defaultTaskStates: Record<string, TaskStateRecord> = {};
       if (input.taskStates) {
@@ -202,6 +537,7 @@ export function createCookingSessionsRepository(
             status: task.dependsOn.length === 0 ? 'Ready' : 'Waiting',
             completedAt: null,
             skippedAt: null,
+            startedAt: null,
           };
         }
       }
@@ -266,14 +602,166 @@ export function createCookingSessionsRepository(
     },
 
     /**
+     * S7-D5 atomic operation: pauses any existing Active session for `recipeId`
+     * (freezing any Running timers and releasing its D12 ownership record) and creates
+     * a brand-new Active session in one atomic Dexie `rw` transaction.
+     */
+    async pauseActiveAndStartSession(
+      input: StartCookingSessionInput,
+      options?: { now?: IsoTimestamp },
+    ): Promise<{
+      pausedSessions: CookingSessionRecord[];
+      createdSession: CookingSessionRecord;
+    }> {
+      const now = options?.now ?? nowIsoTimestamp();
+      const validRecipeId = validateOrThrow(
+        nonEmptyIdSchema,
+        input.recipeId,
+        'cookingSessions.recipeId',
+      );
+      const validServings = validateOrThrow(
+        servingsSchema,
+        input.servings,
+        'cookingSessions.servings',
+      );
+      const validSnapshot = validateOrThrow(
+        cookingSessionRecipeSnapshotSchema,
+        structuredClone(input.recipeSnapshot),
+        'cookingSessions.recipeSnapshot',
+      );
+      if (validSnapshot.recipeId !== validRecipeId) {
+        throw new ConstraintViolationError(
+          'cookingSessions',
+          'snapshot_recipe_match',
+          `Snapshot recipeId (${validSnapshot.recipeId}) must match session recipeId (${validRecipeId}).`,
+        );
+      }
+      validateSnapshotDagOrThrow(validSnapshot);
+
+      const defaultTaskStates: Record<string, TaskStateRecord> = {};
+      if (input.taskStates) {
+        Object.assign(
+          defaultTaskStates,
+          validateOrThrow(taskStatesMapSchema, input.taskStates, 'cookingSessions.taskStates'),
+        );
+      } else {
+        for (const task of validSnapshot.tasks) {
+          defaultTaskStates[task.taskId] = {
+            taskId: task.taskId,
+            status: task.dependsOn.length === 0 ? 'Ready' : 'Waiting',
+            completedAt: null,
+            skippedAt: null,
+            startedAt: null,
+          };
+        }
+      }
+
+      const validTimerStates = input.timerStates
+        ? validateOrThrow(timerStatesMapSchema, input.timerStates, 'cookingSessions.timerStates')
+        : {};
+
+      const candidate = validateOrThrow(
+        cookingSessionRecordSchema,
+        {
+          sessionId: generateRecordId('sess'),
+          recipeId: validRecipeId,
+          status: 'Active',
+          servings: validServings,
+          startedAt: now,
+          lastUpdatedAt: now,
+          pausedAt: null,
+          completedAt: null,
+          activeDurationSeconds: 0,
+          taskStates: defaultTaskStates,
+          timerStates: validTimerStates,
+          currentTaskId:
+            input.currentTaskId !== undefined
+              ? input.currentTaskId
+              : (validSnapshot.tasks[0]?.taskId ?? null),
+          recipeSnapshot: validSnapshot,
+          sessionDataVersion: 1,
+          deletedAt: null,
+          revision: 1,
+        },
+        'cookingSessions.create',
+      );
+
+      try {
+        const result = await database.transaction(
+          'rw',
+          [database.databaseMetadata, database.cookingSessions],
+          async () => {
+            const existing = await database.cookingSessions
+              .where('recipeId')
+              .equals(validRecipeId)
+              .toArray();
+
+            const pausedSessions: CookingSessionRecord[] = [];
+            for (const row of existing) {
+              if (row.status === 'Active' && row.deletedAt === null) {
+                const pausedRow = validateOrThrow(
+                  cookingSessionRecordSchema,
+                  {
+                    ...row,
+                    status: 'Paused',
+                    pausedAt: now,
+                    timerStates: pauseRunningTimersMap(row.timerStates, now),
+                    lastUpdatedAt: now,
+                    revision: nextRevision(row.revision),
+                  },
+                  'cookingSessions.pauseExisting',
+                );
+                await database.cookingSessions.put(pausedRow);
+                pausedSessions.push(pausedRow);
+
+                const ownerKey = getSessionOwnershipMetadataKey(row.sessionId);
+                const ownerMeta = await database.databaseMetadata.get(ownerKey);
+                const parsedOwner = ownerMeta ? parseOwnershipMetadata(ownerMeta.value) : null;
+                if (parsedOwner && parsedOwner.releasedAt === null) {
+                  await database.databaseMetadata.put({
+                    key: ownerKey,
+                    value: { ...parsedOwner, releasedAt: now },
+                    updatedAt: now,
+                  });
+                }
+              }
+            }
+
+            await database.cookingSessions.add(candidate);
+            return { pausedSessions, createdSession: candidate };
+          },
+        );
+
+        for (const paused of result.pausedSessions) {
+          notifier.notify({
+            table: 'cookingSessions',
+            recordId: paused.sessionId,
+            operation: 'update',
+            revision: paused.revision,
+          });
+        }
+        notifier.notify({
+          table: 'cookingSessions',
+          recordId: result.createdSession.sessionId,
+          operation: 'create',
+          revision: result.createdSession.revision,
+        });
+        return result;
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /**
      * Atomically autosaves session progress, task states, and timer states (Blueprint §13.1).
-     * Enforces D05 optimistic revision check and D14 recipeSnapshot immutability.
+     * Enforces D12 ownership/fencing verification (when `expectedOwner` is supplied),
+     * D05 optimistic revision check, and D14 recipeSnapshot immutability inside one transaction.
      */
     async autosaveSession(
       sessionId: string,
       expectedRevision: number,
       input: AutosaveCookingSessionInput,
-      options?: { now?: IsoTimestamp },
+      options?: { now?: IsoTimestamp; expectedOwner?: ExpectedSessionOwner },
     ): Promise<CookingSessionRecord> {
       const validId = validateOrThrow(nonEmptyIdSchema, sessionId, 'cookingSessions.sessionId');
       const validExpectedRev = validateOrThrow(
@@ -284,62 +772,71 @@ export function createCookingSessionsRepository(
       const now = options?.now ?? nowIsoTimestamp();
 
       try {
-        const updated = await database.transaction('rw', database.cookingSessions, async () => {
-          const existing = await database.cookingSessions.get(validId);
-          if (!existing || existing.deletedAt !== null) {
-            throw new RecordNotFoundError('cookingSessions', validId);
-          }
-          assertExpectedRevision('cookingSessions', validId, validExpectedRev, existing.revision);
+        const updated = await database.transaction(
+          'rw',
+          [database.databaseMetadata, database.cookingSessions],
+          async () => {
+            if (options?.expectedOwner) {
+              await assertSessionOwnershipInTransaction(database, validId, options.expectedOwner);
+            }
 
-          if (existing.status === 'Completed') {
-            throw new ConstraintViolationError(
-              'cookingSessions',
-              'immutable_completed_session',
-              `Completed cooking session ${validId} cannot be autosaved.`,
-            );
-          }
+            const existing = await database.cookingSessions.get(validId);
+            if (!existing || existing.deletedAt !== null) {
+              throw new RecordNotFoundError('cookingSessions', validId);
+            }
+            assertExpectedRevision('cookingSessions', validId, validExpectedRev, existing.revision);
 
-          const nextStatus = input.status ?? existing.status;
-          if (nextStatus === 'Active' && existing.status !== 'Active') {
-            const siblings = await database.cookingSessions
-              .where('recipeId')
-              .equals(existing.recipeId)
-              .toArray();
-            if (
-              siblings.some(
-                (s) => s.sessionId !== validId && s.status === 'Active' && s.deletedAt === null,
-              )
-            ) {
+            if (existing.status === 'Completed') {
               throw new ConstraintViolationError(
                 'cookingSessions',
-                'unique_active_session_per_recipe',
-                `Cannot resume session ${validId}: another active session exists for recipe ${existing.recipeId}.`,
+                'immutable_completed_session',
+                `Completed cooking session ${validId} cannot be autosaved.`,
               );
             }
-          }
 
-          // D14: existing.recipeSnapshot is strictly immutable after session creation.
-          const candidate = validateOrThrow(
-            cookingSessionRecordSchema,
-            {
-              ...existing,
-              status: nextStatus,
-              servings: input.servings ?? existing.servings,
-              pausedAt: input.pausedAt !== undefined ? input.pausedAt : existing.pausedAt,
-              activeDurationSeconds: input.activeDurationSeconds ?? existing.activeDurationSeconds,
-              taskStates: input.taskStates ?? existing.taskStates,
-              timerStates: input.timerStates ?? existing.timerStates,
-              currentTaskId:
-                input.currentTaskId !== undefined ? input.currentTaskId : existing.currentTaskId,
-              recipeSnapshot: existing.recipeSnapshot,
-              lastUpdatedAt: now,
-              revision: nextRevision(existing.revision),
-            },
-            'cookingSessions.autosave',
-          );
-          await database.cookingSessions.put(candidate);
-          return candidate;
-        });
+            const nextStatus = input.status ?? existing.status;
+            if (nextStatus === 'Active' && existing.status !== 'Active') {
+              const siblings = await database.cookingSessions
+                .where('recipeId')
+                .equals(existing.recipeId)
+                .toArray();
+              if (
+                siblings.some(
+                  (s) => s.sessionId !== validId && s.status === 'Active' && s.deletedAt === null,
+                )
+              ) {
+                throw new ConstraintViolationError(
+                  'cookingSessions',
+                  'unique_active_session_per_recipe',
+                  `Cannot resume session ${validId}: another active session exists for recipe ${existing.recipeId}.`,
+                );
+              }
+            }
+
+            // D14: existing.recipeSnapshot is strictly immutable after session creation.
+            const candidate = validateOrThrow(
+              cookingSessionRecordSchema,
+              {
+                ...existing,
+                status: nextStatus,
+                servings: input.servings ?? existing.servings,
+                pausedAt: input.pausedAt !== undefined ? input.pausedAt : existing.pausedAt,
+                activeDurationSeconds:
+                  input.activeDurationSeconds ?? existing.activeDurationSeconds,
+                taskStates: input.taskStates ?? existing.taskStates,
+                timerStates: input.timerStates ?? existing.timerStates,
+                currentTaskId:
+                  input.currentTaskId !== undefined ? input.currentTaskId : existing.currentTaskId,
+                recipeSnapshot: existing.recipeSnapshot,
+                lastUpdatedAt: now,
+                revision: nextRevision(existing.revision),
+              },
+              'cookingSessions.autosave',
+            );
+            await database.cookingSessions.put(candidate);
+            return candidate;
+          },
+        );
 
         notifier.notify({
           table: 'cookingSessions',
@@ -355,14 +852,15 @@ export function createCookingSessionsRepository(
 
     /**
      * Single atomic transaction (Blueprint §13.1):
-     * marks session Completed, creates exactly one cookingHistory record, and links sessionNotes.
-     * Any failure rolls back all changes completely.
+     * verifies D12 ownership/fencing (when supplied) + D05 revision, marks session Completed,
+     * creates exactly one cookingHistory record, links active sessionNotes to historyId,
+     * and releases the session ownership record. Any failure rolls back all changes completely.
      */
     async completeSession(
       sessionId: string,
       expectedRevision: number,
       input: CompleteCookingSessionInput,
-      options?: { now?: IsoTimestamp },
+      options?: { now?: IsoTimestamp; expectedOwner?: ExpectedSessionOwner },
     ): Promise<{ session: CookingSessionRecord; history: CookingHistoryRecord }> {
       const validId = validateOrThrow(nonEmptyIdSchema, sessionId, 'cookingSessions.sessionId');
       const now = options?.now ?? nowIsoTimestamp();
@@ -380,10 +878,17 @@ export function createCookingSessionsRepository(
       try {
         const result = await database.transaction(
           'rw',
-          database.cookingSessions,
-          database.cookingHistory,
-          database.sessionNotes,
+          [
+            database.databaseMetadata,
+            database.cookingSessions,
+            database.cookingHistory,
+            database.sessionNotes,
+          ],
           async () => {
+            if (options?.expectedOwner) {
+              await assertSessionOwnershipInTransaction(database, validId, options.expectedOwner);
+            }
+
             const existing = await database.cookingSessions.get(validId);
             if (!existing || existing.deletedAt !== null) {
               throw new RecordNotFoundError('cookingSessions', validId);
@@ -465,6 +970,18 @@ export function createCookingSessionsRepository(
               }
             }
 
+            // Release ownership cleanly in the same atomic transaction upon completion.
+            const ownerKey = getSessionOwnershipMetadataKey(validId);
+            const ownerMeta = await database.databaseMetadata.get(ownerKey);
+            const parsedOwner = ownerMeta ? parseOwnershipMetadata(ownerMeta.value) : null;
+            if (parsedOwner && parsedOwner.releasedAt === null) {
+              await database.databaseMetadata.put({
+                key: ownerKey,
+                value: { ...parsedOwner, releasedAt: now },
+                updatedAt: now,
+              });
+            }
+
             return { session: completedSession, history: historyRecord };
           },
         );
@@ -482,6 +999,203 @@ export function createCookingSessionsRepository(
           revision: result.history.revision,
         });
         return result;
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /**
+     * UX-D1 atomic final-task Undo recovery:
+     * Reopens a just-completed session back to Active, reverts taskStates/currentTaskId,
+     * removes the just-created cookingHistory entry so a subsequent completion still produces
+     * exactly one history record, unlinks active sessionNotes (preserving every note intact),
+     * and acquires fresh D12 ownership — all in one atomic 4-table Dexie `rw` transaction.
+     */
+    async reopenCompletedSessionForFinalTaskUndo(params: {
+      sessionId: string;
+      historyId: string;
+      expectedSessionRevision: number;
+      taskStates: Record<string, TaskStateRecord>;
+      currentTaskId: string | null;
+      ownerTabId: string;
+      lockMode?: SessionLockMode;
+      leaseDurationMs?: number;
+      now?: IsoTimestamp;
+    }): Promise<{
+      session: CookingSessionRecord;
+      ownership: CookingSessionOwnershipRecord;
+      unlinkedNoteCount: number;
+    }> {
+      const validSessionId = validateOrThrow(
+        nonEmptyIdSchema,
+        params.sessionId,
+        'cookingSessions.sessionId',
+      );
+      const validHistoryId = validateOrThrow(
+        nonEmptyIdSchema,
+        params.historyId,
+        'cookingHistory.historyId',
+      );
+      const validOwnerTabId = validateOrThrow(
+        nonEmptyIdSchema,
+        params.ownerTabId,
+        'cookingSessions.ownerTabId',
+      );
+      const validTaskStates = validateOrThrow(
+        taskStatesMapSchema,
+        params.taskStates,
+        'cookingSessions.taskStates',
+      );
+      const leaseDurationMs = params.leaseDurationMs ?? DEFAULT_SESSION_LEASE_MS;
+      const now = params.now ?? nowIsoTimestamp();
+
+      try {
+        const result = await database.transaction(
+          'rw',
+          [
+            database.databaseMetadata,
+            database.cookingSessions,
+            database.cookingHistory,
+            database.sessionNotes,
+          ],
+          async () => {
+            const existing = await database.cookingSessions.get(validSessionId);
+            if (!existing || existing.deletedAt !== null) {
+              throw new RecordNotFoundError('cookingSessions', validSessionId);
+            }
+            assertExpectedRevision(
+              'cookingSessions',
+              validSessionId,
+              params.expectedSessionRevision,
+              existing.revision,
+            );
+            if (existing.status !== 'Completed') {
+              throw new ConstraintViolationError(
+                'cookingSessions',
+                'session_not_completed',
+                `Cooking session ${validSessionId} is not Completed and cannot be reopened via final-task Undo.`,
+              );
+            }
+
+            // Ensure no other Active session already exists for the same recipe.
+            const sameRecipeSessions = await database.cookingSessions
+              .where('recipeId')
+              .equals(existing.recipeId)
+              .toArray();
+            if (
+              sameRecipeSessions.some(
+                (s) =>
+                  s.sessionId !== validSessionId && s.status === 'Active' && s.deletedAt === null,
+              )
+            ) {
+              throw new ConstraintViolationError(
+                'cookingSessions',
+                'unique_active_session_per_recipe',
+                `Another active cooking session already exists for recipe ${existing.recipeId}.`,
+              );
+            }
+
+            const history = await database.cookingHistory.get(validHistoryId);
+            if (!history || history.deletedAt !== null || history.sessionId !== validSessionId) {
+              throw new RecordNotFoundError('cookingHistory', validHistoryId);
+            }
+
+            const reopenedSession = validateOrThrow(
+              cookingSessionRecordSchema,
+              {
+                ...existing,
+                status: 'Active',
+                completedAt: null,
+                pausedAt: null,
+                taskStates: validTaskStates,
+                currentTaskId: params.currentTaskId,
+                lastUpdatedAt: now,
+                revision: nextRevision(existing.revision),
+              },
+              'cookingSessions.reopenFinalTaskUndo',
+            );
+
+            // Unlink session notes from the reverted historyId without losing any note content.
+            const notes = await database.sessionNotes
+              .where('sessionId')
+              .equals(validSessionId)
+              .toArray();
+            const unlinkedNotes: Array<{ noteId: string; revision: number }> = [];
+            for (const note of notes) {
+              if (note.deletedAt === null && note.historyId === validHistoryId) {
+                const unlinked = validateOrThrow(
+                  sessionNoteRecordSchema,
+                  {
+                    ...note,
+                    historyId: null,
+                    updatedAt: now,
+                    revision: nextRevision(note.revision),
+                  },
+                  'sessionNotes.unlinkHistoryOnUndo',
+                );
+                await database.sessionNotes.put(unlinked);
+                unlinkedNotes.push({ noteId: unlinked.noteId, revision: unlinked.revision });
+              }
+            }
+
+            await database.cookingHistory.delete(validHistoryId);
+            await database.cookingSessions.put(reopenedSession);
+
+            // Acquire fresh monotonic D12 ownership atomically.
+            const ownerKey = getSessionOwnershipMetadataKey(validSessionId);
+            const ownerMeta = await database.databaseMetadata.get(ownerKey);
+            const prevOwner = ownerMeta ? parseOwnershipMetadata(ownerMeta.value) : null;
+            const nextToken = (prevOwner?.fencingToken ?? 0) + 1;
+            const ownership: CookingSessionOwnershipRecord = {
+              sessionId: validSessionId,
+              ownerTabId: validOwnerTabId,
+              fencingToken: nextToken,
+              acquiredAt: now,
+              heartbeatAt: now,
+              leaseExpiresAt: addMsIso(now, leaseDurationMs),
+              lockMode: params.lockMode ?? 'indexeddb_only',
+              releasedAt: null,
+            };
+            await database.databaseMetadata.put({
+              key: ownerKey,
+              value: ownership,
+              updatedAt: now,
+            });
+
+            return {
+              session: reopenedSession,
+              ownership,
+              unlinkedNotes,
+            };
+          },
+        );
+
+        notifier.notify({
+          table: 'cookingSessions',
+          recordId: result.session.sessionId,
+          operation: 'update',
+          revision: result.session.revision,
+        });
+        notifier.notify({
+          table: 'cookingHistory',
+          recordId: validHistoryId,
+          operation: 'soft_delete',
+          revision: 1,
+        });
+        for (const note of result.unlinkedNotes) {
+          notifier.notify({
+            table: 'sessionNotes',
+            recordId: note.noteId,
+            operation: 'update',
+            revision: note.revision,
+          });
+        }
+
+        return {
+          session: result.session,
+          ownership: result.ownership,
+          unlinkedNoteCount: result.unlinkedNotes.length,
+        };
       } catch (error) {
         throw normalizeDatabaseError(error);
       }

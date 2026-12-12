@@ -10,6 +10,7 @@ import { buildRecentlyDeletedRecord } from '../recentlyDeleted';
 import {
   cookingHistoryRecordSchema,
   nonEmptyIdSchema,
+  ratingSchema,
   sessionNoteRecordSchema,
   validateOrThrow,
 } from '../schemas';
@@ -49,6 +50,56 @@ export function createCookingHistoryRepository(
       try {
         const row = await database.cookingHistory.get(validId);
         return row && row.deletedAt === null ? row : undefined;
+      } catch (error) {
+        throw normalizeDatabaseError(error);
+      }
+    },
+
+    /**
+     * UX-D1 post-completion enrichment: updates the optional 1-5 rating on an existing
+     * cookingHistory entry without creating a duplicate row or touching recipe-wide personalRatings.
+     */
+    async updatePersonalRating(
+      historyId: string,
+      expectedRevision: number,
+      personalRating: number | null,
+      options?: { now?: IsoTimestamp },
+    ): Promise<CookingHistoryRecord> {
+      const validId = validateOrThrow(nonEmptyIdSchema, historyId, 'cookingHistory.historyId');
+      if (personalRating !== null) {
+        validateOrThrow(ratingSchema, personalRating, 'cookingHistory.personalRating');
+      }
+      const now = options?.now ?? nowIsoTimestamp();
+
+      try {
+        const updated = await database.transaction('rw', database.cookingHistory, async () => {
+          const existing = await database.cookingHistory.get(validId);
+          if (!existing || existing.deletedAt !== null) {
+            throw new RecordNotFoundError('cookingHistory', validId);
+          }
+          assertExpectedRevision('cookingHistory', validId, expectedRevision, existing.revision);
+
+          const next = validateOrThrow(
+            cookingHistoryRecordSchema,
+            {
+              ...existing,
+              personalRating,
+              updatedAt: now,
+              revision: nextRevision(existing.revision),
+            },
+            'cookingHistory.updatePersonalRating',
+          );
+          await database.cookingHistory.put(next);
+          return next;
+        });
+
+        notifier.notify({
+          table: 'cookingHistory',
+          recordId: validId,
+          operation: 'update',
+          revision: updated.revision,
+        });
+        return updated;
       } catch (error) {
         throw normalizeDatabaseError(error);
       }

@@ -8,7 +8,8 @@ import { db, generateRecordId, nowIsoTimestamp, type CookingBuddyDatabase } from
 import { ConstraintViolationError, normalizeDatabaseError, RecordNotFoundError } from '../errors';
 import { buildRecentlyDeletedRecord } from '../recentlyDeleted';
 import { nonEmptyIdSchema, sessionNoteRecordSchema, validateOrThrow } from '../schemas';
-import type { IsoTimestamp, SessionNoteRecord } from '../types';
+import type { ExpectedSessionOwner, IsoTimestamp, SessionNoteRecord } from '../types';
+import { assertSessionOwnershipInTransaction } from './cookingSessionsRepository';
 
 export function createSessionNotesRepository(
   database: CookingBuddyDatabase = db,
@@ -57,7 +58,7 @@ export function createSessionNotesRepository(
 
     async createNote(
       params: { sessionId: string; historyId?: string | null; content: string },
-      options?: { now?: IsoTimestamp },
+      options?: { now?: IsoTimestamp; expectedOwner?: ExpectedSessionOwner },
     ): Promise<SessionNoteRecord> {
       const now = options?.now ?? nowIsoTimestamp();
       const candidate = validateOrThrow(
@@ -78,10 +79,20 @@ export function createSessionNotesRepository(
       try {
         const created = await database.transaction(
           'rw',
-          database.cookingSessions,
-          database.cookingHistory,
-          database.sessionNotes,
+          [
+            database.databaseMetadata,
+            database.cookingSessions,
+            database.cookingHistory,
+            database.sessionNotes,
+          ],
           async () => {
+            if (options?.expectedOwner) {
+              await assertSessionOwnershipInTransaction(
+                database,
+                candidate.sessionId,
+                options.expectedOwner,
+              );
+            }
             const session = await database.cookingSessions.get(candidate.sessionId);
             if (!session || session.deletedAt !== null) {
               throw new ConstraintViolationError(
@@ -121,32 +132,43 @@ export function createSessionNotesRepository(
       noteId: string,
       expectedRevision: number,
       content: string,
-      options?: { now?: IsoTimestamp },
+      options?: { now?: IsoTimestamp; expectedOwner?: ExpectedSessionOwner },
     ): Promise<SessionNoteRecord> {
       const validId = validateOrThrow(nonEmptyIdSchema, noteId, 'sessionNotes.noteId');
       const now = options?.now ?? nowIsoTimestamp();
 
       try {
-        const updated = await database.transaction('rw', database.sessionNotes, async () => {
-          const existing = await database.sessionNotes.get(validId);
-          if (!existing || existing.deletedAt !== null) {
-            throw new RecordNotFoundError('sessionNotes', validId);
-          }
-          assertExpectedRevision('sessionNotes', validId, expectedRevision, existing.revision);
+        const updated = await database.transaction(
+          'rw',
+          [database.databaseMetadata, database.sessionNotes],
+          async () => {
+            const existing = await database.sessionNotes.get(validId);
+            if (!existing || existing.deletedAt !== null) {
+              throw new RecordNotFoundError('sessionNotes', validId);
+            }
+            if (options?.expectedOwner) {
+              await assertSessionOwnershipInTransaction(
+                database,
+                existing.sessionId,
+                options.expectedOwner,
+              );
+            }
+            assertExpectedRevision('sessionNotes', validId, expectedRevision, existing.revision);
 
-          const candidate = validateOrThrow(
-            sessionNoteRecordSchema,
-            {
-              ...existing,
-              content,
-              updatedAt: now,
-              revision: nextRevision(existing.revision),
-            },
-            'sessionNotes.update',
-          );
-          await database.sessionNotes.put(candidate);
-          return candidate;
-        });
+            const candidate = validateOrThrow(
+              sessionNoteRecordSchema,
+              {
+                ...existing,
+                content,
+                updatedAt: now,
+                revision: nextRevision(existing.revision),
+              },
+              'sessionNotes.update',
+            );
+            await database.sessionNotes.put(candidate);
+            return candidate;
+          },
+        );
 
         notifier.notify({
           table: 'sessionNotes',
@@ -163,7 +185,7 @@ export function createSessionNotesRepository(
     async softDeleteNote(
       noteId: string,
       expectedRevision: number,
-      options?: { now?: IsoTimestamp },
+      options?: { now?: IsoTimestamp; expectedOwner?: ExpectedSessionOwner },
     ): Promise<{ deletedRecordId: string; record: SessionNoteRecord }> {
       const validId = validateOrThrow(nonEmptyIdSchema, noteId, 'sessionNotes.noteId');
       const now = options?.now ?? nowIsoTimestamp();
@@ -171,12 +193,18 @@ export function createSessionNotesRepository(
       try {
         const result = await database.transaction(
           'rw',
-          database.sessionNotes,
-          database.recentlyDeleted,
+          [database.databaseMetadata, database.sessionNotes, database.recentlyDeleted],
           async () => {
             const existing = await database.sessionNotes.get(validId);
             if (!existing || existing.deletedAt !== null) {
               throw new RecordNotFoundError('sessionNotes', validId);
+            }
+            if (options?.expectedOwner) {
+              await assertSessionOwnershipInTransaction(
+                database,
+                existing.sessionId,
+                options.expectedOwner,
+              );
             }
             assertExpectedRevision('sessionNotes', validId, expectedRevision, existing.revision);
 
