@@ -61,7 +61,7 @@ export function SelectedIngredientsList({
               type="button"
               onClick={() => setIsListExpanded((prev) => !prev)}
               aria-expanded={isListExpanded}
-              className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)]"
+              className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--cb-beige-200)]"
             >
               <span>{isListExpanded ? 'Compact view' : 'Expand list'}</span>
               {isListExpanded ? (

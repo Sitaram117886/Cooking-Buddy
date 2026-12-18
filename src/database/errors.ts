@@ -152,12 +152,43 @@ function isQuotaErrorLike(error: unknown): boolean {
   return false;
 }
 
+function isWebKitEphemeralBlobErrorLike(error: unknown): boolean {
+  if (!error || typeof error !== 'object') {
+    return false;
+  }
+  const candidate = error as {
+    message?: unknown;
+    inner?: unknown;
+    cause?: unknown;
+  };
+  if (
+    typeof candidate.message === 'string' &&
+    /Error preparing Blob\/File data to be stored in object store/i.test(candidate.message)
+  ) {
+    return true;
+  }
+  if (candidate.inner && isWebKitEphemeralBlobErrorLike(candidate.inner)) {
+    return true;
+  }
+  if (candidate.cause && isWebKitEphemeralBlobErrorLike(candidate.cause)) {
+    return true;
+  }
+  return false;
+}
+
 export function normalizeDatabaseError(error: unknown): Error {
   if (error instanceof DatabaseError) {
     return error;
   }
   if (isQuotaErrorLike(error)) {
     return new StorageQuotaError(error);
+  }
+  if (isWebKitEphemeralBlobErrorLike(error)) {
+    return new DatabaseError(
+      'DATABASE_ERROR',
+      "Your browser's Private Browsing mode does not support storing custom cover images locally. Switch to a regular browser window or use Revert to Auto Collage instead.",
+      error,
+    );
   }
   if (error instanceof Error) {
     return error;

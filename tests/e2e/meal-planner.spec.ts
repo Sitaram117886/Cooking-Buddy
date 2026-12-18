@@ -95,14 +95,16 @@ test.describe('Stage 9 — Meal Planner & Explore Today’s Meal Plan E2E Journe
     await expect(lunchSection).toContainText('1 serving');
 
     // Adjust servings independently on first recipe (1 -> 2 -> 3)
+    const servingsGroup = lunchSection.getByRole('group', {
+      name: `Servings for ${firstRecipeName}`,
+    });
     const incBtn = lunchSection.getByRole('button', {
       name: `Increase servings for ${firstRecipeName}`,
     });
     await incBtn.click();
+    await expect(servingsGroup).toContainText('2 servings');
     await incBtn.click();
-    await expect(
-      lunchSection.getByRole('group', { name: `Servings for ${firstRecipeName}` }),
-    ).toContainText('3 servings');
+    await expect(servingsGroup).toContainText('3 servings');
     await expect(
       lunchSection.getByRole('group', { name: `Servings for ${secondRecipeName}` }),
     ).toContainText('1 serving');

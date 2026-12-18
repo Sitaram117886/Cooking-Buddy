@@ -15,7 +15,9 @@ import {
   createSettingsRepository,
   CrossTabChangeNotifier,
   DATABASE_SCHEMA_VERSION,
+  DatabaseError,
   initializeDatabase,
+  normalizeDatabaseError,
   RecordNotFoundError,
   restoreRecentlyDeletedRecord,
   RevisionConflictError,
@@ -1397,5 +1399,18 @@ describe('Database Layer Integration (all 16 tables, integrity, recovery, concur
       createdSession.sessionId,
     );
     expect(ownerAfterComplete?.releasedAt).toBe(T2);
+  });
+
+  it('normalizes WebKit ephemeral/Private Browsing IndexedDB Blob errors into clear user-facing guidance', () => {
+    const wrapped = {
+      name: 'UnknownError',
+      inner: {
+        name: 'UnknownError',
+        message: 'Error preparing Blob/File data to be stored in object store',
+      },
+    };
+    const normalized = normalizeDatabaseError(wrapped);
+    expect(normalized).toBeInstanceOf(DatabaseError);
+    expect(normalized.message).toMatch(/Private Browsing mode does not support/i);
   });
 });

@@ -36,7 +36,7 @@ export function ChefHatProgressBar({ progress }: ChefHatProgressBarProps) {
         </span>
         <span
           data-testid="chef-hat-progress-percent"
-          className="font-semibold text-[var(--cb-terracotta-700)] tabular-nums"
+          className="font-semibold text-[var(--color-accent-primary-hover)] tabular-nums"
         >
           {completedPercent}%
         </span>

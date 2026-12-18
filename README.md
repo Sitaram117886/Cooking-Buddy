@@ -6,10 +6,11 @@ Cooking Buddy is an Indian-first, responsive web application that helps people d
 
 ## Project Status
 
-- **Product version:** V1.0
-- **Planning:** Phase 0 approved
-- **Current activity:** Project context preparation and specification understanding
-- **Implementation:** Not started under the approved blueprint
+- **Product version:** V1.0 (`1.0.0`)
+- **Catalogue version:** `1.1.0` (`2,594` quality-qualified recipes derived from `IndianFoodDatasetCSV.csv`, CC0 1.0)
+- **Database schema:** `CookingBuddyDB` (Dexie / IndexedDB `v1`, 16 normalized local tables)
+- **Completed stages:** Stages 1–9 integrated into `develop`; Stage 10 integration, cross-browser, accessibility, performance, security, and release-readiness verification completed on `feature/stage-10-integration-release-prep` (awaiting Product Owner review & manual browser/accessibility sign-off)
+- **Deferred hosting work:** Netlify deployment configuration (`D5`) is intentionally deferred for separate future release authorization
 
 ## Source of Truth
 
@@ -69,7 +70,11 @@ npm run test
 npm run build
 npm run preview
 
-# Playwright E2E smoke test (Chromium)
-npx playwright install chromium
+# Playwright E2E suites (Chromium & WebKit)
+npx playwright install chromium webkit
 npm run test:e2e:chromium
+npx playwright test --project=chromium --project=webkit
+
+# Python recipe catalogue & reference-data verification (32 tests)
+python3 -m unittest discover -s scripts/recipe-processing/tests -p "test_*.py" -v
 ```

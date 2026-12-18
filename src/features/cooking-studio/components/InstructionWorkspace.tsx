@@ -89,7 +89,7 @@ export function InstructionWorkspace({
         <div className="flex flex-wrap items-center gap-2">
           <span
             data-testid="step-counter"
-            className="text-xs font-semibold tracking-wider text-[var(--cb-terracotta-700)] uppercase"
+            className="text-xs font-semibold tracking-wider text-[var(--color-accent-primary-hover)] uppercase"
           >
             Step {step.order} of {totalSteps}
           </span>
@@ -139,7 +139,7 @@ export function InstructionWorkspace({
         <p
           role="status"
           data-testid="all-skipped-notice"
-          className="rounded-[var(--radius-md)] border border-[var(--cb-warning-border)] bg-[var(--cb-warning-bg)] px-3.5 py-2.5 text-xs font-medium text-[var(--cb-warning-text)]"
+          className="rounded-[var(--radius-md)] border border-[var(--color-status-warning)]/35 bg-[var(--color-status-warning-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--color-status-warning-hover)]"
         >
           All instructions are currently skipped. Complete at least one step to finish cooking, or
           use Exit Cooking above.
@@ -148,7 +148,7 @@ export function InstructionWorkspace({
 
       {/* Authored recipe warnings & tips */}
       {warnings.length > 0 && (
-        <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--cb-warning-border)] bg-[var(--cb-warning-bg)] p-3 text-sm text-[var(--cb-warning-text)]">
+        <div className="space-y-1.5 rounded-[var(--radius-md)] border border-[var(--color-status-warning)]/35 bg-[var(--color-status-warning-soft)] p-3 text-sm text-[var(--color-status-warning-hover)]">
           {warnings.map((warning) => (
             <p key={warning} className="flex items-start gap-2">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -163,7 +163,7 @@ export function InstructionWorkspace({
           {tips.map((tip) => (
             <p key={tip} className="flex items-start gap-2">
               <Lightbulb
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--cb-saffron-600)]"
+                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-accent-highlight)]"
                 aria-hidden="true"
               />
               <span>{tip}</span>

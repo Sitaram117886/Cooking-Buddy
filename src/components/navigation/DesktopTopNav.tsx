@@ -16,7 +16,7 @@ export function DesktopTopNav({ className }: DesktopTopNavProps) {
     <nav
       aria-label="Primary navigation"
       className={cn(
-        'hidden flex-wrap items-center justify-between gap-1 sm:flex lg:flex-nowrap lg:justify-start lg:gap-1.5',
+        'hidden flex-wrap items-center justify-between gap-1 sm:flex lg:justify-start lg:gap-1.5',
         className,
       )}
     >

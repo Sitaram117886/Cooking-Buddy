@@ -53,7 +53,7 @@ export function SessionRecoveryErrorState({
       <Surface variant="elevated" className="mx-auto max-w-xl space-y-4 p-6">
         <div className="flex items-start gap-3">
           <AlertTriangle
-            className="mt-1 h-6 w-6 shrink-0 text-[var(--cb-warning-text)]"
+            className="mt-1 h-6 w-6 shrink-0 text-[var(--color-status-warning-hover)]"
             aria-hidden="true"
           />
           <div className="space-y-1">
@@ -159,7 +159,7 @@ export function SessionCompletedView({
         className="mx-auto max-w-xl space-y-6 p-6 sm:p-8"
       >
         <div className="space-y-3 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--cb-success-bg)] text-[var(--cb-sage-600)]">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[var(--color-status-success-soft)] text-[var(--color-status-success)]">
             <CheckCircle2 className="h-8 w-8" aria-hidden="true" />
           </div>
           <div className="space-y-1.5">
@@ -223,7 +223,7 @@ export function SessionCompletedView({
                       onClick={() => setSelectedRating(active ? null : value)}
                       className={`inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-[var(--radius-sm)] border px-2.5 text-sm font-semibold transition-colors ${
                         active
-                          ? 'border-[var(--cb-saffron-600)] bg-[var(--cb-saffron-500)] text-white'
+                          ? 'border-[var(--color-accent-primary-hover)] bg-[var(--color-accent-primary)] text-[var(--color-text-on-accent)]'
                           : 'border-[var(--color-border-strong)] bg-white text-[var(--color-text-primary)] hover:bg-[var(--cb-cream-100)]'
                       }`}
                     >
@@ -270,7 +270,7 @@ export function SessionCompletedView({
         <div className="flex flex-wrap justify-center gap-3 border-t border-[var(--color-border-subtle)] pt-4">
           <Link
             to={buildRecipeDetailsPath(session.recipeId, { servings: session.servings })}
-            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--cb-saffron-500)] px-5 text-sm font-semibold text-white no-underline hover:bg-[var(--cb-saffron-600)]"
+            className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-accent-primary)] px-5 text-sm font-semibold text-[var(--color-text-on-accent)] no-underline hover:bg-[var(--color-accent-primary-hover)]"
           >
             Back to Recipe Details
           </Link>

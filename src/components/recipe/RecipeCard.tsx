@@ -86,20 +86,24 @@ export function RecipeCard({
       </Badge>
     ) : null;
 
+  const clampedName = (
+    <span className={variant === 'compact' ? 'block truncate' : 'line-clamp-2'}>{name}</span>
+  );
+
   const titleElement = to ? (
-    <Link to={to} className={cn('no-underline', stretchedTriggerClasses)}>
-      {name}
+    <Link to={to} className={cn('block no-underline', stretchedTriggerClasses)}>
+      {clampedName}
     </Link>
   ) : onSelect ? (
     <button
       type="button"
       onClick={() => onSelect(recipeId)}
-      className={cn('cursor-pointer text-left', stretchedTriggerClasses)}
+      className={cn('block w-full cursor-pointer text-left', stretchedTriggerClasses)}
     >
-      {name}
+      {clampedName}
     </button>
   ) : (
-    <span>{name}</span>
+    clampedName
   );
 
   if (variant === 'compact') {
@@ -116,7 +120,7 @@ export function RecipeCard({
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
-            <h3 className="truncate text-base font-semibold sm:text-lg">{titleElement}</h3>
+            <h3 className="min-w-0 text-base font-semibold sm:text-lg">{titleElement}</h3>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-text-secondary)]">
               <span>{cuisineDisplay}</span>
@@ -164,7 +168,7 @@ export function RecipeCard({
               {difficulty && <Badge tone={getDifficultyTone(difficulty)}>{difficulty}</Badge>}
             </div>
 
-            <h3 className="line-clamp-2 text-lg leading-snug font-semibold">{titleElement}</h3>
+            <h3 className="text-lg leading-snug font-semibold">{titleElement}</h3>
           </div>
 
           <div className="space-y-2 pt-1">

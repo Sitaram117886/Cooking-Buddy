@@ -134,24 +134,23 @@ export function TodaysMealPlanSection({
       }
     >
       {!isLoaded ? (
-        <Surface
-          variant="card"
-          padding="md"
-          radius="lg"
+        <div
+          key="todays-meal-plan-loading"
           role="status"
           aria-busy="true"
           aria-label="Loading today's meal plan"
-          className="min-h-20 animate-pulse"
+          className="min-h-[128px] rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[image:var(--bg-card-gradient)] p-4 sm:min-h-[84px] sm:p-5"
         >
           <span className="sr-only">Loading today&apos;s meal plan…</span>
-        </Surface>
+        </div>
       ) : populatedSlots.length === 0 ? (
         <Surface
+          key="todays-meal-plan-empty"
           variant="card"
           padding="md"
           radius="lg"
           data-testid="todays-meal-plan-empty"
-          className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center"
+          className="flex min-h-[128px] flex-col items-start justify-between gap-3 sm:min-h-[84px] sm:flex-row sm:items-center"
         >
           <div className="flex items-start gap-3">
             <span

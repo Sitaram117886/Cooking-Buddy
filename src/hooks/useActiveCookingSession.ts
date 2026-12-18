@@ -3,7 +3,7 @@ import { useLocation } from 'react-router';
 import { useDatabaseContext } from '@/app/providers/databaseContext';
 import { buildCookingStudioPath } from '@/constants/routes';
 import { createCookingSessionsRepository, type CookingSessionRecord } from '@/database';
-import { normalizeSessionToInstructionModel } from '@/services/cooking';
+import { normalizeSessionToInstructionModel } from '@/services/cooking/instructionEngine';
 
 export interface ActiveCookingBarSummary {
   readonly sessionId: string;

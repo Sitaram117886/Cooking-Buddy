@@ -561,6 +561,7 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     // No active session -> bar is hidden on Explore
     await page.goto('/');
     await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
 
     // Start Cooking Instant Coffee (8 steps), finish Steps 1 & 2 (now Step 3 of 8), start a manual timer
     await page.goto('/recipes/cb-in-04100/cook');
@@ -627,8 +628,12 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     // Full browser reload on /cookbook recovers the active session bar cleanly
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.reload();
+    await expect(page.getByRole('heading', { name: 'My Cookbook', level: 1 })).toBeVisible();
     await expect(page.getByTestId('active-cooking-session-bar')).toBeVisible();
     await expect(page.getByTestId('active-cooking-bar-step-progress')).toHaveText('Step 3 of 8');
+
+    // Wait for page network idle before navigating so WebKit doesn't log aborted background fetches
+    await page.waitForLoadState('networkidle');
 
     // Clicking the bar returns directly to the existing session without prep screen, preserving progress & timers
     await page.getByTestId('active-cooking-session-bar-link').click();
@@ -642,11 +647,12 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     // Abandon session via Exit Without Saving -> bar disappears everywhere with zero stale state
     await page.getByRole('button', { name: /Exit Cooking/i }).click();
     await page.getByRole('button', { name: 'Exit Without Saving' }).click();
-    await expect(page).toHaveURL(/\/recipes\/cb-in-04100/);
+    await expect(page).toHaveURL(/\/recipes\/cb-in-04100(?:\?servings=\d+)?$/);
     await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
 
     await page.goto('/');
     await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
+    await page.waitForLoadState('networkidle');
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

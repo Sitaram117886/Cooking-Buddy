@@ -147,9 +147,16 @@ export function CollectionFormDialog({
         return;
       }
 
+      // Materialize a clean in-memory Blob detached from the temporary <input type="file">
+      // handle so Safari/WebKit IndexedDB stores it reliably without UnknownError failures.
+      const materializedBlob =
+        typeof file.arrayBuffer === 'function'
+          ? new Blob([await file.arrayBuffer()], { type: file.type })
+          : file;
+
       setCoverError(null);
       setCoverType('custom');
-      setCustomCover(file);
+      setCustomCover(materializedBlob);
       setCoverChanged(true);
     } finally {
       setIsCheckingCover(false);

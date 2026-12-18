@@ -61,7 +61,7 @@ export function ActiveTimersPanel({
       <Surface variant="card" className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5">
-            <Timer className="h-4 w-4 text-[var(--cb-saffron-600)]" aria-hidden="true" />
+            <Timer className="h-4 w-4 text-[var(--color-accent-highlight)]" aria-hidden="true" />
             <h2 className="font-[family-name:var(--font-heading)] text-base font-bold text-[var(--color-text-primary)]">
               Active Timers
             </h2>
@@ -95,7 +95,7 @@ export function ActiveTimersPanel({
                   isExpired
                     ? 'cb-task-expired-glow'
                     : isRunning
-                      ? 'border-[var(--cb-sage-300)] bg-[var(--cb-cream-100)] shadow-[var(--shadow-subtle)]'
+                      ? 'border-[var(--color-status-success)]/50 bg-[var(--cb-cream-100)] shadow-[var(--shadow-subtle)]'
                       : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]'
                 }`}
               >
@@ -109,7 +109,7 @@ export function ActiveTimersPanel({
                         type="button"
                         onClick={() => onJumpToStep(originStep.stepId)}
                         aria-label={`Jump to Step ${originStep.order}`}
-                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--cb-terracotta-700)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
+                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-[var(--color-accent-primary-hover)] underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)]"
                       >
                         <Eye className="h-3 w-3 shrink-0" aria-hidden="true" />
                         <span>Step {originStep.order}</span>
