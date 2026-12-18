@@ -37,7 +37,7 @@ export function RootLayout() {
       <SkipLink />
 
       <header className="sticky top-0 z-[var(--z-nav)] border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/95 backdrop-blur-sm">
-        <Container className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 sm:py-3 lg:flex-nowrap">
+        <Container className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 sm:py-3">
           <Link
             to={ROUTES.EXPLORE}
             className="order-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[var(--radius-sm)] text-[var(--color-text-primary)] no-underline"

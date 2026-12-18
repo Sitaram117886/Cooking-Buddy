@@ -3,7 +3,7 @@
 - **Document ID:** CB-S7-DL-002
 - **Version:** 2.0 (Preserves prior CB-S7-DL-001 v1.1 decisions as historical record and records the Product Owner's explicit V1 Instruction-Driven Architecture Amendment)
 - **Date:** 12 December 2026
-- **Status:** Approved & Implemented Locally on `feature/stage-7-cooking-studio-v2` (Awaiting Manual Review & Merge Authorization)
+- **Status:** Approved, Implemented, and Integrated into `develop` (`f601520`; pre-Stage-10 refinements at `2d9e7b9`)
 - **Applies to:** Cooking Buddy V1.0 — Stage 7 (Cooking Studio / Milestone M6) + Recipe Details Desktop Layout Correction
 - **Authority Hierarchy:** Subordinate to `docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx`, `docs/decisions/PHASE_2_DECISION_LOG.md`, and `docs/decisions/STAGE_6_DECISION_LOG.md`. Explicitly documents every V1 amendment to Blueprint §8 without rewriting history.
 

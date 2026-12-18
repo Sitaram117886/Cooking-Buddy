@@ -77,7 +77,7 @@ export function RecipeStepsDrawer({
                   key={step.stepId}
                   className={`space-y-1.5 rounded-[var(--radius-md)] border p-3.5 ${
                     isCurrentStep
-                      ? 'border-[var(--cb-saffron-500)] bg-[var(--cb-cream-100)]'
+                      ? 'border-[var(--color-accent-primary)] bg-[var(--cb-cream-100)]'
                       : 'border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]'
                   }`}
                 >

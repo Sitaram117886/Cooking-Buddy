@@ -313,7 +313,7 @@ describe('Settings Hub & Subpages (Stage 9 Units 3 & 4)', () => {
   it('AboutAppPage displays accurate app/catalogue metadata, CC0 1.0 attribution, and Privacy Policy', async () => {
     renderWithProviders(<AboutAppPage />);
 
-    expect(await screen.findByText('0.1.0')).toBeInTheDocument();
+    expect(await screen.findByText('1.0.0')).toBeInTheDocument();
     expect(screen.getByText(manifestData.catalogueVersion)).toBeInTheDocument();
     expect(screen.getByText('2,594 recipes')).toBeInTheDocument();
     expect(screen.getByText(/CC0 1\.0 Universal/i)).toBeInTheDocument();
@@ -344,7 +344,7 @@ describe('Settings Hub & Subpages (Stage 9 Units 3 & 4)', () => {
         element: <DataManagementPage />,
         waitText: 'JSON Backup & Restore',
       },
-      { name: 'AboutAppPage', element: <AboutAppPage />, waitText: '0.1.0' },
+      { name: 'AboutAppPage', element: <AboutAppPage />, waitText: '1.0.0' },
     ] as const;
 
     for (const pageDef of pages) {

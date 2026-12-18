@@ -153,7 +153,7 @@ export function CookingStudioHeader({
       {saveState === 'error' && saveErrorMessage && (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--cb-error-border)] bg-[var(--cb-error-bg)] px-4 py-3 text-sm text-[var(--cb-error-text)]"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[var(--color-status-danger)]/35 bg-[var(--color-status-danger-soft)] px-4 py-3 text-sm text-[var(--color-status-danger-hover)]"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

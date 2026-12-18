@@ -5,6 +5,7 @@ import { LoadingFallback } from '@/components/common';
 import { Button, ConfirmDialog, Container, Dialog } from '@/components/ui';
 import { buildRecipeDetailsPath } from '@/constants/routes';
 import { useCookingSession } from '@/hooks/useCookingSession';
+import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 import {
   getNextStepId,
@@ -39,6 +40,15 @@ export function CookingStudioPage() {
   const { preferences, allergies } = useDatabaseContext();
 
   const studio = useCookingSession(recipeId, searchParams);
+
+  const documentRecipeName =
+    studio.session?.recipeSnapshot.name ??
+    studio.preparedPreview?.recipeName ??
+    studio.completedResult?.session.recipeSnapshot.name ??
+    null;
+  useDocumentTitle(
+    documentRecipeName ? `Cooking Studio — ${documentRecipeName}` : 'Cooking Studio',
+  );
 
   const wakeLock = useScreenWakeLock(
     studio.phase === 'ready' && studio.isOwner && studio.session?.status === 'Active',

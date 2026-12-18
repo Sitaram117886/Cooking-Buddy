@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { StrictMode } from 'react';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
@@ -549,6 +550,31 @@ describe('Stage 8 — My Cookbook UI (CookbookPage & CollectionDetailPage)', () 
     expect(revokedUrls).toContain(createdUrls[0]);
 
     unmount();
+  });
+
+  it('CollectionCover keeps a fresh non-revoked Blob object URL under React StrictMode and revokes it on real unmount', () => {
+    const blob = new Blob([new Uint8Array([137, 80, 78, 71])], { type: 'image/png' });
+    const recipeById = new Map();
+    const { unmount } = render(
+      <StrictMode>
+        <CollectionCover
+          collectionName="StrictMode Cover"
+          coverType="custom"
+          customCover={blob}
+          memberships={[]}
+          recipeById={recipeById}
+        />
+      </StrictMode>,
+    );
+
+    const img = screen.getByAltText('StrictMode Cover custom cover');
+    const activeSrc = img.getAttribute('src');
+    expect(activeSrc).toBeTruthy();
+    // Active src MUST NOT already be in revokedUrls after StrictMode's simulated unmount/remount
+    expect(revokedUrls).not.toContain(activeSrc);
+
+    unmount();
+    expect(revokedUrls).toContain(activeSrc);
   });
 
   it('supports S8-D5 XSS-safe grouped notes, S8-D3 private ratings, History with expandable sessionNotes, and unavailable-recipe resilience', async () => {

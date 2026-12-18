@@ -152,7 +152,7 @@ export function CookingIngredientsPanel({
           {allergyEval.confirmedConflicts.length > 0 && (
             <div
               role="alert"
-              className="rounded-[var(--radius-md)] border border-[var(--cb-error-border)] bg-[var(--cb-error-bg)] p-3 text-xs text-[var(--cb-error-text)]"
+              className="rounded-[var(--radius-md)] border border-[var(--color-status-danger)]/35 bg-[var(--color-status-danger-soft)] p-3 text-xs text-[var(--color-status-danger-hover)]"
             >
               <p className="flex items-center gap-1.5 font-semibold">
                 <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -172,7 +172,7 @@ export function CookingIngredientsPanel({
           {allergyEval.incompleteWarnings.length > 0 && (
             <div
               role="status"
-              className="rounded-[var(--radius-md)] border border-[var(--cb-warning-border)] bg-[var(--cb-warning-bg)] p-3 text-xs text-[var(--cb-warning-text)]"
+              className="rounded-[var(--radius-md)] border border-[var(--color-status-warning)]/35 bg-[var(--color-status-warning-soft)] p-3 text-xs text-[var(--color-status-warning-hover)]"
             >
               <p className="flex items-center gap-1.5 font-semibold">
                 <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -252,7 +252,7 @@ export function CookingIngredientsPanel({
                       ) : null}
                     </span>
 
-                    <span className="text-sm font-semibold text-[var(--cb-saffron-700)] tabular-nums">
+                    <span className="text-sm font-semibold text-[var(--color-accent-highlight)] tabular-nums">
                       {row.adjustedDisplay}
                     </span>
                   </div>

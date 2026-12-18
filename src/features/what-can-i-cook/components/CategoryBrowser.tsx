@@ -137,7 +137,7 @@ export function CategoryBrowser({
               id={panelId}
               role="tabpanel"
               aria-labelledby={`${baseId}-tab-${activeCategory.category.categoryId}`}
-              className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-muted)]/60 p-3.5"
+              className="rounded-[var(--radius-lg)] border border-[var(--color-border-subtle)] bg-[var(--cb-beige-200)]/60 p-3.5"
             >
               <div className="mb-2.5 flex items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">

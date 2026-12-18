@@ -95,10 +95,10 @@ export function InstructionLadder({
           // Connector stem color between node i and node i+1
           const connectorClasses =
             persistedStatus === 'Completed'
-              ? 'bg-[var(--cb-sage-500)]'
+              ? 'bg-[var(--color-status-success)]'
               : persistedStatus === 'Skipped'
                 ? 'border-t-2 border-dashed border-[var(--color-text-muted)]/60 lg:border-t-0 lg:border-l-2 bg-transparent'
-                : 'bg-[var(--cb-beige-300)]';
+                : 'bg-[var(--cb-neutral-300)]';
 
           return (
             <li key={step.stepId} className="flex shrink-0 flex-row items-center lg:flex-col">

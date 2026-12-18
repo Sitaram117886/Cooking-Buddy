@@ -322,6 +322,7 @@ export function SearchPage() {
 
             {/* Results column */}
             <div className="min-w-0 space-y-4">
+              <h2 className="sr-only">Search results</h2>
               {catalogue.status === 'loading' || !searchResult ? (
                 <div
                   role="status"

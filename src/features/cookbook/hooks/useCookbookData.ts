@@ -99,9 +99,17 @@ const RELEVANT_TABLES = new Set([
   'recentlyDeleted',
 ]);
 
+function isWebKitEphemeralBlobError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  return /Error preparing Blob\/File data to be stored in object store/i.test(error.message);
+}
+
 function formatErrorMessage(error: unknown, fallback: string): string {
   if (error instanceof StorageQuotaError) {
     return 'Browser storage is full. Free some space or use a smaller cover image and try again.';
+  }
+  if (isWebKitEphemeralBlobError(error)) {
+    return "Your browser's Private Browsing mode does not support storing custom cover images locally. Switch to a regular browser window or use Revert to Auto Collage instead.";
   }
   if (error instanceof Error && error.message.trim().length > 0) {
     return error.message;

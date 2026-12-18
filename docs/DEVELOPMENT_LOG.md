@@ -297,7 +297,7 @@
 - **Branch & Worktree:** `feature/stage-7-cooking-studio-v2` branched cleanly from `feature/stage-7-cooking-studio-recovery` (`a25526c`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-v2` (preserving both `feature/stage-7-cooking-studio-recovery` @ `a25526c` and original `feature/stage-7-cooking-studio` @ `c18431e` completely untouched).
 - **Decision Records:** `docs/decisions/STAGE_7_DECISION_LOG.md` (`S7-REV-D1`–`S7-REV-D9`, `S7-REV-Q1`–`S7-REV-Q4`, plus preserved historical `S7-D1`–`S7-D6` & `PHASE_2_DECISION_LOG.md` `D05`/`D10`/`D12`/`D13`/`D14`)
 - **Planning & Specification Docs:** `docs/planning/STAGE_7_UX_AND_BEHAVIOUR_SPECIFICATION.md`, `docs/planning/STAGE_7_ARCHITECTURE_AND_STATE_MODEL.md`, `docs/planning/STAGE_7_IMPLEMENTATION_PLAN.md`, `docs/planning/STAGE_7_MIGRATION_AND_COMPATIBILITY_ANALYSIS.md`, `docs/planning/STAGE_7_ACCEPTANCE_CRITERIA_AND_TEST_MATRIX.md`, `docs/planning/STAGE_7_HANDOFF.md` (with `STAGE_7_RECOVERY_AUDIT.md` preserved verbatim as historical evidence)
-- **Status:** Implemented, verified, and committed locally on `feature/stage-7-cooking-studio-v2` (not yet merged into `develop` or pushed; awaiting manual product-owner review and integration authorization).
+- **Status:** Formally accepted, implemented, and integrated into `develop` (`f601520`; pre-Stage-10 UI/UX refinements committed on `develop` at `2d9e7b9`). **Milestone M6 (Cooking Experience — Stage 7) complete.**
 
 ### Completed Work (All Six Units)
 
@@ -328,15 +328,70 @@
 
 ---
 
-### Pending & Deferred Work (Upcoming Stages)
+## Pre-Stage-10 UI/UX Refinement Pass
 
-- **Stage 7 Integration:** Completed and verified locally on `feature/stage-7-cooking-studio-v2`; awaiting manual product-owner review and merge authorization into `develop`.
-- **Stage 10 — Integration & Release Preparation:** Cross-browser real-IndexedDB E2E testing across Chrome, Safari, Brave, Edge, and Firefox (including Safari/WebKit `Blob` cover storage and quota behavior), WCAG 2.2 AA accessibility audit, performance verification, and Netlify deployment configuration (`D17`).
+- **Date:** 13 December 2026
+- **Branch & Commit:** `develop` @ `2d9e7b9` (`feat: refine Settings widths, prep countdown, timer confirmation, and active cooking bar`)
+- **Completed Work:**
+  - Extended all five Settings subsections to use full Settings container width (`w-full`, no narrow `max-w-3xl` cap).
+  - Refined Cooking Studio 10-second preparation countdown presentation (clean green numeral without circular progress ring).
+  - Added explicit timer-deletion/cancellation safety confirmation in Cooking Studio.
+  - Implemented persistent full-width `ActiveCookingSessionBar` across non-Cooking-Studio routes (Explore, Settings, My Cookbook, etc.) with reload recovery and zero overlap above `MobileBottomNav`.
+
+---
+
+## Stage 10 — Integration and Release Preparation (Milestone M9)
+
+- **Date:** 18 December 2026
+- **Branch:** `feature/stage-10-integration-release-prep` (branched from clean `develop` @ `2d9e7b9`)
+- **Application Version:** Bumped from `0.1.0` to `1.0.0` (`package.json`, `package-lock.json`, `src/constants/app.ts`) per approved decision `D3`.
+- **Reports:**
+  - `docs/reports/STAGE_10_CROSS_BROWSER_REPORT.md`
+  - `docs/reports/STAGE_10_ACCESSIBILITY_AUDIT.md`
+  - `docs/reports/STAGE_10_PERFORMANCE_AND_SECURITY_REPORT.md`
+  - `docs/reports/STAGE_10_V1_RELEASE_READINESS_REPORT.md`
+- **Status:** Automated implementation, remediation, cross-browser, accessibility, performance, security, and regression verification complete on `feature/stage-10-integration-release-prep` (uncommitted locally for Product Owner review). **Pending Product Owner review, manual verification checklists (`D4`), and separately deferred Netlify deployment (`D5`).**
+
+### Completed Work
+
+1. **Unit 1 — Defect Remediation & Integration Hardening**
+   - Resolved all `48` undefined CSS custom property references across `15` variables in `15` Cooking Studio and What Can I Cook components (`S10-DEF-01`), adding permanent guard test `tests/integration/tokens.test.ts`.
+   - Hardened `CollectionCover.tsx` Blob object URL lifecycle for React 19 StrictMode and WebKit using a ref-counted `WeakMap` `useSyncExternalStore` hook (`S10-DEF-02`), with `<StrictMode>` regression coverage in `CookbookPage.test.tsx`.
+   - Added `useDocumentTitle()` to `CookingStudioPage.tsx` (`S10-DEF-03`, WCAG 2.4.2) with unit test coverage in `CookingStudioPage.test.tsx`.
+   - Replaced barrel import in `useActiveCookingSession.ts` with direct `@/services/cooking/instructionEngine` import (`S10-DEF-04`), reducing `dist/assets/index-*.js` from `735.23 kB` (`215.13 kB` gzip) to `715.72 kB` (`209.60 kB` gzip).
+   - Hardened `exitWithoutSaving()` in `src/hooks/useCookingSession.ts` to read the latest persisted session revision before soft deletion (with one `RevisionConflictError` retry) so racing autosaves cannot silently leave abandoned sessions active.
+2. **Unit 2 — Cross-Browser & Real-IndexedDB Verification (`D1`, `D4`)**
+   - Installed Playwright WebKit (`webkit-2388`) and Firefox (`firefox-1572`) binaries (`D1`).
+   - Added `tests/e2e/cross-browser-storage.spec.ts` verifying real IndexedDB `Blob` custom cover persistence & decoding across full reloads (using disk-backed `webkit.launchPersistentContext` on WebKit), `S9-D4` JSON backup exclusion, `>5 MB` rejection, Recently Deleted reload/restore, and zero-error 11-route network sweep.
+   - Resolved real WebKit/Safari compatibility issues: `RecipeCard.tsx` stretched-link block hit-testing, detached `Blob` materialization (`CollectionFormDialog.tsx`, `collectionsRepository.ts`), and friendly Safari Private Browsing IndexedDB `Blob` fallback messaging (`src/database/errors.ts`, `useCookbookData.ts`, unit-tested in `database.test.ts`).
+   - Verified Playwright Chromium and WebKit full suites passing; documented Playwright `firefox-1572` Nightly macOS 27.2.1 binary launch blocker (`Could not find profile folder.`) honestly and included Firefox alongside native macOS Safari, Microsoft Edge, and Brave (Shields ON) in manual checklists (`D4`).
+3. **Unit 3 — WCAG 2.2 AA Accessibility Audit (`D2`)**
+   - Installed approved `devDependency` `@axe-core/playwright` (`0` vulnerabilities).
+   - Added `tests/e2e/accessibility.spec.ts` auditing all `15` application routes + `404` on Desktop (`1440×900`) and Mobile (`360×800`), 5 open interactive dialogs/drawers, `320px` reflow (WCAG 1.4.10), `200%` text scaling (WCAG 1.4.4), `prefers-reduced-motion`, `lang="en"` / `lang="hi"`, document titles, and keyboard focus management.
+   - Fixed contrast violations on `ExplorePage.tsx` Quick & Easy active tab pill and `WeekdayTabs.tsx` active day pills (`> 6.8:1`), removed `lg:flex-nowrap` in `RootLayout.tsx` / `DesktopTopNav.tsx` for `200%` text scaling, and added `<h2 className="sr-only">Search results</h2>` in `SearchPage.tsx`. Achieved `0` axe-core WCAG 2.2 AA violations across both Chromium and WebKit.
+4. **Unit 4 — Responsive, Performance & Security Verification**
+   - Added `tests/e2e/performance.spec.ts` verifying `0` horizontal overflow across all 5 Blueprint §4.1 breakpoints (`320px`, `390px`, `768px`, `1024px`, `1440px`), cold load `< 3s`, local search `< 300ms` over `2,594` recipes, and smooth scroll performance.
+   - Added `Accept-Encoding: gzip` support for `/recipe-data/*` in `vite.config.ts`, standard `public/robots.txt`, and Explore CLS fix in `TodaysMealPlanSection.tsx` & `ExplorePage.tsx` (reducing Desktop `/` CLS from `0.2534` -> `0.0093`).
+   - Measured real Lighthouse scores across 7 core routes: **Desktop Performance `96–100`, Accessibility `100`, Best Practices `100`, SEO `100`**; **Mobile (Slow 4G) Performance `76–93`, Accessibility `100`, Best Practices `100`, SEO `100`**.
+   - Verified `npm audit --omit=dev` (`0` vulnerabilities), `npm audit` (`0` vulnerabilities), `0` secrets/external requests/unsafe DOM sinks, and preserved `D6` coconut allergen policy & Dexie `v1` schema.
+5. **Unit 5 — Netlify Deployment Preparation (`D5` — Explicitly Deferred)**
+   - Skipped completely per Product Owner decision `D5`. Zero Netlify configuration files, redirects, headers, or deployment workflows created or modified.
+6. **Unit 6 — Version Bump (`1.0.0`), Documentation Sync & Final Regression (`D3`)**
+   - Updated application version `0.1.0` -> `1.0.0` across `package.json`, `package-lock.json`, `src/constants/app.ts`, and settings test assertions.
+   - Synchronized `README.md`, `docs/decisions/STAGE_7_DECISION_LOG.md`, `docs/DEVELOPMENT_LOG.md`, and produced `docs/reports/STAGE_10_V1_RELEASE_READINESS_REPORT.md`.
+
+---
+
+### Pending & Deferred Work
+
+- **Manual Browser & Accessibility Verification (`D4`):** Native macOS Safari, Microsoft Edge, Brave Browser (with Shields ON), Desktop Firefox (due to Playwright `firefox-1572` binary launch issue on macOS 27.2.1), and assistive-technology screen-reader/keyboard checks remain pending human execution using the Stage 10 checklists.
+- **Netlify Configuration & Production Deployment (`D5`):** Intentionally excluded from Stage 10 and deferred to a separate future release-deployment task (`netlify.toml`, SPA redirects, security headers, HTTPS verification, deploy preview, rollback plan).
+- **Product Owner Release Approval & `main` Integration:** `main` (`f49ba0a`) and remote branches remain untouched pending explicit Product Owner review and sign-off.
 
 ### Known Issues, Limitations & Open Items
 
-1. **ESLint 9 Deprecation Warning:** `eslint@9.39.5` emits an npm deprecation notice on install; it is intentionally pinned to v9 because `eslint-plugin-jsx-a11y@6.10.2` (latest) does not yet declare ESLint 10 peer support. Re-evaluate when `eslint-plugin-jsx-a11y` adds ESLint 10 support.
-2. **Playwright WebKit & Firefox Binaries:** `playwright.config.ts` defines `chromium`, `webkit`, and `firefox` projects, with only Chromium installed so far per Product Owner instruction. WebKit and Firefox binaries should be installed before cross-browser E2E testing in later stages (`npx playwright install webkit firefox`).
-3. **Cooking Studio Route Shape:** `/recipes/:recipeId/cook` is now implemented in Stage 7 with `?servings=N` and `?sessionId=<id>` handoff parameters (Stage 6/7 contract complete).
-4. **In-Browser IndexedDB & Coconut Allergen Policy:** Automated Part 2C database tests run against `fake-indexeddb` in Node 24 (`@vitest-environment node`); Stage 4 Playwright E2E verifies real-browser IndexedDB favourite persistence and Undo in Chromium, while full Safari/WebKit `Blob` persistence remains scheduled for Stage 10 browser-matrix verification. Coconut (`4` canonical ingredients) remains intentionally unmapped to `alg-tree-nuts` with the unresolved allergen classification policy documented in `recipe-data/allergens/ingredient_allergen_mappings.json`.
-5. **Vite Main Bundle Size Notice:** `dist/assets/index-*.js` grew to `639.43 kB` (`193.91 kB` gzip) once Dexie, Zod, React Router, and Sonner were linked into the initial shell via `DatabaseProvider`, triggering Vite's default `500 kB` chunk warning. Manual vendor chunk splitting can be evaluated in Stage 10 performance optimization if needed for Lighthouse targets.
+1. **ESLint 9 Deprecation Warning:** `eslint@9.39.5` remains intentionally pinned because `eslint-plugin-jsx-a11y@6.10.2` does not yet declare ESLint 10 peer support.
+2. **Playwright Firefox Binary on macOS 27.2.1:** Playwright `1.65.2`'s `firefox-1572` (Mozilla Firefox `159.0`) exits with `Could not find profile folder.` on macOS `27.2.1` (Build `26B131`) before launching any page. Desktop Firefox is therefore tracked in the manual verification checklist in `STAGE_10_CROSS_BROWSER_REPORT.md`.
+3. **Safari Private Browsing `Blob` Restriction:** WebKit's in-memory IndexedDB backing store rejects `Blob` writes in Private Browsing sessions. Cooking Buddy V1.0 catches this cleanly and guides users to a regular browser window or `Revert to Auto Collage`; normal persistent Safari/WebKit `Blob` persistence is verified passing.
+4. **Mobile Slow 4G Cold-Load Lighthouse Scores (`76–88` on catalogue routes):** Driven by cold first-visit client-side download of the local JSON catalogue + `209.6 kB` gzipped app shell under simulated `1.6 Mbps` 4G (no SSR/backend/PWA precaching in V1.0). All Desktop Lighthouse routes score `96–100` Performance and `100` across Accessibility, Best Practices, and SEO.
+5. **Coconut Allergen Policy (`D6`):** Retained per Product Owner confirmation — the `4` coconut canonical ingredients remain unmapped to `alg-tree-nuts`, with visible V1.0 disclosure in Allergy Information and Settings.

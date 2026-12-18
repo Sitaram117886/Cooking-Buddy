@@ -201,8 +201,8 @@ export function IngredientInputPanel({
                       className={cn(
                         'mt-1 flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border-t border-[var(--color-border-subtle)] px-3 py-2 text-left text-sm transition-colors',
                         isActive
-                          ? 'bg-[var(--color-surface-muted)] text-[var(--color-text-primary)]'
-                          : 'text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-muted)]',
+                          ? 'bg-[var(--cb-beige-200)] text-[var(--color-text-primary)]'
+                          : 'text-[var(--color-text-secondary)] hover:bg-[var(--cb-beige-200)]',
                       )}
                     >
                       <span className="inline-flex items-center gap-2 font-medium text-[var(--color-text-primary)]">
@@ -231,7 +231,7 @@ export function IngredientInputPanel({
                       'flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] px-3 py-2 text-left text-sm transition-colors',
                       isActive
                         ? 'bg-[var(--color-accent-primary-soft)] text-[var(--color-text-primary)]'
-                        : 'text-[var(--color-text-primary)] hover:bg-[var(--color-surface-muted)]',
+                        : 'text-[var(--color-text-primary)] hover:bg-[var(--cb-beige-200)]',
                     )}
                   >
                     <span className="min-w-0 flex-1">

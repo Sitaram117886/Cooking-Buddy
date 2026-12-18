@@ -1538,12 +1538,29 @@ export function useCookingSession(
         await saveInFlightPromiseRef.current;
       }
       const latest = sessionRef.current ?? current;
-      try {
-        await sessionsRepo.softDeleteSession(latest.sessionId, latest.revision, {
+      const attemptSoftDelete = async (revision: number) => {
+        await sessionsRepo.softDeleteSession(latest.sessionId, revision, {
           now: clock.wallNowIso(),
         });
+      };
+      try {
+        const persisted = await sessionsRepo.getById(latest.sessionId);
+        if (persisted && persisted.status !== 'Completed') {
+          try {
+            await attemptSoftDelete(persisted.revision);
+          } catch (err) {
+            if (err instanceof RevisionConflictError) {
+              const refreshed = await sessionsRepo.getById(latest.sessionId);
+              if (refreshed && refreshed.status !== 'Completed') {
+                await attemptSoftDelete(refreshed.revision);
+              }
+            } else {
+              throw err;
+            }
+          }
+        }
       } catch {
-        // Even if already removed/stale, release lock cleanly and exit.
+        // Even if already removed, release lock cleanly and exit.
       }
       await lockManagerRef.current?.release();
       syncSessionState(null);

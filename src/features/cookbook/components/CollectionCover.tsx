@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useCallback, useId, useMemo, useState, useSyncExternalStore } from 'react';
 import type { CollectionCoverType, CollectionRecipeRecord } from '@/database';
 import {
   deriveAutoCollageSlots,
@@ -283,6 +283,57 @@ function isBlobLike(value: unknown): value is Blob {
   return tag === '[object Blob]' || tag === '[object File]';
 }
 
+interface ManagedBlobUrlEntry {
+  url: string;
+  refCount: number;
+}
+
+const managedBlobUrls = new WeakMap<Blob, ManagedBlobUrlEntry>();
+
+/**
+ * StrictMode- and WebKit-safe external store for `URL.createObjectURL` / `URL.revokeObjectURL`.
+ * Never creates object URLs during render; each mount/unmount pair ref-counts cleanly so React 19
+ * StrictMode double-mounting always receives a fresh non-revoked URL and zero URLs leak on unmount.
+ */
+function useBlobObjectUrl(blob: Blob | null): string | null {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      if (!blob) {
+        return () => {};
+      }
+      let entry = managedBlobUrls.get(blob);
+      if (entry) {
+        entry.refCount += 1;
+      } else {
+        entry = { url: URL.createObjectURL(blob), refCount: 1 };
+        managedBlobUrls.set(blob, entry);
+      }
+      onStoreChange();
+      return () => {
+        const current = managedBlobUrls.get(blob);
+        if (!current) {
+          return;
+        }
+        current.refCount -= 1;
+        if (current.refCount <= 0) {
+          managedBlobUrls.delete(blob);
+          URL.revokeObjectURL(current.url);
+        }
+      };
+    },
+    [blob],
+  );
+
+  const getSnapshot = useCallback(() => {
+    if (!blob) {
+      return null;
+    }
+    return managedBlobUrls.get(blob)?.url ?? null;
+  }, [blob]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, () => null);
+}
+
 export function CollectionCover({
   collectionName,
   coverType,
@@ -300,21 +351,7 @@ export function CollectionCover({
       ? customCover
       : null;
 
-  const objectUrl = useMemo(() => {
-    if (!activeCustomBlob) {
-      return null;
-    }
-    return URL.createObjectURL(activeCustomBlob);
-  }, [activeCustomBlob]);
-
-  useEffect(() => {
-    if (!objectUrl) {
-      return;
-    }
-    return () => {
-      URL.revokeObjectURL(objectUrl);
-    };
-  }, [objectUrl]);
+  const objectUrl = useBlobObjectUrl(activeCustomBlob);
 
   const slots = useMemo(
     () => deriveAutoCollageSlots(memberships, recipeById),

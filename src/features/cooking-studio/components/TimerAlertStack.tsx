@@ -61,7 +61,7 @@ export function TimerAlertStack({
       {(audioStatus.audioBlocked || audioStatus.audioUnavailable) && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--cb-warning-border)] bg-[var(--cb-warning-bg)] px-3.5 py-2.5 text-xs text-[var(--cb-warning-text)]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[var(--color-status-warning)]/35 bg-[var(--color-status-warning-soft)] px-3.5 py-2.5 text-xs text-[var(--color-status-warning-hover)]"
         >
           <span className="inline-flex items-center gap-2 font-medium">
             <BellOff className="h-4 w-4 shrink-0" aria-hidden="true" />

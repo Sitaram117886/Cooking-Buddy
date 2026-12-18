@@ -27,7 +27,7 @@ export function CrossTabLockBanner({
     <div
       role="status"
       data-testid="cross-tab-lock-banner"
-      className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--cb-warning-border)] bg-[var(--cb-warning-bg)] p-4 text-sm text-[var(--cb-warning-text)] sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-[var(--color-status-warning)]/35 bg-[var(--color-status-warning-soft)] p-4 text-sm text-[var(--color-status-warning-hover)] sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex items-start gap-2.5">
         <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

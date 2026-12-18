@@ -725,6 +725,10 @@ describe('Cooking Studio V1 Instruction-Driven UI Components (Units 3 & 4)', () 
       </MemoryRouter>,
     );
 
+    // WCAG 2.4.2: CookingStudioPage sets a descriptive document.title
+    expect(document.title).toContain('Cooking Studio');
+    expect(document.title).toContain(snapshot.name);
+
     // 1. Dismissing an expired timer on an already-Skipped step NEVER prompts or overwrites it
     const skippedAlert = screen.getByTestId('timer-alert-tmr-step-2');
     fireEvent.click(within(skippedAlert).getByRole('button', { name: 'Dismiss' }));

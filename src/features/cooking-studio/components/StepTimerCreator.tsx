@@ -80,7 +80,7 @@ export function StepTimerCreator({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Timer className="h-4 w-4 text-[var(--cb-saffron-600)]" aria-hidden="true" />
+          <Timer className="h-4 w-4 text-[var(--color-accent-highlight)]" aria-hidden="true" />
           <h3
             id="step-timer-creator-heading"
             className="text-sm font-semibold text-[var(--color-text-primary)]"
@@ -111,7 +111,7 @@ export function StepTimerCreator({
               onClick={() => handleSelectPreset(mins)}
               className={`min-h-10 cursor-pointer rounded-[var(--radius-pill)] border px-3 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus-ring)] disabled:cursor-not-allowed disabled:opacity-50 ${
                 isSelected
-                  ? 'border-[var(--cb-saffron-600)] bg-[var(--cb-saffron-500)] text-white shadow-xs'
+                  ? 'border-[var(--color-accent-primary-hover)] bg-[var(--color-accent-primary)] text-[var(--color-text-on-accent)] shadow-xs'
                   : 'border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] text-[var(--color-text-primary)] hover:bg-[var(--cb-cream-100)]'
               }`}
             >
@@ -187,7 +187,7 @@ export function StepTimerCreator({
         </div>
 
         {formError && (
-          <p role="alert" className="text-xs font-medium text-[var(--cb-error-text)]">
+          <p role="alert" className="text-xs font-medium text-[var(--color-status-danger-hover)]">
             {formError}
           </p>
         )}

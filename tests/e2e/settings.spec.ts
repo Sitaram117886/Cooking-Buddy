@@ -207,7 +207,7 @@ test.describe('Stage 9 — Settings Hub, Preferences, Allergies, Timers, Backup 
 
     // 5. About Cooking Buddy & Privacy Policy
     await page.goto('/settings/about');
-    await expect(page.getByText('0.1.0', { exact: true })).toBeVisible();
+    await expect(page.getByText('1.0.0', { exact: true })).toBeVisible();
     await expect(page.getByText('1.1.0', { exact: true })).toBeVisible();
     await expect(page.getByText('2,594 recipes', { exact: true })).toBeVisible();
     await expect(page.getByText(/CC0 1\.0 Universal/i)).toBeVisible();

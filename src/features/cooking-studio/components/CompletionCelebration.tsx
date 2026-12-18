@@ -162,7 +162,7 @@ export function CompletionCelebration({ historyId }: CompletionCelebrationProps)
       <div
         data-testid="completion-celebration-reduced"
         aria-hidden="true"
-        className="mx-auto inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--cb-progress-gold-start)] bg-[var(--cb-cream-100)] px-3.5 py-1 text-xs font-semibold text-[var(--cb-terracotta-700)] shadow-[var(--shadow-subtle)]"
+        className="mx-auto inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--cb-progress-gold-start)] bg-[var(--cb-cream-100)] px-3.5 py-1 text-xs font-semibold text-[var(--color-accent-primary-hover)] shadow-[var(--shadow-subtle)]"
       >
         <Sparkles className="h-3.5 w-3.5 text-[var(--cb-progress-gold-start)]" />
         <span>Dish Complete</span>

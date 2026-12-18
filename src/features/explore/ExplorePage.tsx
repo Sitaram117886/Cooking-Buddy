@@ -166,9 +166,9 @@ export function ExplorePage() {
                 aria-label="Loading cuisine categories"
                 className="grid grid-cols-1 gap-4 sm:grid-cols-3"
               >
-                <RecipeCardSkeleton variant="compact" />
-                <RecipeCardSkeleton variant="compact" />
-                <RecipeCardSkeleton variant="compact" />
+                <RecipeCardSkeleton variant="compact" className="min-h-[132px]" />
+                <RecipeCardSkeleton variant="compact" className="min-h-[132px]" />
+                <RecipeCardSkeleton variant="compact" className="min-h-[132px]" />
               </div>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -182,7 +182,7 @@ export function ExplorePage() {
                       variant="card"
                       padding="md"
                       radius="lg"
-                      className="flex h-full items-center gap-4 transition-shadow duration-[var(--motion-fast)] group-hover:shadow-[var(--shadow-elevated)]"
+                      className="flex h-full min-h-[132px] items-center gap-4 transition-shadow duration-[var(--motion-fast)] group-hover:shadow-[var(--shadow-elevated)]"
                     >
                       <div className="w-20 shrink-0">
                         <RecipePlaceholderImage
@@ -311,7 +311,9 @@ export function ExplorePage() {
                       <span
                         className={cn(
                           'rounded-[var(--radius-pill)] px-1.5 py-0.5 text-xs',
-                          isActive ? 'bg-white/20 text-white' : 'bg-black/5',
+                          isActive
+                            ? 'bg-black/20 text-[var(--color-text-on-accent)]'
+                            : 'bg-black/5',
                         )}
                       >
                         {count}

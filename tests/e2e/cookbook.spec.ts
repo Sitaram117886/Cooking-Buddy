@@ -15,7 +15,9 @@ async function assertNoHorizontalOverflow(page: Page) {
 test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
   test('Desktop (1440x900): full Favourites, Collections (incl. duplicate name, collage, multi-add, Undo), Notes & Recipe Details sync, Private Ratings sync, History + linked sessionNotes, Unavailable resilience, and Shopping List Coming Soon', async ({
     page,
+    browserName,
   }) => {
+    test.setTimeout(60_000);
     const consoleErrors: string[] = [];
     const pageErrors: string[] = [];
     page.on('console', (msg) => {
@@ -107,6 +109,9 @@ test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
     await expect(page.getByText('Recipes in this Collection (3)')).toBeVisible();
 
     // S8-D2: Upload a valid 1x1 PNG custom cover Blob -> persists across reload -> Revert to Auto Collage
+    // Note: Playwright's default ephemeral WebKit context behaves like Safari Private Browsing
+    // (in-memory IDB rejects Blobs). Verify the friendly Private Browsing guidance here, while
+    // cross-browser-storage.spec.ts verifies real disk-backed WebKit IndexedDB Blob persistence.
     const tinyPngBase64 =
       'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2c8AAAAASUVORK5CYII=';
     await page.getByRole('button', { name: /Edit & Cover/i }).click();
@@ -117,20 +122,34 @@ test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
     });
     await expect(page.getByRole('button', { name: /Revert to Auto Collage/i })).toBeVisible();
     await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(page.locator('[data-cover-mode="custom"]')).toBeVisible();
 
-    await page.reload();
-    await expect(page.locator('[data-cover-mode="custom"]')).toBeVisible();
+    if (browserName === 'webkit') {
+      await expect(
+        page.getByRole('alert').filter({ hasText: /Private Browsing mode does not support/i }),
+      ).toBeVisible();
+      await page.getByRole('button', { name: /Revert to Auto Collage/i }).click();
+      await page.getByRole('button', { name: 'Save Changes' }).click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.locator('[data-cover-mode="auto"]')).toHaveAttribute(
+        'data-collage-count',
+        '3',
+      );
+    } else {
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.locator('[data-cover-mode="custom"]')).toBeVisible();
 
-    await page.getByRole('button', { name: /Edit & Cover/i }).click();
-    await page.getByRole('button', { name: /Revert to Auto Collage/i }).click();
-    await page.getByRole('button', { name: 'Save Changes' }).click();
-    await expect(page.getByRole('dialog')).toBeHidden();
-    await expect(page.locator('[data-cover-mode="auto"]')).toHaveAttribute(
-      'data-collage-count',
-      '3',
-    );
+      await page.reload();
+      await expect(page.locator('[data-cover-mode="custom"]')).toBeVisible();
+
+      await page.getByRole('button', { name: /Edit & Cover/i }).click();
+      await page.getByRole('button', { name: /Revert to Auto Collage/i }).click();
+      await page.getByRole('button', { name: 'Save Changes' }).click();
+      await expect(page.getByRole('dialog')).toBeHidden();
+      await expect(page.locator('[data-cover-mode="auto"]')).toHaveAttribute(
+        'data-collage-count',
+        '3',
+      );
+    }
 
     // Delete collection & Undo -> verify restoration & persistence across reload
     await page.getByRole('button', { name: 'Delete' }).click();

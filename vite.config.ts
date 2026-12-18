@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
+import zlib from 'node:zlib';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -36,6 +37,17 @@ function recipeDataPlugin(): Plugin {
 
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
     res.setHeader('Cache-Control', 'public, max-age=300');
+    res.setHeader('Vary', 'Accept-Encoding');
+
+    const acceptEncoding = String(req.headers['accept-encoding'] ?? '');
+    if (/\bgzip\b/i.test(acceptEncoding)) {
+      res.setHeader('Content-Encoding', 'gzip');
+      fs.createReadStream(resolvedPath)
+        .pipe(zlib.createGzip({ level: 6 }))
+        .pipe(res);
+      return;
+    }
+
     fs.createReadStream(resolvedPath).pipe(res);
   };
 

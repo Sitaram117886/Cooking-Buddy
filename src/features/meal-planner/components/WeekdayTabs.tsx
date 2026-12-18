@@ -75,7 +75,7 @@ export function WeekdayTabs({
                 <span
                   className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase ${
                     isSelected
-                      ? 'bg-white/25 text-white'
+                      ? 'bg-black/20 text-[var(--color-text-on-accent)]'
                       : 'bg-[var(--cb-terracotta-100)] text-[var(--color-accent-primary)]'
                   }`}
                 >
@@ -94,7 +94,7 @@ export function WeekdayTabs({
               <span
                 className={`mt-0.5 rounded-full px-1.5 text-[10px] font-semibold ${
                   isSelected
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-black/20 text-[var(--color-text-on-accent)]'
                     : 'bg-[var(--cb-beige-200)] text-[var(--color-text-secondary)]'
                 }`}
               >

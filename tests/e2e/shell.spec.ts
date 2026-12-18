@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test.describe('Stage 3 Responsive Application Shell', () => {
   test('Desktop (1440x900): shows horizontal top nav, Profile icon, keyboard focus, and all five destinations', async ({
+    browserName,
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -53,8 +54,8 @@ test.describe('Stage 3 Responsive Application Shell', () => {
     await expect(page).toHaveURL(/\/settings$/);
     await expect(profileLink).toHaveAttribute('aria-current', 'page');
 
-    // Keyboard focus check
-    await page.keyboard.press('Tab');
+    // Keyboard focus check (macOS WebKit focuses links via Alt+Tab by default)
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
     await expect(page.locator(':focus')).toBeVisible();
 
     expect(consoleErrors).toEqual([]);

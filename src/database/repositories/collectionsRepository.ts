@@ -34,6 +34,21 @@ export interface UpdateCollectionInput {
   customCover?: Blob | null;
 }
 
+async function materializeBlobForIndexedDb(blob: Blob | null | undefined): Promise<Blob | null> {
+  if (!blob) {
+    return null;
+  }
+  if (
+    typeof File !== 'undefined' &&
+    blob instanceof File &&
+    typeof blob.arrayBuffer === 'function'
+  ) {
+    const buffer = await blob.arrayBuffer();
+    return new Blob([buffer], { type: blob.type });
+  }
+  return blob;
+}
+
 export function createCollectionsRepository(
   database: CookingBuddyDatabase = db,
   notifier: CrossTabChangeNotifier = dbChangeNotifier,
@@ -65,6 +80,7 @@ export function createCollectionsRepository(
       options?: { now?: IsoTimestamp },
     ): Promise<CollectionRecord> {
       const now = options?.now ?? nowIsoTimestamp();
+      const safeCustomCover = await materializeBlobForIndexedDb(input.customCover);
       const record = validateOrThrow(
         collectionRecordSchema,
         {
@@ -72,7 +88,7 @@ export function createCollectionsRepository(
           name: input.name,
           description: input.description ?? null,
           coverType: input.coverType ?? 'auto',
-          customCover: input.customCover ?? null,
+          customCover: safeCustomCover,
           createdAt: now,
           updatedAt: now,
           deletedAt: null,
@@ -103,6 +119,10 @@ export function createCollectionsRepository(
     ): Promise<CollectionRecord> {
       const validId = validateOrThrow(nonEmptyIdSchema, collectionId, 'collections.collectionId');
       const now = options?.now ?? nowIsoTimestamp();
+      const materializedCover =
+        input.customCover !== undefined
+          ? await materializeBlobForIndexedDb(input.customCover)
+          : undefined;
 
       try {
         const updated = await database.transaction('rw', database.collections, async () => {
@@ -114,8 +134,8 @@ export function createCollectionsRepository(
 
           const nextCoverType = input.coverType ?? existing.coverType;
           const nextCustomCover =
-            input.customCover !== undefined
-              ? input.customCover
+            materializedCover !== undefined
+              ? materializedCover
               : nextCoverType === 'auto'
                 ? null
                 : existing.customCover;
