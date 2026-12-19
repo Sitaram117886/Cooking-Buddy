@@ -83,12 +83,17 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
     await expect(rajmaHero).toBeVisible();
     await expect.poll(async () => getLoadedImageWidth(rajmaHero)).toBeGreaterThan(0);
 
-    // 5. Mobile (390x844) — Newly integrated Aloo Gobi (cb-in-00419 -> food-021) renders cleanly, and pending food-074 falls back to SVG
+    await page.goto('/recipes/cb-in-00200');
+    const bainganHero = page.locator('img[data-illustration-asset="food-022"]').first();
+    await expect(bainganHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(bainganHero)).toBeGreaterThan(0);
+
+    // 5. Mobile (390x844) — Newly integrated Saffron Biryani (cb-in-00096 -> food-034) renders cleanly, and pending food-074 falls back to SVG
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/recipes/cb-in-00419');
-    const alooGobiHero = page.locator('img[data-illustration-asset="food-021"]').first();
-    await expect(alooGobiHero).toBeVisible();
-    await expect.poll(async () => getLoadedImageWidth(alooGobiHero)).toBeGreaterThan(0);
+    await page.goto('/recipes/cb-in-00096');
+    const biryaniHero = page.locator('img[data-illustration-asset="food-034"]').first();
+    await expect(biryaniHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(biryaniHero)).toBeGreaterThan(0);
 
     await page.goto('/recipes/cb-in-00226');
     await expect(page.getByRole('heading', { name: /Spaghetti Aglio Olio/i })).toBeVisible();

@@ -7,7 +7,7 @@ import { FavouriteButton } from './FavouriteButton';
 import { RecipeCard } from './RecipeCard';
 
 describe('RecipeCard (Standard & Compact variants)', () => {
-  it('renders Standard variant with SVG placeholder (no photos), metadata, allergy conflict badge, and link', () => {
+  it('renders Standard variant with local illustration, metadata, allergy conflict badge, and link', () => {
     const { container } = render(
       <MemoryRouter>
         <RecipeCard
@@ -24,8 +24,9 @@ describe('RecipeCard (Standard & Compact variants)', () => {
       </MemoryRouter>,
     );
 
-    expect(container.querySelector('img')).toBeNull();
-    expect(container.querySelector('svg')).toBeInTheDocument();
+    const img = container.querySelector('img');
+    expect(img).toBeInTheDocument();
+    expect(img).toHaveAttribute('data-illustration-asset', 'food-024');
     expect(screen.getByRole('link', { name: 'Masala Karela Recipe' })).toHaveAttribute(
       'href',
       '/recipes/cb-in-00001',
@@ -67,21 +68,21 @@ describe('RecipeCard (Standard & Compact variants)', () => {
     const { container } = render(
       <div>
         <RecipeCard
-          recipeId="cb-in-00001"
+          recipeId="cb-in-placeholder-1"
           name="Recipe One"
           cuisineDisplay="Indian"
           totalTimeMins={20}
           placeholderKey="placeholder-indian"
         />
         <RecipeCard
-          recipeId="cb-in-00002"
+          recipeId="cb-in-placeholder-2"
           name="Recipe Two"
           cuisineDisplay="Indian"
           totalTimeMins={30}
           placeholderKey="placeholder-indian"
         />
         <RecipeCard
-          recipeId="cb-in-00003"
+          recipeId="cb-in-placeholder-3"
           name="Recipe Three"
           cuisineDisplay="Indian"
           totalTimeMins={40}

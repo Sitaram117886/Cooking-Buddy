@@ -297,144 +297,183 @@
     "assetId": "food-022",
     "name": "Baingan Bharta & Spiced Eggplant Sabzi",
     "altText": "Hand-drawn illustration of Baingan Bharta & Spiced Eggplant Sabzi",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18410,
+      "w768": 54230
+    }
   },
   {
     "assetId": "food-023",
     "name": "Spiced Pumpkin, Bottle Gourd & Squash Sabzi",
     "altText": "Hand-drawn illustration of Spiced Pumpkin, Bottle Gourd & Squash Sabzi",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15422,
+      "w768": 44474
+    }
   },
   {
     "assetId": "food-024",
     "name": "Crispy Karela, Ivy Gourd & Green Pod Stir-Fry",
     "altText": "Hand-drawn illustration of Crispy Karela, Ivy Gourd & Green Pod Stir-Fry",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20134,
+      "w768": 62728
+    }
   },
   {
     "assetId": "food-025",
     "name": "Bharwa Stuffed & Pan-Roasted Vegetables",
     "altText": "Hand-drawn illustration of Bharwa Stuffed & Pan-Roasted Vegetables",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18610,
+      "w768": 55322
+    }
   },
   {
     "assetId": "food-026",
     "name": "Indian Chicken Curry & Spiced Murgh Gravy",
     "altText": "Hand-drawn illustration of Indian Chicken Curry & Spiced Murgh Gravy",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 23122,
+      "w768": 67462
+    }
   },
   {
     "assetId": "food-027",
     "name": "Dry Pepper Chicken Roast & Chicken Sukka",
     "altText": "Hand-drawn illustration of Dry Pepper Chicken Roast & Chicken Sukka",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18126,
+      "w768": 54868
+    }
   },
   {
     "assetId": "food-028",
     "name": "Mutton Curry, Rogan Josh & Spiced Keema",
     "altText": "Hand-drawn illustration of Mutton Curry, Rogan Josh & Spiced Keema",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18138,
+      "w768": 52952
+    }
   },
   {
     "assetId": "food-029",
     "name": "Coastal Fish Curry & Masala Fish Fry",
     "altText": "Hand-drawn illustration of Coastal Fish Curry & Masala Fish Fry",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 21494,
+      "w768": 62798
+    }
   },
   {
     "assetId": "food-030",
     "name": "Spiced Prawn Masala & Coastal Shrimp Roast",
     "altText": "Hand-drawn illustration of Spiced Prawn Masala & Coastal Shrimp Roast",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16472,
+      "w768": 48100
+    }
   },
   {
     "assetId": "food-031",
     "name": "Boiled Egg Curry & Anda Masala",
     "altText": "Hand-drawn illustration of Boiled Egg Curry & Anda Masala",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18490,
+      "w768": 51504
+    }
   },
   {
     "assetId": "food-032",
     "name": "Masala Omelette, Egg Bhurji & Skillet Eggs",
     "altText": "Hand-drawn illustration of Masala Omelette, Egg Bhurji & Skillet Eggs",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15046,
+      "w768": 42792
+    }
   },
   {
     "assetId": "food-033",
     "name": "Vegetable Pulao & Fragrant Spiced Rice",
     "altText": "Hand-drawn illustration of Vegetable Pulao & Fragrant Spiced Rice",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19464,
+      "w768": 58084
+    }
   },
   {
     "assetId": "food-034",
     "name": "Layered Saffron Biryani & Spiced Rice",
     "altText": "Hand-drawn illustration of Layered Saffron Biryani & Spiced Rice",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17572,
+      "w768": 52204
+    }
   },
   {
     "assetId": "food-035",
