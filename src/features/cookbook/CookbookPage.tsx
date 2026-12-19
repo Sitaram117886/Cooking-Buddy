@@ -1,5 +1,5 @@
 import { useMemo, useRef, type KeyboardEvent } from 'react';
-import { FolderHeart, Heart, History, Star, StickyNote } from 'lucide-react';
+import { BookOpen, FolderHeart, Heart, History, Star, StickyNote } from 'lucide-react';
 import { useSearchParams } from 'react-router';
 import { ErrorState, PageHeader, PageSkeleton } from '@/components/common';
 import { Container } from '@/components/ui';
@@ -11,6 +11,7 @@ import {
   CollectionsSection,
   CookingHistorySection,
   FavouritesSection,
+  MyRecipesSection,
   PersonalNotesSection,
   PersonalRatingsSection,
 } from './components';
@@ -24,6 +25,7 @@ interface TabDefinition {
 
 const TAB_DEFINITIONS: readonly TabDefinition[] = [
   { id: 'collections', label: 'Collections', icon: FolderHeart },
+  { id: 'my-recipes', label: 'My Recipes', icon: BookOpen },
   { id: 'favourites', label: 'Favourites', icon: Heart },
   { id: 'notes', label: 'Notes', icon: StickyNote },
   { id: 'ratings', label: 'Ratings', icon: Star },
@@ -31,9 +33,9 @@ const TAB_DEFINITIONS: readonly TabDefinition[] = [
 ];
 
 /**
- * My Cookbook page (`/cookbook`) (Stage 8, Blueprint §5.5; S8-D1..S8-D7):
- * - Single personal library hub with 5 accessible URL-synchronized tabs:
- *   Collections (default), Favourites, Notes, Ratings, History.
+ * My Cookbook page (`/cookbook`) (Stage 8 + My Recipes V1.0, Blueprint §5.5; S8-D1..S8-D7, MR-D9):
+ * - Single personal library hub with 6 accessible URL-synchronized tabs:
+ *   Collections (default), My Recipes, Favourites, Notes, Ratings, History.
  * - Full keyboard roving tablist navigation and browser Back/Forward history sync.
  */
 export function CookbookPage() {
@@ -55,6 +57,7 @@ export function CookbookPage() {
 
   const countsByTab: Record<CookbookTabId, number> = {
     collections: cookbook.collections.length,
+    'my-recipes': cookbook.personalRecipes.length,
     favourites: cookbook.favourites.length,
     notes: cookbook.notes.length,
     ratings: cookbook.ratings.length,
@@ -113,7 +116,7 @@ export function CookbookPage() {
       <PageHeader
         eyebrow="Personal Library"
         title="My Cookbook"
-        description="Your private collections, favourites, recipe notes, personal ratings, and cooking history — stored locally on this device."
+        description="Your private collections, personal recipes, favourites, recipe notes, personal ratings, and cooking history — stored locally on this device."
       />
 
       <Container className="space-y-6 pt-6 sm:pt-8">
@@ -185,6 +188,13 @@ export function CookbookPage() {
             />
           )}
 
+          {activeTab === 'my-recipes' && (
+            <MyRecipesSection
+              recipes={cookbook.personalRecipes}
+              onDeleteRecipe={cookbook.deletePersonalRecipe}
+            />
+          )}
+
           {activeTab === 'favourites' && (
             <FavouritesSection
               favourites={cookbook.favourites}
@@ -223,6 +233,8 @@ export function CookbookPage() {
               history={cookbook.history}
               sessionNotesByHistoryId={cookbook.sessionNotesByHistoryId}
               recipeById={recipeById}
+              allPersonalRecipesById={cookbook.allPersonalRecipesById}
+              sessionRecipeNameBySessionId={cookbook.sessionRecipeNameBySessionId}
               onDeleteHistoryEntry={cookbook.deleteHistoryEntry}
             />
           )}

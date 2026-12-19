@@ -11,6 +11,7 @@ import {
   notificationSettingsRecordSchema,
   personalNoteRecordSchema,
   personalRatingRecordSchema,
+  personalRecipeRecordSchema,
   preferencesRecordSchema,
   recentlyDeletedRecordSchema,
   shoppingListItemRecordSchema,
@@ -462,8 +463,8 @@ describe('database Zod validation schemas', () => {
     ).toThrow(ValidationError);
   });
 
-  it('restricts recentlyDeleted.originalTable strictly to the 13 soft-deletable tables', () => {
-    expect(softDeletableTableNameSchema.options).toHaveLength(13);
+  it('restricts recentlyDeleted.originalTable strictly to the 14 soft-deletable tables', () => {
+    expect(softDeletableTableNameSchema.options).toHaveLength(14);
     expect(() =>
       validateOrThrow(
         recentlyDeletedRecordSchema,
@@ -565,6 +566,74 @@ describe('database Zod validation schemas', () => {
           revision: 1,
         },
         'shoppingListItems',
+      ),
+    ).toThrow(ValidationError);
+  });
+
+  it('validates personalRecipeRecordSchema bounds, disjoint myrec_ ID prefix, and 14 soft-deletable tables', () => {
+    expect(softDeletableTableNameSchema.options).toHaveLength(14);
+    expect(softDeletableTableNameSchema.options).toContain('personalRecipes');
+
+    const valid = validateOrThrow(
+      personalRecipeRecordSchema,
+      {
+        recipeId: 'myrec_12345',
+        name: '  Masala Chai  ',
+        previousName: null,
+        description: 'Spiced evening tea',
+        prepTimeMins: 5,
+        cookTimeMins: 10,
+        servings: 2,
+        ingredients: [
+          { ingredientRowId: 'mring_1', position: 0, name: 'Milk', quantity: '1 cup' },
+          { ingredientRowId: 'mring_2', position: 1, name: 'Ginger', quantity: null },
+        ],
+        steps: [{ stepId: 'mrstp_1', order: 1, text: 'Boil water with ginger and tea leaves.' }],
+        createdAt: NOW,
+        updatedAt: NOW,
+        deletedAt: null,
+        revision: 1,
+      },
+      'personalRecipes',
+    );
+    expect(valid.name).toBe('Masala Chai');
+    expect(valid.ingredients[1]?.quantity).toBeNull();
+
+    // Non-myrec_ ID must be rejected
+    expect(() =>
+      validateOrThrow(
+        personalRecipeRecordSchema,
+        {
+          ...valid,
+          recipeId: 'cb-in-00001',
+        },
+        'personalRecipes',
+      ),
+    ).toThrow(ValidationError);
+
+    // Quantity > 60 chars must be rejected
+    expect(() =>
+      validateOrThrow(
+        personalRecipeRecordSchema,
+        {
+          ...valid,
+          ingredients: [
+            { ingredientRowId: 'mring_1', position: 0, name: 'Milk', quantity: 'a'.repeat(61) },
+          ],
+        },
+        'personalRecipes',
+      ),
+    ).toThrow(ValidationError);
+
+    // Empty steps must be rejected
+    expect(() =>
+      validateOrThrow(
+        personalRecipeRecordSchema,
+        {
+          ...valid,
+          steps: [],
+        },
+        'personalRecipes',
       ),
     ).toThrow(ValidationError);
   });

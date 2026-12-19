@@ -19,6 +19,7 @@ export {
   nowIsoTimestamp,
   SCHEMA_V1_STORES,
   SCHEMA_V2_STORES,
+  SCHEMA_V3_STORES,
 } from './db';
 export {
   ConstraintViolationError,

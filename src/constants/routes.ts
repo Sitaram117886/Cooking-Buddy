@@ -8,6 +8,9 @@ export const ROUTES = {
   MEAL_PLANNER: '/meal-planner',
   COOKBOOK: '/cookbook',
   COOKBOOK_COLLECTION: '/cookbook/collections/:collectionId',
+  MY_RECIPE_NEW: '/cookbook/my-recipes/new',
+  MY_RECIPE_DETAIL: '/cookbook/my-recipes/:recipeId',
+  MY_RECIPE_EDIT: '/cookbook/my-recipes/:recipeId/edit',
   SHOPPING_LIST: '/shopping-list',
   SHOPPING_LIST_DETAIL: '/shopping-list/:listId',
   SETTINGS: '/settings',
@@ -36,9 +39,14 @@ export const PRIMARY_NAV_DESTINATIONS: readonly PrimaryNavDestination[] = [
 ] as const;
 
 export const CATALOGUE_RECIPE_ID_PATTERN = /^cb-in-\d{5,}$/;
+export const PERSONAL_RECIPE_ID_PATTERN = /^myrec_[a-zA-Z0-9_-]+$/;
 
 export function isValidCatalogueRecipeId(recipeId: string): boolean {
   return CATALOGUE_RECIPE_ID_PATTERN.test(recipeId.trim());
+}
+
+export function isPersonalRecipeId(recipeId: string): boolean {
+  return PERSONAL_RECIPE_ID_PATTERN.test(recipeId.trim());
 }
 
 /**
@@ -76,10 +84,13 @@ export interface CookingStudioHandoffParams {
   readonly hasInvalidServingsParam: boolean;
 }
 
-export type CookbookTabId = 'collections' | 'favourites' | 'notes' | 'ratings' | 'history';
+export type CookbookTabId =
+  'collections' | 'my-recipes' | 'favourites' | 'notes' | 'ratings' | 'history';
 
+/** MR-D9: My Recipes is the second My Cookbook tab; Collections remains the default tab. */
 export const COOKBOOK_TAB_IDS: readonly CookbookTabId[] = [
   'collections',
+  'my-recipes',
   'favourites',
   'notes',
   'ratings',
@@ -106,6 +117,37 @@ export function buildCookbookPath(tab?: CookbookTabId): string {
 
 export function buildCookbookCollectionPath(collectionId: string): string {
   return `/cookbook/collections/${encodeURIComponent(collectionId)}`;
+}
+
+export function buildMyRecipeDetailPath(
+  recipeId: string,
+  options?: { readonly servings?: number },
+): string {
+  const base = `/cookbook/my-recipes/${encodeURIComponent(recipeId)}`;
+  if (
+    options?.servings !== undefined &&
+    Number.isInteger(options.servings) &&
+    options.servings >= 1 &&
+    options.servings <= 100
+  ) {
+    return `${base}?servings=${options.servings}`;
+  }
+  return base;
+}
+
+export function buildMyRecipeEditPath(recipeId: string): string {
+  return `/cookbook/my-recipes/${encodeURIComponent(recipeId)}/edit`;
+}
+
+/** Routes personal recipes (`myrec_*`) to `/cookbook/my-recipes/:recipeId` and curated recipes to `/recipes/:recipeId`. */
+export function resolveRecipeDetailPath(
+  recipeId: string,
+  options?: { readonly servings?: number },
+): string {
+  if (isPersonalRecipeId(recipeId)) {
+    return buildMyRecipeDetailPath(recipeId, options);
+  }
+  return buildRecipeDetailsPath(recipeId, options);
 }
 
 export function buildShoppingListDetailPath(listId: string): string {

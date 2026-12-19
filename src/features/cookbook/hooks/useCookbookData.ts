@@ -6,6 +6,7 @@ import {
   createCookingHistoryRepository,
   createPersonalNotesRepository,
   createPersonalRatingsRepository,
+  createPersonalRecipesRepository,
   createSessionNotesRepository,
   initializeDatabase,
   RecordNotFoundError,
@@ -19,6 +20,7 @@ import {
   type FavouriteRecord,
   type PersonalNoteRecord,
   type PersonalRatingRecord,
+  type PersonalRecipeRecord,
   type SessionNoteRecord,
   type UpdateCollectionInput,
 } from '@/database';
@@ -46,6 +48,9 @@ export interface UseCookbookDataResult {
   readonly pendingFavouriteIds: ReadonlySet<string>;
   readonly toggleFavourite: (recipeId: string, recipeName?: string) => Promise<void>;
   readonly collections: readonly CollectionRecord[];
+  readonly personalRecipes: readonly PersonalRecipeRecord[];
+  readonly allPersonalRecipesById: ReadonlyMap<string, PersonalRecipeRecord>;
+  readonly sessionRecipeNameBySessionId: ReadonlyMap<string, string>;
   readonly membershipsByCollectionId: ReadonlyMap<string, readonly CollectionRecipeRecord[]>;
   readonly notes: readonly PersonalNoteRecord[];
   readonly noteGroups: readonly PersonalNoteGroup[];
@@ -86,12 +91,14 @@ export interface UseCookbookDataResult {
     recipeName?: string,
   ) => Promise<CookbookMutationResult>;
   readonly deleteHistoryEntry: (entry: CookingHistoryRecord) => Promise<CookbookMutationResult>;
+  readonly deletePersonalRecipe: (recipe: PersonalRecipeRecord) => Promise<CookbookMutationResult>;
   readonly refresh: () => Promise<void>;
 }
 
 const RELEVANT_TABLES = new Set([
   'collections',
   'collectionRecipes',
+  'personalRecipes',
   'personalNotes',
   'personalRatings',
   'cookingHistory',
@@ -146,10 +153,18 @@ export function useCookbookData(): UseCookbookDataResult {
     () => createSessionNotesRepository(database, notifier),
     [database, notifier],
   );
+  const personalRecipesRepo = useMemo(
+    () => createPersonalRecipesRepository(database, notifier),
+    [database, notifier],
+  );
 
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [collections, setCollections] = useState<readonly CollectionRecord[]>([]);
+  const [allPersonalRecipes, setAllPersonalRecipes] = useState<readonly PersonalRecipeRecord[]>([]);
+  const [sessionRecipeNameBySessionId, setSessionRecipeNameBySessionId] = useState<
+    ReadonlyMap<string, string>
+  >(() => new Map());
   const [allMemberships, setAllMemberships] = useState<readonly CollectionRecipeRecord[]>([]);
   const [notes, setNotes] = useState<readonly PersonalNoteRecord[]>([]);
   const [ratings, setRatings] = useState<readonly PersonalRatingRecord[]>([]);
@@ -170,6 +185,8 @@ export function useCookbookData(): UseCookbookDataResult {
       activeRatings,
       activeHistory,
       activeLinkedSessionNotes,
+      personalRecipesAllRows,
+      allSessions,
     ] = await Promise.all([
       collectionsRepo.listActive(),
       collectionsRepo.listAllActiveMemberships(),
@@ -177,7 +194,16 @@ export function useCookbookData(): UseCookbookDataResult {
       ratingsRepo.listAllActive(),
       historyRepo.listActiveNewestFirst(),
       sessionNotesRepo.listAllActiveLinkedToHistory(),
+      personalRecipesRepo.listAllIncludingDeleted(),
+      database.cookingSessions.toArray(),
     ]);
+
+    const sessionNames = new Map<string, string>();
+    for (const s of allSessions) {
+      if (s.recipeSnapshot?.name) {
+        sessionNames.set(s.sessionId, s.recipeSnapshot.name);
+      }
+    }
 
     setCollections(activeCollections);
     setAllMemberships(activeMemberships);
@@ -185,9 +211,19 @@ export function useCookbookData(): UseCookbookDataResult {
     setRatings(activeRatings);
     setHistory(activeHistory);
     setLinkedSessionNotes(activeLinkedSessionNotes);
+    setAllPersonalRecipes(personalRecipesAllRows);
+    setSessionRecipeNameBySessionId(sessionNames);
     setLoadError(null);
     setIsLoading(false);
-  }, [database, collectionsRepo, notesRepo, ratingsRepo, historyRepo, sessionNotesRepo]);
+  }, [
+    database,
+    collectionsRepo,
+    notesRepo,
+    ratingsRepo,
+    historyRepo,
+    sessionNotesRepo,
+    personalRecipesRepo,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -231,6 +267,16 @@ export function useCookbookData(): UseCookbookDataResult {
       (a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.recipeId.localeCompare(b.recipeId),
     );
   }, [favouritesByRecipeId]);
+
+  const personalRecipes = useMemo<readonly PersonalRecipeRecord[]>(
+    () => allPersonalRecipes.filter((recipe) => recipe.deletedAt === null),
+    [allPersonalRecipes],
+  );
+
+  const allPersonalRecipesById = useMemo<ReadonlyMap<string, PersonalRecipeRecord>>(
+    () => new Map(allPersonalRecipes.map((recipe) => [recipe.recipeId, recipe])),
+    [allPersonalRecipes],
+  );
 
   const membershipsByCollectionId = useMemo<
     ReadonlyMap<string, readonly CollectionRecipeRecord[]>
@@ -665,6 +711,55 @@ export function useCookbookData(): UseCookbookDataResult {
     [historyRepo, database, notifier, loadAll],
   );
 
+  const deletePersonalRecipe = useCallback(
+    async (recipe: PersonalRecipeRecord): Promise<CookbookMutationResult> => {
+      try {
+        const { deletedRecordId } = await personalRecipesRepo.softDeleteRecipe(
+          recipe.recipeId,
+          recipe.revision,
+        );
+        await loadAll();
+        notifySameTabCookbookChange();
+        showUndoToast(`Deleted "${recipe.name}"`, {
+          onUndo: async () => {
+            try {
+              const res = await restoreRecentlyDeletedRecord(database, deletedRecordId, {
+                notifier,
+              });
+              notifySameTabCookbookChange();
+              await loadAll();
+              if (res.restored.length > 0) {
+                showSuccessToast(`Restored "${recipe.name}"`);
+              } else {
+                showWarningToast(`Could not restore "${recipe.name}" because of a conflict.`);
+              }
+            } catch (undoError) {
+              if (undoError instanceof RecordNotFoundError) {
+                await loadAll();
+                showWarningToast('Undo window expired or recipe was already restored.');
+                return;
+              }
+              showErrorToast('Could not restore personal recipe. Please try again.');
+            }
+          },
+        });
+        return { ok: true };
+      } catch (error) {
+        if (error instanceof RevisionConflictError) {
+          await loadAll();
+          const msg =
+            'This personal recipe changed in another tab before deletion. Refreshed latest list.';
+          showWarningToast(msg);
+          return { ok: false, conflict: true, error: msg };
+        }
+        const message = formatErrorMessage(error, 'Could not delete personal recipe.');
+        showErrorToast(message);
+        return { ok: false, error: message };
+      }
+    },
+    [personalRecipesRepo, database, notifier, loadAll],
+  );
+
   return {
     isLoading,
     loadError,
@@ -672,6 +767,9 @@ export function useCookbookData(): UseCookbookDataResult {
     pendingFavouriteIds,
     toggleFavourite,
     collections,
+    personalRecipes,
+    allPersonalRecipesById,
+    sessionRecipeNameBySessionId,
     membershipsByCollectionId,
     notes,
     noteGroups,
@@ -688,6 +786,7 @@ export function useCookbookData(): UseCookbookDataResult {
     setRating,
     clearRating,
     deleteHistoryEntry,
+    deletePersonalRecipe,
     refresh: loadAll,
   };
 }

@@ -13,8 +13,13 @@ import {
 import { Link } from 'react-router';
 import { EmptyState } from '@/components/common';
 import { Badge, Button, ConfirmDialog, Surface } from '@/components/ui';
-import { buildRecipeDetailsPath, ROUTES } from '@/constants/routes';
-import type { CookingHistoryRecord, SessionNoteRecord } from '@/database';
+import {
+  buildMyRecipeDetailPath,
+  buildRecipeDetailsPath,
+  isPersonalRecipeId,
+  ROUTES,
+} from '@/constants/routes';
+import type { CookingHistoryRecord, PersonalRecipeRecord, SessionNoteRecord } from '@/database';
 import type { CatalogueRecipeSummary } from '@/types/catalogue';
 import type { CookbookMutationResult } from '../hooks/useCookbookData';
 
@@ -22,6 +27,8 @@ export interface CookingHistorySectionProps {
   readonly history: readonly CookingHistoryRecord[];
   readonly sessionNotesByHistoryId: ReadonlyMap<string, readonly SessionNoteRecord[]>;
   readonly recipeById: ReadonlyMap<string, CatalogueRecipeSummary>;
+  readonly allPersonalRecipesById?: ReadonlyMap<string, PersonalRecipeRecord>;
+  readonly sessionRecipeNameBySessionId?: ReadonlyMap<string, string>;
   readonly onDeleteHistoryEntry: (entry: CookingHistoryRecord) => Promise<CookbookMutationResult>;
 }
 
@@ -61,6 +68,8 @@ export function CookingHistorySection({
   history,
   sessionNotesByHistoryId,
   recipeById,
+  allPersonalRecipesById,
+  sessionRecipeNameBySessionId,
   onDeleteHistoryEntry,
 }: CookingHistorySectionProps) {
   const [expandedHistoryIds, setExpandedHistoryIds] = useState<ReadonlySet<string>>(
@@ -128,10 +137,28 @@ export function CookingHistorySection({
       ) : (
         <ul className="space-y-3" aria-label="Cooking history">
           {history.map((entry) => {
-            const recipe = recipeById.get(entry.recipeId);
-            const detailPath = buildRecipeDetailsPath(entry.recipeId);
+            const isPersonal = isPersonalRecipeId(entry.recipeId);
+            const personalRecipe = isPersonal
+              ? allPersonalRecipesById?.get(entry.recipeId)
+              : undefined;
+            const isActivePersonal = Boolean(personalRecipe && personalRecipe.deletedAt === null);
+            const personalLastKnownName = isPersonal
+              ? (personalRecipe?.name ??
+                entry.recipeNameSnapshot ??
+                sessionRecipeNameBySessionId?.get(entry.sessionId) ??
+                'Personal Recipe')
+              : null;
+            const recipe = !isPersonal ? recipeById.get(entry.recipeId) : undefined;
+            const detailPath = isPersonal
+              ? buildMyRecipeDetailPath(entry.recipeId)
+              : buildRecipeDetailsPath(entry.recipeId);
             const linkedNotes = sessionNotesByHistoryId.get(entry.historyId) ?? [];
             const isExpanded = expandedHistoryIds.has(entry.historyId);
+            const accessibleRecipeLabel = isPersonal
+              ? (personalLastKnownName ?? 'Personal Recipe')
+              : recipe
+                ? recipe.name
+                : `Recipe ${entry.recipeId}`;
 
             return (
               <li key={entry.historyId}>
@@ -145,7 +172,37 @@ export function CookingHistorySection({
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        {recipe ? (
+                        {isPersonal ? (
+                          isActivePersonal && personalRecipe ? (
+                            <>
+                              <h3 className="font-[family-name:var(--font-heading)] text-base font-semibold sm:text-lg">
+                                <Link
+                                  to={detailPath}
+                                  className="text-[var(--color-text-primary)] no-underline hover:text-[var(--color-accent-primary)] hover:underline"
+                                >
+                                  {personalRecipe.name}
+                                </Link>
+                                {personalRecipe.previousName &&
+                                personalRecipe.previousName !== personalRecipe.name ? (
+                                  <span
+                                    data-testid="history-previous-recipe-name"
+                                    className="ml-1.5 font-sans text-sm font-normal text-[var(--color-text-muted)]"
+                                  >
+                                    ({personalRecipe.previousName})
+                                  </span>
+                                ) : null}
+                              </h3>
+                              <Badge tone="neutral">My Recipe</Badge>
+                            </>
+                          ) : (
+                            <>
+                              <h3 className="font-[family-name:var(--font-heading)] text-base font-semibold text-[var(--color-text-primary)] sm:text-lg">
+                                {personalLastKnownName}
+                              </h3>
+                              <Badge tone="warning">My Recipe (Deleted)</Badge>
+                            </>
+                          )
+                        ) : recipe ? (
                           <h3 className="font-[family-name:var(--font-heading)] text-base font-semibold sm:text-lg">
                             <Link
                               to={detailPath}
@@ -219,7 +276,7 @@ export function CookingHistorySection({
                         type="button"
                         variant="ghost"
                         size="sm"
-                        aria-label={`Delete cooking history entry for ${recipe ? recipe.name : `Recipe ${entry.recipeId}`}`}
+                        aria-label={`Delete cooking history entry for ${accessibleRecipeLabel}`}
                         onClick={() => setDeletingEntry(entry)}
                         className="min-h-11 gap-1 px-3 text-[var(--color-status-danger)] hover:bg-[var(--color-status-danger-soft)]"
                       >

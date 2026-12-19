@@ -1,7 +1,7 @@
 export type IsoTimestamp = string;
 
 export const DATABASE_NAME = 'CookingBuddyDB';
-export const DATABASE_SCHEMA_VERSION = 2;
+export const DATABASE_SCHEMA_VERSION = 3;
 export const MAX_ACTIVE_SHOPPING_LISTS = 6;
 export const RECENTLY_DELETED_RETENTION_DAYS = 30;
 export const PREFERENCES_SINGLETON_ID = 'global_preferences';
@@ -21,7 +21,8 @@ export type SoftDeletableTableName =
   | 'customMeals'
   | 'allergyPreferences'
   | 'shoppingLists'
-  | 'shoppingListItems';
+  | 'shoppingListItems'
+  | 'personalRecipes';
 
 export type RevisionedTableName = SoftDeletableTableName | 'preferences' | 'notificationSettings';
 
@@ -96,6 +97,8 @@ export interface SnapshotIngredient {
   categoryId?: string | null;
   normalizedName?: string;
   allergenMatches?: SnapshotIngredientAllergenMatch[];
+  /** MR-D6 optional v1 metadata preserving verbatim free-text quantity for personal recipes (no auto-scaling). */
+  rawQuantityText?: string | null;
 }
 
 export interface SnapshotAllergenInfo {
@@ -293,6 +296,8 @@ export interface CookingHistoryRecord {
   historyId: string;
   sessionId: string;
   recipeId: string;
+  /** MR-D2 optional preserved cook-time recipe title for resilient history display after deletion/purge. */
+  recipeNameSnapshot?: string | null;
   completedAt: IsoTimestamp;
   servings: number;
   activeDurationSeconds: number;
@@ -431,6 +436,37 @@ export interface ShoppingListItemRecord {
   quantity: string | null;
   isPurchased: boolean;
   position: number;
+  createdAt: IsoTimestamp;
+  updatedAt: IsoTimestamp;
+  deletedAt: IsoTimestamp | null;
+  revision: number;
+}
+
+export interface PersonalRecipeIngredient {
+  ingredientRowId: string;
+  position: number;
+  name: string;
+  quantity: string | null;
+}
+
+export interface PersonalRecipeStep {
+  stepId: string;
+  order: number;
+  text: string;
+}
+
+/** 19. personalRecipes (strictly independent of curated catalogue; MR-D1..MR-D11) */
+export interface PersonalRecipeRecord {
+  recipeId: string;
+  name: string;
+  /** MR-D2: Retains only the immediately previous name after a rename for subtle Cooking History context. */
+  previousName: string | null;
+  description: string | null;
+  prepTimeMins: number;
+  cookTimeMins: number;
+  servings: number;
+  ingredients: PersonalRecipeIngredient[];
+  steps: PersonalRecipeStep[];
   createdAt: IsoTimestamp;
   updatedAt: IsoTimestamp;
   deletedAt: IsoTimestamp | null;

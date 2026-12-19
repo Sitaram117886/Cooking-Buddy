@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router';
 import { useDatabaseContext } from '@/app/providers/databaseContext';
 import { LoadingFallback } from '@/components/common';
 import { Button, ConfirmDialog, Container, Dialog } from '@/components/ui';
-import { buildRecipeDetailsPath } from '@/constants/routes';
+import { resolveRecipeDetailPath } from '@/constants/routes';
 import { useCookingSession } from '@/hooks/useCookingSession';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
@@ -137,7 +137,9 @@ export function CookingStudioPage() {
         countdownSeconds={studio.prepCountdownSeconds}
         onSkipAndStart={() => void studio.skipPreparation()}
         onCancelBackToRecipe={() =>
-          navigate(buildRecipeDetailsPath(recipeId, { servings: studio.preparedPreview?.servings }))
+          navigate(
+            resolveRecipeDetailPath(recipeId, { servings: studio.preparedPreview?.servings }),
+          )
         }
       />
     );
@@ -149,7 +151,7 @@ export function CookingStudioPage() {
         existingSession={studio.existingActiveSession}
         onResumeExisting={() => void studio.resumeExistingActiveSession()}
         onPauseAndStartNew={() => void studio.pauseExistingAndStartNewSession()}
-        onBackToRecipe={() => navigate(buildRecipeDetailsPath(recipeId))}
+        onBackToRecipe={() => navigate(resolveRecipeDetailPath(recipeId))}
       />
     );
   }

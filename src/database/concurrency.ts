@@ -56,6 +56,7 @@ const VALID_DATABASE_TABLES = new Set<string>([
   'databaseMetadata',
   'shoppingLists',
   'shoppingListItems',
+  'personalRecipes',
 ]);
 
 const VALID_CHANGE_OPERATIONS = new Set<string>([

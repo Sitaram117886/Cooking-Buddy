@@ -35,6 +35,14 @@ export {
   createPersonalRatingsRepository,
   personalRatingsRepository,
 } from './personalRatingsRepository';
+export {
+  createPersonalRecipesRepository,
+  personalRecipesRepository,
+  type CreatePersonalRecipeInput,
+  type PersonalRecipeIngredientInput,
+  type PersonalRecipeStepInput,
+  type UpdatePersonalRecipeInput,
+} from './personalRecipesRepository';
 export { createSessionNotesRepository, sessionNotesRepository } from './sessionNotesRepository';
 export {
   createSettingsRepository,

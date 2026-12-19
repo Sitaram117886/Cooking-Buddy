@@ -313,6 +313,9 @@ test.describe('Stage 10 — WCAG 2.2 AA Accessibility Audit (All Routes, Overlay
     const collectionsTab = page.getByRole('tab', { name: /Collections/i });
     await collectionsTab.focus();
     await page.keyboard.press('ArrowRight');
+    const myRecipesTab = page.getByRole('tab', { name: /My Recipes/i });
+    await expect(myRecipesTab).toBeFocused();
+    await page.keyboard.press('ArrowRight');
     const favouritesTab = page.getByRole('tab', { name: /Favourites/i });
     await expect(favouritesTab).toBeFocused();
   });

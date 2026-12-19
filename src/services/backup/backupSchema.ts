@@ -15,6 +15,7 @@ import {
   nullableIsoTimestampSchema,
   personalNoteRecordSchema,
   personalRatingRecordSchema,
+  personalRecipeRecordSchema,
   preferencesRecordSchema,
   revisionSchema,
   sessionNoteRecordSchema,
@@ -32,6 +33,7 @@ import {
   type NotificationSettingsRecord,
   type PersonalNoteRecord,
   type PersonalRatingRecord,
+  type PersonalRecipeRecord,
   type PreferencesRecord,
   type SessionNoteRecord,
   type ShoppingListItemRecord,
@@ -39,7 +41,7 @@ import {
 } from '@/database';
 
 export const BACKUP_FORMAT_VERSION = 1 as const;
-export const SUPPORTED_BACKUP_SCHEMA_VERSIONS = [1, DATABASE_SCHEMA_VERSION] as const;
+export const SUPPORTED_BACKUP_SCHEMA_VERSIONS = [1, 2, DATABASE_SCHEMA_VERSION] as const;
 export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024; // 25 MB safety ceiling (§14.2)
 
 export const BACKUP_TABLE_NAMES = [
@@ -58,6 +60,7 @@ export const BACKUP_TABLE_NAMES = [
   'notificationSettings',
   'shoppingLists',
   'shoppingListItems',
+  'personalRecipes',
 ] as const;
 
 export type BackupTableName = (typeof BACKUP_TABLE_NAMES)[number];
@@ -97,11 +100,12 @@ export interface BackupDataTables {
   notificationSettings: NotificationSettingsRecord[];
   shoppingLists: ShoppingListRecord[];
   shoppingListItems: ShoppingListItemRecord[];
+  personalRecipes: PersonalRecipeRecord[];
 }
 
 export const backupFilePayloadSchema = z.object({
   backupFormatVersion: z.literal(BACKUP_FORMAT_VERSION),
-  schemaVersion: z.union([z.literal(1), z.literal(2)]),
+  schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   appVersion: z.string().trim().min(1).max(64),
   catalogueVersion: z.string().trim().min(1).max(64).nullable(),
   exportedAt: isoTimestampSchema,
@@ -123,6 +127,7 @@ export const backupFilePayloadSchema = z.object({
     notificationSettings: z.literal(1),
     shoppingLists: z.number().int().min(0).default(0),
     shoppingListItems: z.number().int().min(0).default(0),
+    personalRecipes: z.number().int().min(0).default(0),
   }),
   data: z.object({
     favourites: z.array(favouriteRecordSchema),
@@ -140,6 +145,7 @@ export const backupFilePayloadSchema = z.object({
     notificationSettings: z.array(notificationSettingsRecordSchema).length(1),
     shoppingLists: z.array(shoppingListRecordSchema).default([]),
     shoppingListItems: z.array(shoppingListItemRecordSchema).default([]),
+    personalRecipes: z.array(personalRecipeRecordSchema).default([]),
   }),
 });
 
@@ -260,28 +266,50 @@ export function validateBackupJsonText(jsonText: string): BackupValidationResult
     };
   }
 
-  // Strict v2 completeness: v1 backups may omit shopping list tables, but v2 backups must declare them.
-  if (rawObj.schemaVersion === DATABASE_SCHEMA_VERSION) {
+  // Strict version completeness:
+  // - v1 backups may omit shoppingLists, shoppingListItems, and personalRecipes.
+  // - v2 backups must declare shoppingLists and shoppingListItems, and may omit personalRecipes.
+  // - v3 backups must declare shoppingLists, shoppingListItems, and personalRecipes.
+  if (rawObj.schemaVersion === 2 || rawObj.schemaVersion === DATABASE_SCHEMA_VERSION) {
     const rawCounts = rawObj.recordCounts as Record<string, unknown> | undefined;
     const rawData = rawObj.data as Record<string, unknown> | undefined;
-    const missingV2: string[] = [];
+    const missingFields: string[] = [];
+    const versionNum = rawObj.schemaVersion;
     if (!rawCounts || rawCounts.shoppingLists === undefined) {
-      missingV2.push('recordCounts.shoppingLists is required for schemaVersion 2 backups.');
+      missingFields.push(
+        `recordCounts.shoppingLists is required for schemaVersion ${versionNum} backups.`,
+      );
     }
     if (!rawCounts || rawCounts.shoppingListItems === undefined) {
-      missingV2.push('recordCounts.shoppingListItems is required for schemaVersion 2 backups.');
+      missingFields.push(
+        `recordCounts.shoppingListItems is required for schemaVersion ${versionNum} backups.`,
+      );
     }
     if (!rawData || rawData.shoppingLists === undefined) {
-      missingV2.push('data.shoppingLists is required for schemaVersion 2 backups.');
+      missingFields.push(`data.shoppingLists is required for schemaVersion ${versionNum} backups.`);
     }
     if (!rawData || rawData.shoppingListItems === undefined) {
-      missingV2.push('data.shoppingListItems is required for schemaVersion 2 backups.');
+      missingFields.push(
+        `data.shoppingListItems is required for schemaVersion ${versionNum} backups.`,
+      );
     }
-    if (missingV2.length > 0) {
+    if (versionNum === DATABASE_SCHEMA_VERSION) {
+      if (!rawCounts || rawCounts.personalRecipes === undefined) {
+        missingFields.push(
+          `recordCounts.personalRecipes is required for schemaVersion ${versionNum} backups.`,
+        );
+      }
+      if (!rawData || rawData.personalRecipes === undefined) {
+        missingFields.push(
+          `data.personalRecipes is required for schemaVersion ${versionNum} backups.`,
+        );
+      }
+    }
+    if (missingFields.length > 0) {
       return {
         valid: false,
         error: 'Backup file failed schema validation. Your existing data was not modified.',
-        details: missingV2,
+        details: missingFields,
       };
     }
   }
@@ -377,6 +405,11 @@ export function validateBackupJsonText(jsonText: string): BackupValidationResult
   checkDuplicateKeys(
     payload.data.shoppingListItems.map((r) => r.itemId),
     'shoppingListItems',
+    integrityErrors,
+  );
+  checkDuplicateKeys(
+    payload.data.personalRecipes.map((r) => r.recipeId),
+    'personalRecipes',
     integrityErrors,
   );
 

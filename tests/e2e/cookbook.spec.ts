@@ -379,7 +379,7 @@ test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('Tablet (768x1024) and Mobile (390x844): all 5 My Cookbook tabs render cleanly without horizontal overflow or console errors', async ({
+  test('Tablet (768x1024) and Mobile (390x844): all 6 My Cookbook tabs render cleanly without horizontal overflow or console errors', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -394,7 +394,14 @@ test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
       { width: 390, height: 844 },
     ]) {
       await page.setViewportSize(viewport);
-      for (const tab of ['collections', 'favourites', 'notes', 'ratings', 'history']) {
+      for (const tab of [
+        'collections',
+        'my-recipes',
+        'favourites',
+        'notes',
+        'ratings',
+        'history',
+      ]) {
         await page.goto(`/cookbook?tab=${tab}`);
         await expect(page.getByRole('heading', { name: 'My Cookbook', level: 1 })).toBeVisible();
         await assertNoHorizontalOverflow(page);

@@ -403,7 +403,7 @@ describe('Stage 8 — My Cookbook UI (CookbookPage & CollectionDetailPage)', () 
     };
   }
 
-  it('supports S8-D1 5 URL-synchronized tabs, invalid tab fallback, and WAI-ARIA keyboard navigation', async () => {
+  it('supports S8-D1 + MR-D9 6 URL-synchronized tabs, invalid tab fallback, and WAI-ARIA keyboard navigation', async () => {
     const user = userEvent.setup();
     const { router } = renderCookbookAt('/cookbook?tab=not-a-valid-tab');
 
@@ -412,8 +412,14 @@ describe('Stage 8 — My Cookbook UI (CookbookPage & CollectionDetailPage)', () 
     expect(collectionsTab).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('heading', { name: /Personal Collections/i })).toBeInTheDocument();
 
-    // Keyboard ArrowRight moves to Favourites and syncs URL
+    // Keyboard ArrowRight moves to My Recipes (2nd tab per MR-D9) and syncs URL
     collectionsTab.focus();
+    await user.keyboard('{ArrowRight}');
+    const myRecipesTab = screen.getByRole('tab', { name: /My Recipes/i });
+    expect(myRecipesTab).toHaveAttribute('aria-selected', 'true');
+    expect(router.state.location.search).toBe('?tab=my-recipes');
+
+    // Next ArrowRight moves to Favourites and syncs URL
     await user.keyboard('{ArrowRight}');
     const favTab = screen.getByRole('tab', { name: /Favourites/i });
     expect(favTab).toHaveAttribute('aria-selected', 'true');

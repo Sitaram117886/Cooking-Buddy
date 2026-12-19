@@ -11,6 +11,7 @@ import {
   createMetadataRepository,
   createPersonalNotesRepository,
   createPersonalRatingsRepository,
+  createPersonalRecipesRepository,
   createSessionNotesRepository,
   createSettingsRepository,
   createShoppingListsRepository,
@@ -367,11 +368,12 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
       now: '2026-12-19T08:03:00.000Z',
     });
 
-    // 1. Export v2 backup and verify round-trip Replace import
+    // 1. Export v3 backup and verify round-trip Replace import
     const exported = await exportPersonalDataBackup(db, { catalogueVersion: '1.1.0' });
-    expect(exported.payload.schemaVersion).toBe(2);
+    expect(exported.payload.schemaVersion).toBe(3);
     expect(exported.payload.recordCounts.shoppingLists).toBe(1);
     expect(exported.payload.recordCounts.shoppingListItems).toBe(2);
+    expect(exported.payload.recordCounts.personalRecipes).toBe(0);
 
     const parsedV2 = validateBackupJsonText(exported.jsonText);
     expect(parsedV2.valid).toBe(true);
@@ -396,16 +398,18 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
         ['Paneer', '200 g', true, 1],
       ]);
 
-      // 2. Legacy v1 backup import (schemaVersion: 1, omitting shoppingLists/shoppingListItems)
+      // 2. Legacy v1 backup import (schemaVersion: 1, omitting shoppingLists/shoppingListItems/personalRecipes)
       const legacyV1Obj = JSON.parse(exported.jsonText) as Record<string, unknown>;
       legacyV1Obj.schemaVersion = 1;
       const v1Counts = { ...(legacyV1Obj.recordCounts as Record<string, unknown>) };
       delete v1Counts.shoppingLists;
       delete v1Counts.shoppingListItems;
+      delete v1Counts.personalRecipes;
       legacyV1Obj.recordCounts = v1Counts;
       const v1Data = { ...(legacyV1Obj.data as Record<string, unknown>) };
       delete v1Data.shoppingLists;
       delete v1Data.shoppingListItems;
+      delete v1Data.personalRecipes;
       legacyV1Obj.data = v1Data;
 
       const parsedV1 = validateBackupJsonText(JSON.stringify(legacyV1Obj));
@@ -413,6 +417,22 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
       if (!parsedV1.valid) return;
       expect(parsedV1.payload.data.shoppingLists).toEqual([]);
       expect(parsedV1.payload.data.shoppingListItems).toEqual([]);
+      expect(parsedV1.payload.data.personalRecipes).toEqual([]);
+
+      // 2b. Legacy v2 backup import (schemaVersion: 2, declaring shoppingLists/items, omitting personalRecipes)
+      const legacyV2Obj = JSON.parse(exported.jsonText) as Record<string, unknown>;
+      legacyV2Obj.schemaVersion = 2;
+      const v2Counts = { ...(legacyV2Obj.recordCounts as Record<string, unknown>) };
+      delete v2Counts.personalRecipes;
+      legacyV2Obj.recordCounts = v2Counts;
+      const v2Data = { ...(legacyV2Obj.data as Record<string, unknown>) };
+      delete v2Data.personalRecipes;
+      legacyV2Obj.data = v2Data;
+
+      const parsedLegacyV2 = validateBackupJsonText(JSON.stringify(legacyV2Obj));
+      expect(parsedLegacyV2.valid).toBe(true);
+      if (!parsedLegacyV2.valid) return;
+      expect(parsedLegacyV2.payload.data.personalRecipes).toEqual([]);
 
       await executeStagedBackupImport(targetDb, parsedV1.payload, 'replace', {
         batchSize: 50,
@@ -465,6 +485,82 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
 
       const invalidSeven = validateBackupJsonText(JSON.stringify(tooManyListsPayload));
       expect(invalidSeven.valid).toBe(false);
+    } finally {
+      targetDb.close();
+      await targetDb.delete();
+    }
+  });
+
+  it('exports, merges, and replaces personalRecipes in v3 backups and rejects v3 backups missing personalRecipes (MR-D8)', async () => {
+    const personalRepo = createPersonalRecipesRepository(db, notifier);
+    const created = await personalRepo.createRecipe(
+      {
+        name: 'Grandma Rasam',
+        description: 'Warm pepper rasam',
+        prepTimeMins: 10,
+        cookTimeMins: 20,
+        servings: 3,
+        ingredients: [
+          { name: 'Tomatoes', quantity: '2 medium' },
+          { name: 'Black pepper', quantity: null },
+        ],
+        steps: [
+          { text: 'Crush pepper and cumin.' },
+          { text: 'Simmer with tamarind water and tomatoes.' },
+        ],
+      },
+      { now: '2026-12-19T14:00:00.000Z' },
+    );
+    const renamed = await personalRepo.updateRecipe(
+      created.recipeId,
+      created.revision,
+      { name: 'Sunday Pepper Rasam' },
+      { now: '2026-12-19T14:05:00.000Z' },
+    );
+
+    const exported = await exportPersonalDataBackup(db, { catalogueVersion: '1.1.0' });
+    expect(exported.payload.schemaVersion).toBe(3);
+    expect(exported.payload.recordCounts.personalRecipes).toBe(1);
+    expect(exported.payload.data.personalRecipes[0]?.previousName).toBe('Grandma Rasam');
+
+    const validated = validateBackupJsonText(exported.jsonText);
+    expect(validated.valid).toBe(true);
+    if (!validated.valid) return;
+
+    // v3 backup missing personalRecipes must be rejected
+    const missingV3Obj = JSON.parse(exported.jsonText) as Record<string, unknown>;
+    const badCounts = { ...(missingV3Obj.recordCounts as Record<string, unknown>) };
+    delete badCounts.personalRecipes;
+    missingV3Obj.recordCounts = badCounts;
+    const badData = { ...(missingV3Obj.data as Record<string, unknown>) };
+    delete badData.personalRecipes;
+    missingV3Obj.data = badData;
+    expect(validateBackupJsonText(JSON.stringify(missingV3Obj)).valid).toBe(false);
+
+    const targetDb = createDatabase(`cb-bkp-myrec-target-${crypto.randomUUID()}`);
+    await initializeDatabase(targetDb);
+    try {
+      await executeStagedBackupImport(targetDb, validated.payload, 'replace', {
+        batchSize: 50,
+        stagingDbName,
+        notifier,
+      });
+
+      const targetPersonalRepo = createPersonalRecipesRepository(targetDb, notifier);
+      const restored = await targetPersonalRepo.getById(renamed.recipeId);
+      expect(restored?.name).toBe('Sunday Pepper Rasam');
+      expect(restored?.previousName).toBe('Grandma Rasam');
+      expect(restored?.ingredients).toHaveLength(2);
+      expect(restored?.steps).toHaveLength(2);
+
+      // Merge mode skips conflicting personal recipe ID and preserves local copy
+      const mergeRes = await executeStagedBackupImport(targetDb, validated.payload, 'merge', {
+        batchSize: 50,
+        stagingDbName,
+        notifier,
+      });
+      expect(mergeRes.perTableSkipped.personalRecipes).toBe(1);
+      expect(mergeRes.perTableImported.personalRecipes).toBe(0);
     } finally {
       targetDb.close();
       await targetDb.delete();

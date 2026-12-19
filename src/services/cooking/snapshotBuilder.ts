@@ -2,6 +2,7 @@ import { cookingSessionRecipeSnapshotSchema } from '@/database/schemas';
 import type {
   AllergyPreferenceRecord,
   CookingSessionRecipeSnapshot,
+  PersonalRecipeRecord,
   SnapshotIngredient,
   SnapshotIngredientAllergenMatch,
   SnapshotStep,
@@ -35,6 +36,11 @@ export interface BuildRecipeSnapshotParams {
   dictionary?: CatalogueIngredientDictionary;
   allergensFile?: CatalogueAllergensFile;
   allergenMappingsFile?: CatalogueAllergenMappingsFile;
+}
+
+export interface BuildPersonalRecipeSnapshotParams {
+  recipe: PersonalRecipeRecord;
+  selectedServings: number;
 }
 
 export type StoredSnapshotValidationResult =
@@ -217,6 +223,104 @@ export function buildRecipeSnapshot(
 
   const parsed = cookingSessionRecipeSnapshotSchema.parse(structuredClone(candidate));
   return parsed;
+}
+
+/**
+ * Builds a deep-cloned, immutable, self-contained Cooking Studio recipe snapshot from a
+ * user-created `PersonalRecipeRecord` (Blueprint §5.5, §8, MR-D6, MR-D7).
+ * - Uses 1-based `position` on `SnapshotIngredient` to satisfy `snapshotIngredientSchema`.
+ * - Preserves free-text `rawQuantityText` without automatic numeric scaling (MR-D6).
+ * - Sets `hasUnresolvedOrAmbiguousIngredients: true` and `canGuaranteeAllergySafety: false`
+ *   because personal ingredients are free-text and not allergen-mapped.
+ */
+export function buildPersonalRecipeSnapshot(
+  params: BuildPersonalRecipeSnapshotParams,
+): CookingSessionRecipeSnapshot {
+  const { recipe, selectedServings } = params;
+
+  const sortedIngredients = [...recipe.ingredients].sort((a, b) => a.position - b.position);
+  let hasCoconutIngredient = false;
+
+  const ingredients: SnapshotIngredient[] = sortedIngredients.map((ing, index) => {
+    const trimmedName = ing.name.trim();
+    const trimmedQty = ing.quantity ? ing.quantity.trim() : null;
+    const normalizedName = trimmedName.toLowerCase();
+
+    if (isCoconutIngredient(null, normalizedName, trimmedName)) {
+      hasCoconutIngredient = true;
+    }
+
+    return {
+      position: index + 1,
+      ingredientId: null,
+      displayName: trimmedName,
+      originalText: trimmedQty ? `${trimmedQty} ${trimmedName}` : trimmedName,
+      quantity: null,
+      quantityMax: null,
+      unit: null,
+      unitNormalized: null,
+      quantityType: 'unspecified',
+      rawQuantityText: trimmedQty,
+      prepNote: null,
+      role: 'essential',
+      categoryId: null,
+      normalizedName,
+    };
+  });
+
+  const sortedSteps = [...recipe.steps].sort((a, b) => a.order - b.order);
+  const steps: SnapshotStep[] = sortedSteps.map((step, index) => ({
+    stepId: step.stepId,
+    order: index + 1,
+    text: step.text.trim(),
+    durationSeconds: null,
+    durationSource: 'unspecified',
+  }));
+
+  const orderedSteps = validateSnapshotSteps(steps);
+  const tasks: SnapshotTask[] = orderedSteps.map((step) => ({
+    taskId: step.stepId,
+    title: `Step ${step.order}`,
+    stepId: step.stepId,
+    stepIds: [step.stepId],
+    order: step.order,
+    dependsOn: [],
+    durationSeconds: null,
+    durationSource: 'unspecified',
+  }));
+
+  const rawInstructions = orderedSteps.map((s) => `${s.order}. ${s.text}`).join('\n');
+
+  const candidate: CookingSessionRecipeSnapshot = {
+    snapshotVersion: 1,
+    catalogueVersion: 'personal-v1',
+    recipeId: recipe.recipeId,
+    name: recipe.name.trim(),
+    originalRecipeName: null,
+    description: recipe.description,
+    cuisineDisplay: 'Personal Recipe',
+    courseDisplay: 'My Recipes',
+    baseServings: recipe.servings,
+    selectedServings,
+    ingredients,
+    allergenInfo: {
+      verifiedAllergenIds: [],
+      needsReviewAllergenIds: [],
+      hasUnresolvedOrAmbiguousIngredients: true,
+      canGuaranteeAllergySafety: false,
+    },
+    hasCoconutIngredient,
+    sourceInstructions: {
+      rawOriginal: rawInstructions,
+      rawTranslated: rawInstructions,
+    },
+    steps: orderedSteps,
+    tasks,
+    warnings: [],
+    tips: [],
+  };
+
+  return cookingSessionRecipeSnapshotSchema.parse(structuredClone(candidate));
 }
 
 /**

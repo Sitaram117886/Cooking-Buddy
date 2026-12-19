@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { AlertTriangle, Info, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge, IngredientChip, ResponsivePanel } from '@/components/ui';
-import { ROUTES } from '@/constants/routes';
+import { isPersonalRecipeId, ROUTES } from '@/constants/routes';
 import type {
   AllergyPreferenceRecord,
   CookingSessionRecipeSnapshot,
@@ -46,6 +46,7 @@ export function CookingIngredientsPanel({
   dislikedIngredients,
   onChangeServings,
 }: CookingIngredientsPanelProps) {
+  const isPersonalRecipe = isPersonalRecipeId(snapshot.recipeId);
   const fullShapedIngredients = useMemo<FullCatalogueRecipeIngredient[]>(
     () =>
       snapshot.ingredients.map((ing) => ({
@@ -124,12 +125,16 @@ export function CookingIngredientsPanel({
       isOpen={isOpen}
       onClose={onClose}
       title="Ingredients &amp; Allergies"
-      description="Quantities scale from the original recipe snapshot without leaving Cooking Studio."
+      description={
+        isPersonalRecipe
+          ? 'Personal recipe ingredients are displayed as written without leaving Cooking Studio.'
+          : 'Quantities scale from the original recipe snapshot without leaving Cooking Studio.'
+      }
       width="lg"
     >
       <div className="space-y-5">
         {/* S7-D2 Active-session serving adjuster */}
-        <div className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-beige-100)] p-3.5">
+        <div className="space-y-2.5 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-beige-100)] p-3.5">
           {isOwner ? (
             <ServingsControl
               servings={servings}
@@ -141,6 +146,29 @@ export function CookingIngredientsPanel({
               Servings: {servings} (read-only while another tab controls this session)
             </p>
           )}
+          {isPersonalRecipe && servings !== snapshot.baseServings && (
+            <div
+              role="status"
+              data-testid="personal-recipe-no-scale-notice"
+              className="flex items-start gap-2 rounded-[var(--radius-sm)] border border-[var(--color-status-warning)]/40 bg-[var(--color-status-warning-soft)] p-2.5 text-xs text-[var(--color-status-warning-hover)]"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Personal recipe quantities are free-text and do not scale automatically. Amounts
+                below remain as written for{' '}
+                <strong>
+                  {snapshot.baseServings} {snapshot.baseServings === 1 ? 'serving' : 'servings'}
+                </strong>
+                .
+              </span>
+            </div>
+          )}
+          {isPersonalRecipe && servings === snapshot.baseServings && (
+            <p className="text-xs text-[var(--color-text-muted)]">
+              Personal recipe ingredient quantities are free-text and do not scale automatically if
+              servings change.
+            </p>
+          )}
         </div>
 
         {/* Allergy Summary (verified vs needs_review + persistent disclaimer) */}
@@ -148,6 +176,19 @@ export function CookingIngredientsPanel({
           <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
             Allergy Information
           </h3>
+
+          {isPersonalRecipe && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-beige-100)] p-3 text-xs text-[var(--color-text-secondary)]"
+            >
+              <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                Personal recipes use free-text ingredients and are not automatically checked against
+                your allergen profile. Review every ingredient carefully before cooking.
+              </span>
+            </div>
+          )}
 
           {allergyEval.confirmedConflicts.length > 0 && (
             <div
@@ -221,66 +262,90 @@ export function CookingIngredientsPanel({
           </div>
         )}
 
-        {/* Scaled Ingredients List */}
-        <section aria-label="Scaled ingredients" className="space-y-2">
+        {/* Ingredients List */}
+        <section
+          aria-label={isPersonalRecipe ? 'Personal recipe ingredients' : 'Scaled ingredients'}
+          className="space-y-2"
+        >
           <h3 className="text-sm font-bold text-[var(--color-text-primary)]">
-            Ingredients ({scaled.rows.length})
+            Ingredients ({isPersonalRecipe ? snapshot.ingredients.length : scaled.rows.length})
           </h3>
-          <ul className="divide-y divide-[var(--color-border-subtle)] rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]">
-            {scaled.rows.map((row) => {
-              const ingId = row.ingredient.ingredientId;
-              const availState = ingId ? availabilityByIngredientId.get(ingId) : undefined;
-              const chipStatus =
-                availState === 'available' ||
-                availState === 'missing' ||
-                availState === 'substituted' ||
-                availState === 'shortage'
-                  ? availState
-                  : null;
-              const allergenCues = ingId ? (allergyEval.cuesByIngredientId.get(ingId) ?? []) : [];
-
-              return (
-                <li key={row.ingredient.position} className="space-y-1 p-3">
+          {isPersonalRecipe ? (
+            <ul className="divide-y divide-[var(--color-border-subtle)] rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]">
+              {snapshot.ingredients.map((ing) => (
+                <li key={ing.position} className="space-y-1 p-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <span className="text-sm font-semibold text-[var(--color-text-primary)]">
-                      {row.ingredient.displayName}
-                      {row.ingredient.prepNote ? (
-                        <span className="font-normal text-[var(--color-text-secondary)]">
-                          {' '}
-                          ({row.ingredient.prepNote})
-                        </span>
-                      ) : null}
+                      {ing.displayName}
                     </span>
-
-                    <span className="text-sm font-semibold text-[var(--color-accent-highlight)] tabular-nums">
-                      {row.adjustedDisplay}
-                    </span>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
-                    {row.showOriginalSecondary && <span>Original: {row.originalDisplay}</span>}
-                    {row.retainedOriginalDueToNonlinearity && row.nonlinear.guidanceLabel && (
-                      <Badge tone="neutral">Guidance: {row.nonlinear.guidanceLabel}</Badge>
+                    {ing.rawQuantityText ? (
+                      <span className="text-sm font-semibold text-[var(--color-accent-highlight)]">
+                        {ing.rawQuantityText}
+                      </span>
+                    ) : (
+                      <span className="text-xs text-[var(--color-text-muted)]">As written</span>
                     )}
-                    {row.ingredient.role === 'optional' && <Badge tone="neutral">Optional</Badge>}
-                    {chipStatus && <IngredientChip label={chipStatus} status={chipStatus} />}
-                    {allergenCues
-                      .filter((cue) => cue.matchesUserAllergy)
-                      .map((cue) => (
-                        <Badge
-                          key={`${cue.allergenId}-${cue.verificationStatus}`}
-                          tone={cue.verificationStatus === 'verified' ? 'danger' : 'warning'}
-                        >
-                          {cue.verificationStatus === 'verified'
-                            ? `Allergy: ${cue.allergenName}`
-                            : `Verify: ${cue.allergenName}`}
-                        </Badge>
-                      ))}
                   </div>
                 </li>
-              );
-            })}
-          </ul>
+              ))}
+            </ul>
+          ) : (
+            <ul className="divide-y divide-[var(--color-border-subtle)] rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]">
+              {scaled.rows.map((row) => {
+                const ingId = row.ingredient.ingredientId;
+                const availState = ingId ? availabilityByIngredientId.get(ingId) : undefined;
+                const chipStatus =
+                  availState === 'available' ||
+                  availState === 'missing' ||
+                  availState === 'substituted' ||
+                  availState === 'shortage'
+                    ? availState
+                    : null;
+                const allergenCues = ingId ? (allergyEval.cuesByIngredientId.get(ingId) ?? []) : [];
+
+                return (
+                  <li key={row.ingredient.position} className="space-y-1 p-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        {row.ingredient.displayName}
+                        {row.ingredient.prepNote ? (
+                          <span className="font-normal text-[var(--color-text-secondary)]">
+                            {' '}
+                            ({row.ingredient.prepNote})
+                          </span>
+                        ) : null}
+                      </span>
+
+                      <span className="text-sm font-semibold text-[var(--color-accent-highlight)] tabular-nums">
+                        {row.adjustedDisplay}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-[var(--color-text-muted)]">
+                      {row.showOriginalSecondary && <span>Original: {row.originalDisplay}</span>}
+                      {row.retainedOriginalDueToNonlinearity && row.nonlinear.guidanceLabel && (
+                        <Badge tone="neutral">Guidance: {row.nonlinear.guidanceLabel}</Badge>
+                      )}
+                      {row.ingredient.role === 'optional' && <Badge tone="neutral">Optional</Badge>}
+                      {chipStatus && <IngredientChip label={chipStatus} status={chipStatus} />}
+                      {allergenCues
+                        .filter((cue) => cue.matchesUserAllergy)
+                        .map((cue) => (
+                          <Badge
+                            key={`${cue.allergenId}-${cue.verificationStatus}`}
+                            tone={cue.verificationStatus === 'verified' ? 'danger' : 'warning'}
+                          >
+                            {cue.verificationStatus === 'verified'
+                              ? `Allergy: ${cue.allergenName}`
+                              : `Verify: ${cue.allergenName}`}
+                          </Badge>
+                        ))}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
     </ResponsivePanel>

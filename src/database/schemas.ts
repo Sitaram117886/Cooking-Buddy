@@ -16,6 +16,14 @@ export const TEXT_LIMITS = {
   shoppingListDescription: 300,
   shoppingListItemName: 120,
   shoppingListItemQuantity: 60,
+  personalRecipeName: 120,
+  personalRecipeDescription: 500,
+  personalRecipeIngredientName: 120,
+  personalRecipeIngredientQuantity: 60,
+  personalRecipeStepText: 2000,
+  maxPersonalRecipeIngredients: 100,
+  maxPersonalRecipeSteps: 100,
+  maxPersonalRecipeMinutes: 1440,
   fileName: 255,
   maxCoverBlobBytes: 5 * 1024 * 1024,
 } as const;
@@ -168,6 +176,7 @@ export const snapshotIngredientSchema = z
     categoryId: nonEmptyIdSchema.nullable().optional(),
     normalizedName: z.string().min(1).optional(),
     allergenMatches: z.array(snapshotIngredientAllergenMatchSchema).optional(),
+    rawQuantityText: z.string().nullable().optional(),
   })
   .superRefine((ing, ctx) => {
     if (ing.quantity !== null && ing.quantityMax !== null && ing.quantityMax < ing.quantity) {
@@ -359,6 +368,7 @@ export const cookingHistoryRecordSchema = z.object({
   historyId: nonEmptyIdSchema,
   sessionId: nonEmptyIdSchema,
   recipeId: nonEmptyIdSchema,
+  recipeNameSnapshot: z.string().trim().min(1).max(200).nullable().optional(),
   completedAt: isoTimestampSchema,
   servings: servingsSchema,
   activeDurationSeconds: z.number().int().min(0),
@@ -545,6 +555,87 @@ export const shoppingListItemRecordSchema = z.object({
   revision: revisionSchema,
 });
 
+export const personalRecipeIdSchema = nonEmptyIdSchema.refine(
+  (id) => /^myrec_[a-zA-Z0-9_-]+$/.test(id),
+  'Personal recipe ID must start with "myrec_"',
+);
+
+export const personalRecipeIngredientSchema = z.object({
+  ingredientRowId: nonEmptyIdSchema,
+  position: z.number().int().min(0),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Ingredient name is required')
+    .max(
+      TEXT_LIMITS.personalRecipeIngredientName,
+      `Ingredient name must be at most ${TEXT_LIMITS.personalRecipeIngredientName} characters`,
+    ),
+  quantity: z
+    .string()
+    .trim()
+    .max(
+      TEXT_LIMITS.personalRecipeIngredientQuantity,
+      `Quantity must be at most ${TEXT_LIMITS.personalRecipeIngredientQuantity} characters`,
+    )
+    .nullable(),
+});
+
+export const personalRecipeStepSchema = z.object({
+  stepId: nonEmptyIdSchema,
+  order: z.number().int().min(1),
+  text: z
+    .string()
+    .trim()
+    .min(1, 'Instruction step text is required')
+    .max(
+      TEXT_LIMITS.personalRecipeStepText,
+      `Instruction step must be at most ${TEXT_LIMITS.personalRecipeStepText} characters`,
+    ),
+});
+
+export const personalRecipeRecordSchema = z.object({
+  recipeId: personalRecipeIdSchema,
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Recipe name is required')
+    .max(
+      TEXT_LIMITS.personalRecipeName,
+      `Recipe name must be at most ${TEXT_LIMITS.personalRecipeName} characters`,
+    ),
+  previousName: z.string().trim().min(1).max(TEXT_LIMITS.personalRecipeName).nullable(),
+  description: z
+    .string()
+    .trim()
+    .max(
+      TEXT_LIMITS.personalRecipeDescription,
+      `Description must be at most ${TEXT_LIMITS.personalRecipeDescription} characters`,
+    )
+    .nullable(),
+  prepTimeMins: z.number().int().min(0).max(TEXT_LIMITS.maxPersonalRecipeMinutes),
+  cookTimeMins: z.number().int().min(0).max(TEXT_LIMITS.maxPersonalRecipeMinutes),
+  servings: servingsSchema,
+  ingredients: z
+    .array(personalRecipeIngredientSchema)
+    .min(1, 'At least one ingredient is required')
+    .max(
+      TEXT_LIMITS.maxPersonalRecipeIngredients,
+      `At most ${TEXT_LIMITS.maxPersonalRecipeIngredients} ingredients are allowed`,
+    ),
+  steps: z
+    .array(personalRecipeStepSchema)
+    .min(1, 'At least one cooking instruction is required')
+    .max(
+      TEXT_LIMITS.maxPersonalRecipeSteps,
+      `At most ${TEXT_LIMITS.maxPersonalRecipeSteps} steps are allowed`,
+    ),
+  createdAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+  deletedAt: nullableIsoTimestampSchema,
+  revision: revisionSchema,
+});
+
 export const softDeletableTableNameSchema = z.enum([
   'favourites',
   'collections',
@@ -559,6 +650,7 @@ export const softDeletableTableNameSchema = z.enum([
   'allergyPreferences',
   'shoppingLists',
   'shoppingListItems',
+  'personalRecipes',
 ]);
 
 export const revisionedTableNameSchema = z.enum([
@@ -577,6 +669,7 @@ export const revisionedTableNameSchema = z.enum([
   'notificationSettings',
   'shoppingLists',
   'shoppingListItems',
+  'personalRecipes',
 ]);
 
 export const recentlyDeletedRecordSchema = z

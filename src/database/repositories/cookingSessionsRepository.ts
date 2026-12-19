@@ -961,6 +961,7 @@ export function createCookingSessionsRepository(
                 historyId: generateRecordId('hist'),
                 sessionId: validId,
                 recipeId: existing.recipeId,
+                recipeNameSnapshot: existing.recipeSnapshot.name,
                 completedAt: now,
                 servings: existing.servings,
                 activeDurationSeconds: input.activeDurationSeconds,

@@ -5,6 +5,7 @@ import {
   createDatabase,
   SCHEMA_V1_STORES,
   SCHEMA_V2_STORES,
+  SCHEMA_V3_STORES,
   type CookingBuddyDatabase,
 } from './db';
 import { DATABASE_METADATA_KEYS, initializeDatabase, requestPersistentStorage } from './migrations';
@@ -31,13 +32,18 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
     }
   });
 
-  it('creates all 18 required tables with exact Blueprint §12 + D01 + D15 + SL-D1 indexes', async () => {
+  it('creates all 19 required tables with exact Blueprint §12 + D01 + D15 + SL-D1 + My Recipes indexes', async () => {
     const db = makeTestDb('schema');
     await initializeDatabase(db, { initialBrowserNotificationPermission: 'default' });
 
     const tableNames = db.tables.map((t) => t.name).sort();
-    expect(tableNames).toHaveLength(18);
-    expect(tableNames).toEqual(Object.keys(SCHEMA_V2_STORES).sort());
+    expect(tableNames).toHaveLength(19);
+    expect(tableNames).toEqual(Object.keys(SCHEMA_V3_STORES).sort());
+
+    expect(db.personalRecipes.schema.primKey.name).toBe('recipeId');
+    expect(db.personalRecipes.schema.indexes.map((i) => i.name)).toEqual(
+      expect.arrayContaining(['name', 'deletedAt', 'updatedAt']),
+    );
 
     expect(db.shoppingLists.schema.primKey.name).toBe('listId');
     expect(db.shoppingLists.schema.indexes.map((i) => i.name)).toEqual(
@@ -152,8 +158,8 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
     expect(permAfterReopen?.value).toBe('default');
   });
 
-  it('migrates an existing Dexie v1 database cleanly to v2 without losing any legacy records', async () => {
-    const dbName = `CookingBuddyV1ToV2_${Date.now()}_${Math.random()}`;
+  it('migrates an existing Dexie v1 database cleanly to v3 without losing any legacy records', async () => {
+    const dbName = `CookingBuddyV1ToV3_${Date.now()}_${Math.random()}`;
     const legacyV1 = new Dexie(dbName);
     legacyV1.version(1).stores({ ...SCHEMA_V1_STORES });
     await legacyV1.open();
@@ -191,14 +197,14 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
       initialBrowserNotificationPermission: 'default',
     });
 
-    expect(init.schemaVersion).toBe(2);
+    expect(init.schemaVersion).toBe(3);
     expect((await upgraded.favourites.get('cb-in-00001'))?.recipeId).toBe('cb-in-00001');
     expect((await upgraded.collections.get('col_legacy_1'))?.name).toBe('Legacy Favorites');
     expect((await upgraded.databaseMetadata.get(DATABASE_METADATA_KEYS.schemaVersion))?.value).toBe(
-      2,
+      3,
     );
 
-    // New v2 stores are immediately usable
+    // New v2 and v3 stores are immediately usable
     await upgraded.shoppingLists.add({
       listId: 'slist_migrated_1',
       name: 'Weekend Market',
@@ -209,6 +215,64 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
       revision: 1,
     });
     expect((await upgraded.shoppingLists.get('slist_migrated_1'))?.name).toBe('Weekend Market');
+
+    await upgraded.personalRecipes.add({
+      recipeId: 'myrec_migrated_1',
+      name: 'Family Rasam',
+      previousName: null,
+      description: null,
+      prepTimeMins: 10,
+      cookTimeMins: 20,
+      servings: 4,
+      ingredients: [
+        { ingredientRowId: 'mring_1', position: 0, name: 'Tomato', quantity: '2 medium' },
+      ],
+      steps: [{ stepId: 'mrstp_1', order: 1, text: 'Simmer well.' }],
+      createdAt: '2026-12-19T12:00:00.000Z',
+      updatedAt: '2026-12-19T12:00:00.000Z',
+      deletedAt: null,
+      revision: 1,
+    });
+    expect((await upgraded.personalRecipes.get('myrec_migrated_1'))?.name).toBe('Family Rasam');
+  });
+
+  it('migrates an existing Dexie v2 database cleanly to v3 preserving shopping lists and adding personalRecipes', async () => {
+    const dbName = `CookingBuddyV2ToV3_${Date.now()}_${Math.random()}`;
+    const legacyV2 = new Dexie(dbName);
+    legacyV2.version(1).stores({ ...SCHEMA_V1_STORES });
+    legacyV2.version(2).stores({ ...SCHEMA_V2_STORES });
+    await legacyV2.open();
+
+    const now = '2026-12-18T10:00:00.000Z';
+    await legacyV2.table('shoppingLists').add({
+      listId: 'slist_v2_1',
+      name: 'V2 Grocery Run',
+      description: null,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      revision: 1,
+    });
+    await legacyV2.table('databaseMetadata').put({
+      key: DATABASE_METADATA_KEYS.schemaVersion,
+      value: 2,
+      updatedAt: now,
+    });
+    legacyV2.close();
+
+    const upgraded = createDatabase(dbName);
+    openDbs.push(upgraded);
+    const init = await initializeDatabase(upgraded, {
+      now: '2026-12-19T15:00:00.000Z',
+      initialBrowserNotificationPermission: 'default',
+    });
+
+    expect(init.schemaVersion).toBe(3);
+    expect((await upgraded.shoppingLists.get('slist_v2_1'))?.name).toBe('V2 Grocery Run');
+    expect(await upgraded.personalRecipes.count()).toBe(0);
+    expect((await upgraded.databaseMetadata.get(DATABASE_METADATA_KEYS.schemaVersion))?.value).toBe(
+      3,
+    );
   });
 
   it('handles requestPersistentStorage granted, denied, and unsupported paths safely', async () => {

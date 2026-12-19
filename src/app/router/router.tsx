@@ -63,6 +63,27 @@ export const appRoutes: RouteObject[] = [
           })),
       },
       {
+        path: 'cookbook/my-recipes/new',
+        lazy: () =>
+          import('@/features/cookbook/MyRecipeEditorPage').then((m) => ({
+            Component: m.MyRecipeEditorPage,
+          })),
+      },
+      {
+        path: 'cookbook/my-recipes/:recipeId',
+        lazy: () =>
+          import('@/features/cookbook/MyRecipeDetailPage').then((m) => ({
+            Component: m.MyRecipeDetailPage,
+          })),
+      },
+      {
+        path: 'cookbook/my-recipes/:recipeId/edit',
+        lazy: () =>
+          import('@/features/cookbook/MyRecipeEditorPage').then((m) => ({
+            Component: m.MyRecipeEditorPage,
+          })),
+      },
+      {
         path: 'shopping-list',
         lazy: () =>
           import('@/features/shopping-list/ShoppingListPage').then((m) => ({

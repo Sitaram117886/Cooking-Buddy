@@ -1,13 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  buildRecipeDetailsPath,
+  isPersonalRecipeId,
   parseCookingStudioHandoffParams,
+  resolveRecipeDetailPath,
   type CookingStudioHandoffParams,
 } from '@/constants/routes';
 import {
   cookingHistoryRepository,
   cookingSessionsRepository,
   dbChangeNotifier,
+  personalRecipesRepository,
   RevisionConflictError,
   SessionOwnershipLostError,
   sessionNotesRepository,
@@ -28,6 +30,7 @@ import {
 } from '@/services/catalogue/catalogueLoader';
 import {
   buildInitialInstructionStates,
+  buildPersonalRecipeSnapshot,
   buildRecipeSnapshot,
   cancelTimer,
   computeInstructionProgress,
@@ -95,6 +98,7 @@ export interface CookingSessionDependencies {
   historyRepo?: typeof cookingHistoryRepository;
   notesRepo?: typeof sessionNotesRepository;
   settingsRepo?: typeof settingsRepository;
+  personalRecipesRepo?: typeof personalRecipesRepository;
   clock?: TimerClock;
   createLockManager?: () => SessionLockManager;
   createAudioService?: () => TimerAudioService;
@@ -226,6 +230,7 @@ export function useCookingSession(
   const historyRepo = deps.historyRepo ?? cookingHistoryRepository;
   const notesRepo = deps.notesRepo ?? sessionNotesRepository;
   const settingsRepo = deps.settingsRepo ?? settingsRepository;
+  const personalRecipesRepo = deps.personalRecipesRepo ?? personalRecipesRepository;
   const clock = deps.clock ?? defaultTimerClock;
   const checkpointIntervalMs = deps.checkpointIntervalMs ?? 5_000;
   const tickIntervalMs = deps.tickIntervalMs ?? 250;
@@ -589,6 +594,19 @@ export function useCookingSession(
 
   const buildSnapshotForRecipeId = useCallback(
     async (targetRecipeId: string, requestedServings: number | null) => {
+      if (isPersonalRecipeId(targetRecipeId)) {
+        const personalRecipe = await personalRecipesRepo.getById(targetRecipeId);
+        if (!personalRecipe) {
+          return null;
+        }
+        const effectiveServings = requestedServings ?? personalRecipe.servings;
+        const snapshot = buildPersonalRecipeSnapshot({
+          recipe: personalRecipe,
+          selectedServings: effectiveServings,
+        });
+        return { snapshot, effectiveServings };
+      }
+
       const recipeLoader = depsRef.current.loadRecipe ?? loadRecipeById;
       const discoveryLoader = depsRef.current.loadDiscovery ?? loadDiscoveryBundle;
       const allergensLoader = depsRef.current.loadAllergensMap ?? loadAllergenMappings;
@@ -611,7 +629,7 @@ export function useCookingSession(
       });
       return { recipe, snapshot, effectiveServings };
     },
-    [],
+    [personalRecipesRepo],
   );
 
   // Wire lock manager cross-tab handlers, audio service, and live Stage 9 notificationSettings sync
@@ -1516,7 +1534,7 @@ export function useCookingSession(
       await flushImmediateSave();
       await lockManagerRef.current?.release();
     }
-    return buildRecipeDetailsPath(recipeId, { servings: current?.servings });
+    return resolveRecipeDetailPath(recipeId, { servings: current?.servings });
   }, [clock, flushImmediateSave, recipeId, syncSessionState, syncTimerState]);
 
   /**
@@ -1565,7 +1583,7 @@ export function useCookingSession(
       await lockManagerRef.current?.release();
       syncSessionState(null);
     }
-    return buildRecipeDetailsPath(recipeId, { servings: servingsForReturn });
+    return resolveRecipeDetailPath(recipeId, { servings: servingsForReturn });
   }, [clearRetryTimer, clock, recipeId, sessionsRepo, syncSessionState, syncTimerState]);
 
   const retrySave = useCallback(async () => {

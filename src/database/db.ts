@@ -18,6 +18,7 @@ import {
   type NotificationSettingsRecord,
   type PersonalNoteRecord,
   type PersonalRatingRecord,
+  type PersonalRecipeRecord,
   type PreferencesRecord,
   type RecentlyDeletedRecord,
   type SessionNoteRecord,
@@ -53,6 +54,12 @@ export const SCHEMA_V2_STORES = {
   shoppingListItems: 'itemId, listId, [listId+position], deletedAt',
 } as const;
 
+/** Exact 19-table Dexie v3 store and index definitions (Blueprint §11, §12, My Recipes). */
+export const SCHEMA_V3_STORES = {
+  ...SCHEMA_V2_STORES,
+  personalRecipes: 'recipeId, name, deletedAt, updatedAt',
+} as const;
+
 export class CookingBuddyDatabase extends Dexie {
   favourites!: Table<FavouriteRecord, string>;
   collections!: Table<CollectionRecord, string>;
@@ -72,11 +79,13 @@ export class CookingBuddyDatabase extends Dexie {
   databaseMetadata!: Table<DatabaseMetadataRecord, string>;
   shoppingLists!: Table<ShoppingListRecord, string>;
   shoppingListItems!: Table<ShoppingListItemRecord, string>;
+  personalRecipes!: Table<PersonalRecipeRecord, string>;
 
   constructor(name: string = DATABASE_NAME) {
     super(name);
     this.version(1).stores({ ...SCHEMA_V1_STORES });
-    this.version(DATABASE_SCHEMA_VERSION).stores({ ...SCHEMA_V2_STORES });
+    this.version(2).stores({ ...SCHEMA_V2_STORES });
+    this.version(DATABASE_SCHEMA_VERSION).stores({ ...SCHEMA_V3_STORES });
   }
 }
 

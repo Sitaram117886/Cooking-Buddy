@@ -12,7 +12,7 @@ import {
   NOTIFICATION_SETTINGS_SINGLETON_ID,
   nowIsoTimestamp,
   PREFERENCES_SINGLETON_ID,
-  SCHEMA_V2_STORES,
+  SCHEMA_V3_STORES,
   type AllergyPreferenceRecord,
   type BackupMetadataRecord,
   type CollectionRecipeRecord,
@@ -28,6 +28,7 @@ import {
   type NotificationSettingsRecord,
   type PersonalNoteRecord,
   type PersonalRatingRecord,
+  type PersonalRecipeRecord,
   type PreferencesRecord,
   type SessionNoteRecord,
   type ShoppingListItemRecord,
@@ -108,25 +109,27 @@ class BackupStagingDatabase extends Dexie {
   notificationSettings!: Table<NotificationSettingsRecord, string>;
   shoppingLists!: Table<ShoppingListRecord, string>;
   shoppingListItems!: Table<ShoppingListItemRecord, string>;
+  personalRecipes!: Table<PersonalRecipeRecord, string>;
 
   constructor(name: string = STAGING_DATABASE_NAME) {
     super(name);
     this.version(1).stores({
-      favourites: SCHEMA_V2_STORES.favourites,
-      collections: SCHEMA_V2_STORES.collections,
-      collectionRecipes: SCHEMA_V2_STORES.collectionRecipes,
-      personalNotes: SCHEMA_V2_STORES.personalNotes,
-      personalRatings: SCHEMA_V2_STORES.personalRatings,
-      cookingSessions: SCHEMA_V2_STORES.cookingSessions,
-      cookingHistory: SCHEMA_V2_STORES.cookingHistory,
-      sessionNotes: SCHEMA_V2_STORES.sessionNotes,
-      mealPlanEntries: SCHEMA_V2_STORES.mealPlanEntries,
-      customMeals: SCHEMA_V2_STORES.customMeals,
-      preferences: SCHEMA_V2_STORES.preferences,
-      allergyPreferences: SCHEMA_V2_STORES.allergyPreferences,
-      notificationSettings: SCHEMA_V2_STORES.notificationSettings,
-      shoppingLists: SCHEMA_V2_STORES.shoppingLists,
-      shoppingListItems: SCHEMA_V2_STORES.shoppingListItems,
+      favourites: SCHEMA_V3_STORES.favourites,
+      collections: SCHEMA_V3_STORES.collections,
+      collectionRecipes: SCHEMA_V3_STORES.collectionRecipes,
+      personalNotes: SCHEMA_V3_STORES.personalNotes,
+      personalRatings: SCHEMA_V3_STORES.personalRatings,
+      cookingSessions: SCHEMA_V3_STORES.cookingSessions,
+      cookingHistory: SCHEMA_V3_STORES.cookingHistory,
+      sessionNotes: SCHEMA_V3_STORES.sessionNotes,
+      mealPlanEntries: SCHEMA_V3_STORES.mealPlanEntries,
+      customMeals: SCHEMA_V3_STORES.customMeals,
+      preferences: SCHEMA_V3_STORES.preferences,
+      allergyPreferences: SCHEMA_V3_STORES.allergyPreferences,
+      notificationSettings: SCHEMA_V3_STORES.notificationSettings,
+      shoppingLists: SCHEMA_V3_STORES.shoppingLists,
+      shoppingListItems: SCHEMA_V3_STORES.shoppingListItems,
+      personalRecipes: SCHEMA_V3_STORES.personalRecipes,
     });
   }
 }
@@ -153,6 +156,7 @@ function createZeroTableCounts(): Record<BackupTableName, number> {
     notificationSettings: 0,
     shoppingLists: 0,
     shoppingListItems: 0,
+    personalRecipes: 0,
   };
 }
 
@@ -201,6 +205,7 @@ export async function exportPersonalDataBackup(
     notificationSettings,
     shoppingListsAll,
     shoppingListItemsAll,
+    personalRecipesAll,
   ] = await Promise.all([
     database.favourites.toArray(),
     database.collections.toArray(),
@@ -217,6 +222,7 @@ export async function exportPersonalDataBackup(
     settingsRepo.getNotificationSettings({ now }),
     database.shoppingLists.toArray(),
     database.shoppingListItems.toArray(),
+    database.personalRecipes.toArray(),
   ]);
 
   const activeFavourites = favouritesAll.filter((r) => r.deletedAt === null);
@@ -270,6 +276,7 @@ export async function exportPersonalDataBackup(
   const activeShoppingListItems = shoppingListItemsAll.filter(
     (r) => r.deletedAt === null && activeShoppingListIds.has(r.listId),
   );
+  const activePersonalRecipes = personalRecipesAll.filter((r) => r.deletedAt === null);
 
   const recordCounts: BackupFilePayload['recordCounts'] = {
     favourites: activeFavourites.length,
@@ -287,6 +294,7 @@ export async function exportPersonalDataBackup(
     notificationSettings: 1,
     shoppingLists: activeShoppingLists.length,
     shoppingListItems: activeShoppingListItems.length,
+    personalRecipes: activePersonalRecipes.length,
   };
 
   const payload: BackupFilePayload = {
@@ -316,6 +324,7 @@ export async function exportPersonalDataBackup(
       ],
       shoppingLists: activeShoppingLists,
       shoppingListItems: activeShoppingListItems,
+      personalRecipes: activePersonalRecipes,
     },
   };
 
@@ -359,6 +368,7 @@ interface LiveSnapshot {
   notificationSettings: NotificationSettingsRecord[];
   shoppingLists: ShoppingListRecord[];
   shoppingListItems: ShoppingListItemRecord[];
+  personalRecipes: PersonalRecipeRecord[];
 }
 
 async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSnapshot> {
@@ -378,6 +388,7 @@ async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSna
     notificationSettings,
     shoppingLists,
     shoppingListItems,
+    personalRecipes,
   ] = await Promise.all([
     database.favourites.toArray(),
     database.collections.toArray(),
@@ -394,6 +405,7 @@ async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSna
     database.notificationSettings.toArray(),
     database.shoppingLists.toArray(),
     database.shoppingListItems.toArray(),
+    database.personalRecipes.toArray(),
   ]);
 
   return {
@@ -412,6 +424,7 @@ async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSna
     notificationSettings,
     shoppingLists,
     shoppingListItems,
+    personalRecipes,
   };
 }
 
@@ -432,6 +445,7 @@ interface MergePlan {
     notificationSettings: NotificationSettingsRecord[];
     shoppingLists: ShoppingListRecord[];
     shoppingListItems: ShoppingListItemRecord[];
+    personalRecipes: PersonalRecipeRecord[];
   };
   conflicts: BackupConflictItem[];
   perTableImported: Record<BackupTableName, number>;
@@ -463,6 +477,7 @@ function computeMergePlan(live: LiveSnapshot, staged: LiveSnapshot): MergePlan {
     notificationSettings: [],
     shoppingLists: [],
     shoppingListItems: [],
+    personalRecipes: [],
   };
 
   // 1. favourites (PK: recipeId)
@@ -893,6 +908,22 @@ function computeMergePlan(live: LiveSnapshot, staged: LiveSnapshot): MergePlan {
     }
   }
 
+  // 16. personalRecipes (PK: recipeId)
+  const existingPersonalRecipeIds = new Set(live.personalRecipes.map((r) => r.recipeId));
+  for (const row of staged.personalRecipes) {
+    if (existingPersonalRecipeIds.has(row.recipeId)) {
+      conflicts.push({
+        table: 'personalRecipes',
+        recordId: row.recipeId,
+        reason: 'Local personal recipe with the same ID already exists.',
+      });
+      perTableSkipped.personalRecipes += 1;
+    } else {
+      toInsert.personalRecipes.push(row);
+      perTableImported.personalRecipes += 1;
+    }
+  }
+
   return { toInsert, conflicts, perTableImported, perTableSkipped };
 }
 
@@ -913,6 +944,7 @@ function payloadToLiveSnapshot(payload: BackupFilePayload): LiveSnapshot {
     notificationSettings: payload.data.notificationSettings,
     shoppingLists: payload.data.shoppingLists,
     shoppingListItems: payload.data.shoppingListItems,
+    personalRecipes: payload.data.personalRecipes,
   };
 }
 
@@ -1008,7 +1040,7 @@ export async function executeStagedBackupImport(
     await stagingDb.open();
     const incoming = payloadToLiveSnapshot(payload);
 
-    // Stage 1: Write all 13 tables into temporary staging DB in bounded batches
+    // Stage 1: Write all user tables into temporary staging DB in bounded batches
     for (const table of BACKUP_TABLE_NAMES) {
       const rows = incoming[table];
       const batches = chunkArray<unknown>(rows, batchSize);
@@ -1049,6 +1081,7 @@ export async function executeStagedBackupImport(
       database.notificationSettings,
       database.shoppingLists,
       database.shoppingListItems,
+      database.personalRecipes,
       database.recentlyDeleted,
     ];
 

@@ -79,6 +79,7 @@ function getRecoveryTransactionTables(database: CookingBuddyDatabase) {
     database.allergyPreferences,
     database.shoppingLists,
     database.shoppingListItems,
+    database.personalRecipes,
   ];
 }
 
@@ -227,6 +228,18 @@ async function restoreTypedTableRow(
       }
       return rev;
     }
+    case 'personalRecipes': {
+      const row = await database.personalRecipes.get(recordId);
+      if (!row) return null;
+      const rev = nextRevision(row.revision);
+      await database.personalRecipes.put({
+        ...row,
+        deletedAt: null,
+        updatedAt: now,
+        revision: rev,
+      });
+      return rev;
+    }
     default:
       return assertExhaustiveTable(tableName);
   }
@@ -314,6 +327,12 @@ async function purgeTypedTableRowIfSoftDeleted(
       const row = await database.shoppingListItems.get(recordId);
       if (!row || row.deletedAt === null) return false;
       await database.shoppingListItems.delete(recordId);
+      return true;
+    }
+    case 'personalRecipes': {
+      const row = await database.personalRecipes.get(recordId);
+      if (!row || row.deletedAt === null) return false;
+      await database.personalRecipes.delete(recordId);
       return true;
     }
     default:
@@ -498,6 +517,13 @@ async function checkRestoreConflict(
       const parentList = await database.shoppingLists.get(row.listId);
       if (!parentList || parentList.deletedAt !== null) {
         return `Parent shopping list (${row.listId}) is deleted or missing.`;
+      }
+      return null;
+    }
+    case 'personalRecipes': {
+      const row = await database.personalRecipes.get(entry.originalRecordId);
+      if (!row) {
+        return 'Original personal recipe record no longer exists.';
       }
       return null;
     }
@@ -982,6 +1008,7 @@ export async function resetAllPersonalData(
       database.databaseMetadata,
       database.shoppingLists,
       database.shoppingListItems,
+      database.personalRecipes,
     ];
 
     await database.transaction('rw', allTables, async () => {
@@ -1030,6 +1057,7 @@ export async function resetAllPersonalData(
       'databaseMetadata',
       'shoppingLists',
       'shoppingListItems',
+      'personalRecipes',
     ] as const;
 
     for (const table of notifiedTables) {

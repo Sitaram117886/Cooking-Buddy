@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { AlertTriangle, CheckCircle2, RefreshCw, Star } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge, Button, Container, Surface } from '@/components/ui';
-import { buildRecipeDetailsPath, ROUTES } from '@/constants/routes';
+import {
+  buildCookbookPath,
+  isPersonalRecipeId,
+  resolveRecipeDetailPath,
+  ROUTES,
+} from '@/constants/routes';
 import type { CookingHistoryRecord, CookingSessionRecord } from '@/database/types';
 import {
   computeInstructionProgress,
@@ -27,7 +32,8 @@ export function SessionRecoveryErrorState({
   onStartFresh,
   onDiscardAndStartFresh,
 }: SessionRecoveryErrorStateProps) {
-  const recipeUrl = buildRecipeDetailsPath(recipeId);
+  const isPersonal = isPersonalRecipeId(recipeId);
+  const recipeUrl = resolveRecipeDetailPath(recipeId);
 
   const copy = {
     invalid_session: {
@@ -36,7 +42,9 @@ export function SessionRecoveryErrorState({
     },
     recipe_unavailable: {
       title: 'Recipe Unavailable',
-      body: 'This recipe is not available in the current catalogue, so a new cooking session cannot be started.',
+      body: isPersonal
+        ? 'This personal recipe is no longer available (it may have been deleted), so a new cooking session cannot be started.'
+        : 'This recipe is not available in the current catalogue, so a new cooking session cannot be started.',
     },
     corrupted_snapshot: {
       title: 'Saved Session Snapshot Is Invalid',
@@ -89,14 +97,14 @@ export function SessionRecoveryErrorState({
               to={recipeUrl}
               className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-4 text-sm font-semibold text-[var(--color-text-primary)] no-underline hover:bg-[var(--cb-beige-100)]"
             >
-              Back to Recipe Details
+              Back to {isPersonal ? 'My Recipe' : 'Recipe Details'}
             </Link>
           )}
           <Link
-            to={ROUTES.EXPLORE}
+            to={isPersonal ? buildCookbookPath('my-recipes') : ROUTES.EXPLORE}
             className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] px-4 text-sm font-semibold text-[var(--color-text-secondary)] no-underline hover:bg-[var(--cb-beige-100)]"
           >
-            Go to Explore
+            {isPersonal ? 'Go to My Recipes' : 'Go to Explore'}
           </Link>
         </div>
       </Surface>
@@ -269,16 +277,20 @@ export function SessionCompletedView({
 
         <div className="flex flex-wrap justify-center gap-3 border-t border-[var(--color-border-subtle)] pt-4">
           <Link
-            to={buildRecipeDetailsPath(session.recipeId, { servings: session.servings })}
+            to={resolveRecipeDetailPath(session.recipeId, { servings: session.servings })}
             className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] bg-[var(--color-accent-primary)] px-5 text-sm font-semibold text-[var(--color-text-on-accent)] no-underline hover:bg-[var(--color-accent-primary-hover)]"
           >
-            Back to Recipe Details
+            {isPersonalRecipeId(session.recipeId) ? 'Back to My Recipe' : 'Back to Recipe Details'}
           </Link>
           <Link
-            to={ROUTES.EXPLORE}
+            to={
+              isPersonalRecipeId(session.recipeId)
+                ? buildCookbookPath('my-recipes')
+                : ROUTES.EXPLORE
+            }
             className="inline-flex min-h-11 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-5 text-sm font-semibold text-[var(--color-text-primary)] no-underline hover:bg-[var(--cb-beige-100)]"
           >
-            Explore More Recipes
+            {isPersonalRecipeId(session.recipeId) ? 'Back to My Recipes' : 'Explore More Recipes'}
           </Link>
         </div>
       </Surface>
