@@ -3,7 +3,8 @@ import { Link } from 'react-router';
 import { AlertTriangle, Clock, ShieldAlert } from 'lucide-react';
 import { Badge, Surface } from '@/components/ui';
 import { cn } from '@/utils/cn';
-import { RecipePlaceholderImage, type RecipePlaceholderKey } from './RecipePlaceholderImage';
+import { RecipeIllustration } from './RecipeIllustration';
+import type { RecipePlaceholderKey } from './RecipePlaceholderImage';
 
 export type RecipeDifficulty = 'Easy' | 'Medium' | 'Hard';
 export type RecipeCardAllergyIndicator = 'conflict' | 'incomplete' | 'none';
@@ -116,7 +117,11 @@ export function RecipeCard({
           className={cn('flex items-center gap-3.5', interactiveSurfaceClasses)}
         >
           <div className="w-20 shrink-0 sm:w-24">
-            <RecipePlaceholderImage placeholderKey={placeholderKey} aspectRatio="square" />
+            <RecipeIllustration
+              recipeId={recipeId}
+              placeholderKey={placeholderKey}
+              aspectRatio="square"
+            />
           </div>
 
           <div className="min-w-0 flex-1 space-y-1">
@@ -157,7 +162,11 @@ export function RecipeCard({
         className={cn('flex h-full flex-col overflow-hidden', interactiveSurfaceClasses)}
       >
         <div className="relative p-3 pb-0">
-          <RecipePlaceholderImage placeholderKey={placeholderKey} aspectRatio="4/3" />
+          <RecipeIllustration
+            recipeId={recipeId}
+            placeholderKey={placeholderKey}
+            aspectRatio="4/3"
+          />
           {action && <div className="absolute top-5 right-5 z-10">{action}</div>}
         </div>
 

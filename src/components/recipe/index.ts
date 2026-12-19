@@ -5,6 +5,7 @@ export {
   type RecipeCardProps,
   type RecipeDifficulty,
 } from './RecipeCard';
+export { RecipeIllustration, type RecipeIllustrationProps } from './RecipeIllustration';
 export {
   RecipePlaceholderImage,
   type RecipePlaceholderImageProps,

@@ -5,6 +5,7 @@ import {
   type CollageSlotTone,
   type CollectionCollageSlot,
 } from '@/services/cookbook';
+import { resolveRecipeIllustration } from '@/services/illustrations';
 import type { CatalogueRecipeSummary } from '@/types/catalogue';
 import { cn } from '@/utils/cn';
 
@@ -80,6 +81,11 @@ function CollageSvgTile({
   readonly idPrefix: string;
   readonly compact: boolean;
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const resolved = slot.isUnavailable ? null : resolveRecipeIllustration(slot.recipeId);
+  const showIllustration =
+    Boolean(resolved?.available) && resolved !== null && failedSrc !== resolved.src384;
+
   const palette = resolveTilePalette(slot);
   const gradientId = `${idPrefix}-g-${slotIndex}`;
 
@@ -90,94 +96,111 @@ function CollageSvgTile({
       data-unavailable={slot.isUnavailable ? 'true' : 'false'}
       className="relative h-full w-full overflow-hidden"
     >
-      <svg
-        viewBox="0 0 160 160"
-        preserveAspectRatio="xMidYMid slice"
-        className="h-full w-full"
-        aria-hidden="true"
-      >
-        <defs>
-          <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={palette.from} />
-            <stop offset="100%" stopColor={palette.to} />
-          </linearGradient>
-        </defs>
-        <rect width="160" height="160" fill={`url(#${gradientId})`} />
-        <circle
-          cx="80"
-          cy="80"
-          r="52"
-          fill="none"
-          stroke={palette.accent}
-          strokeOpacity="0.16"
-          strokeWidth="1.5"
+      {showIllustration && resolved ? (
+        <img
+          src={resolved.src384}
+          srcSet={resolved.srcSet}
+          sizes="160px"
+          width={384}
+          height={288}
+          alt=""
+          aria-hidden="true"
+          loading="lazy"
+          decoding="async"
+          data-illustration-asset={resolved.assetId}
+          onError={() => setFailedSrc(resolved.src384)}
+          className="h-full w-full object-cover object-center"
         />
-        <circle cx="80" cy="80" r="38" fill={palette.accent} fillOpacity="0.08" />
+      ) : (
+        <svg
+          viewBox="0 0 160 160"
+          preserveAspectRatio="xMidYMid slice"
+          className="h-full w-full"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor={palette.from} />
+              <stop offset="100%" stopColor={palette.to} />
+            </linearGradient>
+          </defs>
+          <rect width="160" height="160" fill={`url(#${gradientId})`} />
+          <circle
+            cx="80"
+            cy="80"
+            r="52"
+            fill="none"
+            stroke={palette.accent}
+            strokeOpacity="0.16"
+            strokeWidth="1.5"
+          />
+          <circle cx="80" cy="80" r="38" fill={palette.accent} fillOpacity="0.08" />
 
-        {slot.isUnavailable ? (
-          <>
-            <path
-              d="M58 64 H102 V100 H58 Z"
-              fill="#fffdf9"
-              fillOpacity="0.7"
-              stroke={palette.accent}
-              strokeWidth="2"
-              strokeDasharray="4 3"
-              rx="4"
-            />
-            <text
-              x="80"
-              y="88"
-              textAnchor="middle"
-              fill={palette.accent}
-              fontSize="22"
-              fontWeight="600"
-              fontFamily="var(--font-heading), Georgia, serif"
-            >
-              ?
-            </text>
-          </>
-        ) : (
-          <>
-            {/* Minimal warm editorial pot arc & monogram (explicitly non-photographic illustration) */}
-            <path
-              d="M52 96 H108 C108 114 96 124 80 124 C64 124 52 114 52 96 Z"
-              fill="#fffdf9"
-              fillOpacity="0.78"
-              stroke={palette.accent}
-              strokeOpacity="0.65"
-              strokeWidth="2"
-            />
-            <path
-              d="M68 48 C66 42 71 39 69 33"
-              fill="none"
-              stroke={palette.secondary}
-              strokeOpacity="0.7"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <path
-              d="M92 48 C90 42 95 39 93 33"
-              fill="none"
-              stroke={palette.accent}
-              strokeOpacity="0.65"
-              strokeWidth="2"
-              strokeLinecap="round"
-            />
-            <text
-              x="80"
-              y="83"
-              textAnchor="middle"
-              fill={palette.accent}
-              fontSize={compact ? '30' : '34'}
-              fontWeight="700"
-              fontFamily="var(--font-heading), Georgia, serif"
-            >
-              {slot.monogram}
-            </text>
-          </>
-        )}
-      </svg>
+          {slot.isUnavailable ? (
+            <>
+              <path
+                d="M58 64 H102 V100 H58 Z"
+                fill="#fffdf9"
+                fillOpacity="0.7"
+                stroke={palette.accent}
+                strokeWidth="2"
+                strokeDasharray="4 3"
+                rx="4"
+              />
+              <text
+                x="80"
+                y="88"
+                textAnchor="middle"
+                fill={palette.accent}
+                fontSize="22"
+                fontWeight="600"
+                fontFamily="var(--font-heading), Georgia, serif"
+              >
+                ?
+              </text>
+            </>
+          ) : (
+            <>
+              {/* Minimal warm editorial pot arc & monogram (fallback when illustration asset is pending) */}
+              <path
+                d="M52 96 H108 C108 114 96 124 80 124 C64 124 52 114 52 96 Z"
+                fill="#fffdf9"
+                fillOpacity="0.78"
+                stroke={palette.accent}
+                strokeOpacity="0.65"
+                strokeWidth="2"
+              />
+              <path
+                d="M68 48 C66 42 71 39 69 33"
+                fill="none"
+                stroke={palette.secondary}
+                strokeOpacity="0.7"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <path
+                d="M92 48 C90 42 95 39 93 33"
+                fill="none"
+                stroke={palette.accent}
+                strokeOpacity="0.65"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              <text
+                x="80"
+                y="83"
+                textAnchor="middle"
+                fill={palette.accent}
+                fontSize={compact ? '30' : '34'}
+                fontWeight="700"
+                fontFamily="var(--font-heading), Georgia, serif"
+              >
+                {slot.monogram}
+              </text>
+            </>
+          )}
+        </svg>
+      )}
     </div>
   );
 }

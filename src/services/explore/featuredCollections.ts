@@ -40,6 +40,7 @@ export interface FeaturedCollectionDefinition {
   readonly title: string;
   readonly description: string;
   readonly placeholderKey: RecipePlaceholderKey;
+  readonly illustrationAssetId: string;
   readonly matches: (recipe: CatalogueRecipeSummary) => boolean;
 }
 
@@ -57,6 +58,7 @@ export const FEATURED_COLLECTIONS: readonly FeaturedCollectionDefinition[] = [
     title: 'North Indian Classics',
     description: 'Traditional North Indian curries, breads, dals, and comforting everyday dishes.',
     placeholderKey: 'placeholder-indian',
+    illustrationAssetId: 'food-002',
     matches: (recipe) => recipe.cuisineDisplay === 'North Indian Recipes',
   },
   {
@@ -65,6 +67,7 @@ export const FEATURED_COLLECTIONS: readonly FeaturedCollectionDefinition[] = [
     description:
       'Regional dishes spanning South Indian, Karnataka, Tamil Nadu, Andhra, Kerala, Chettinad, and coastal traditions.',
     placeholderKey: 'placeholder-indian',
+    illustrationAssetId: 'food-006',
     matches: (recipe) => SOUTH_INDIAN_CUISINE_LABELS.has(recipe.cuisineDisplay),
   },
   {
@@ -72,6 +75,7 @@ export const FEATURED_COLLECTIONS: readonly FeaturedCollectionDefinition[] = [
     title: '30-Minute Meals',
     description: 'Lunch, dinner, main course, and one-pot recipes ready in 30 minutes or less.',
     placeholderKey: 'placeholder-indian',
+    illustrationAssetId: 'food-001',
     matches: (recipe) =>
       recipe.totalTimeMins > 0 &&
       recipe.totalTimeMins <= 30 &&
@@ -82,6 +86,7 @@ export const FEATURED_COLLECTIONS: readonly FeaturedCollectionDefinition[] = [
     title: 'Snacks & Appetizers',
     description: 'Tea-time snacks, chaats, small plates, and starters from across the catalogue.',
     placeholderKey: 'placeholder-other',
+    illustrationAssetId: 'food-054',
     matches: (recipe) => recipe.courseDisplay === 'Snack' || recipe.courseDisplay === 'Appetizer',
   },
   {
@@ -89,6 +94,7 @@ export const FEATURED_COLLECTIONS: readonly FeaturedCollectionDefinition[] = [
     title: 'Continental Table',
     description: 'Continental, Italian, French, Mediterranean, and European recipes.',
     placeholderKey: 'placeholder-continental',
+    illustrationAssetId: 'food-074',
     matches: (recipe) => recipe.cuisineGroup === 'Continental',
   },
   {
@@ -96,6 +102,7 @@ export const FEATURED_COLLECTIONS: readonly FeaturedCollectionDefinition[] = [
     title: 'Desserts',
     description: 'Sweets, puddings, baked treats, and festive desserts across all cuisines.',
     placeholderKey: 'placeholder-other',
+    illustrationAssetId: 'food-090',
     matches: (recipe) => recipe.courseDisplay === 'Dessert',
   },
 ] as const;

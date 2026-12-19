@@ -9,7 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router';
-import { FavouriteButton, RecipePlaceholderImage } from '@/components/recipe';
+import { FavouriteButton, RecipeIllustration } from '@/components/recipe';
 import { Badge, Button, Surface } from '@/components/ui';
 import { buildCookingStudioPath } from '@/constants/routes';
 import type { CookingSessionRecord, PersonalRatingRecord } from '@/database';
@@ -93,10 +93,13 @@ export function RecipeOverviewSection({
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-8">
           {/* Image first on mobile & tablet; left column on desktop >=1024px (S6-D1) */}
           <div className="lg:col-span-5">
-            <RecipePlaceholderImage
+            <RecipeIllustration
+              recipeId={recipe.recipeId}
               placeholderKey={recipe.image.placeholderKey}
               aspectRatio="4/3"
               label={`${recipe.name} illustration`}
+              sizes="(max-width: 1023px) 94vw, 480px"
+              priority
             />
           </div>
 

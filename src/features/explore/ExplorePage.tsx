@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, Clock, Sparkles } from 'lucide-react';
 import { ErrorState, PageSection, RecipeCardSkeleton } from '@/components/common';
-import { FavouriteButton, RecipeCard, RecipePlaceholderImage } from '@/components/recipe';
+import { FavouriteButton, RecipeCard, RecipeIllustration } from '@/components/recipe';
 import { Badge, Container, Surface } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
 import { ROUTES, buildRecipeDetailsPath } from '@/constants/routes';
@@ -185,7 +185,14 @@ export function ExplorePage() {
                       className="flex h-full min-h-[132px] items-center gap-4 transition-shadow duration-[var(--motion-fast)] group-hover:shadow-[var(--shadow-elevated)]"
                     >
                       <div className="w-20 shrink-0">
-                        <RecipePlaceholderImage
+                        <RecipeIllustration
+                          assetId={
+                            item.group === 'Indian'
+                              ? 'food-001'
+                              : item.group === 'Continental'
+                                ? 'food-074'
+                                : 'food-038'
+                          }
                           placeholderKey={item.placeholderKey}
                           aspectRatio="square"
                         />
@@ -243,7 +250,8 @@ export function ExplorePage() {
                       className="flex h-full flex-col overflow-hidden transition-shadow duration-[var(--motion-fast)] group-hover:shadow-[var(--shadow-elevated)]"
                     >
                       <div className="p-3 pb-0">
-                        <RecipePlaceholderImage
+                        <RecipeIllustration
+                          assetId={collection.illustrationAssetId}
                           placeholderKey={collection.placeholderKey}
                           aspectRatio="16/9"
                         />

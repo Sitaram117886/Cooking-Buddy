@@ -126,8 +126,14 @@ describe('ExplorePage (Blueprint §5.1 + Stage 9 S9-UI-2)', () => {
         within(collectionsSection as HTMLElement).getByText('257 recipes'),
       ).toBeInTheDocument();
 
-      // Zero recipe photography
-      expect(container.querySelector('img')).toBeNull();
+      // Local hand-drawn illustrations only — zero external recipe photography
+      const renderedImgs = Array.from(container.querySelectorAll('img'));
+      expect(renderedImgs.length).toBeGreaterThan(0);
+      for (const img of renderedImgs) {
+        const src = img.getAttribute('src') ?? '';
+        expect(src).toMatch(/^\/assets\/illustrations\/(384|768)\/food-\d{3}\.webp$/);
+        expect(src).not.toMatch(/^https?:\/\//i);
+      }
 
       // Quick & Easy tab switching
       const tab30 = screen.getByRole('tab', { name: /15–30 mins/i });
