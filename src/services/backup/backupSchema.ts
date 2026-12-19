@@ -8,6 +8,7 @@ import {
   DATABASE_SCHEMA_VERSION,
   favouriteRecordSchema,
   isoTimestampSchema,
+  MAX_ACTIVE_SHOPPING_LISTS,
   mealPlanEntryRecordSchema,
   nonEmptyIdSchema,
   notificationSettingsRecordSchema,
@@ -17,6 +18,8 @@ import {
   preferencesRecordSchema,
   revisionSchema,
   sessionNoteRecordSchema,
+  shoppingListItemRecordSchema,
+  shoppingListRecordSchema,
   TEXT_LIMITS,
   type AllergyPreferenceRecord,
   type CollectionRecipeRecord,
@@ -31,9 +34,12 @@ import {
   type PersonalRatingRecord,
   type PreferencesRecord,
   type SessionNoteRecord,
+  type ShoppingListItemRecord,
+  type ShoppingListRecord,
 } from '@/database';
 
 export const BACKUP_FORMAT_VERSION = 1 as const;
+export const SUPPORTED_BACKUP_SCHEMA_VERSIONS = [1, DATABASE_SCHEMA_VERSION] as const;
 export const MAX_BACKUP_FILE_BYTES = 25 * 1024 * 1024; // 25 MB safety ceiling (§14.2)
 
 export const BACKUP_TABLE_NAMES = [
@@ -50,6 +56,8 @@ export const BACKUP_TABLE_NAMES = [
   'preferences',
   'allergyPreferences',
   'notificationSettings',
+  'shoppingLists',
+  'shoppingListItems',
 ] as const;
 
 export type BackupTableName = (typeof BACKUP_TABLE_NAMES)[number];
@@ -87,11 +95,13 @@ export interface BackupDataTables {
   preferences: PreferencesRecord[];
   allergyPreferences: AllergyPreferenceRecord[];
   notificationSettings: NotificationSettingsRecord[];
+  shoppingLists: ShoppingListRecord[];
+  shoppingListItems: ShoppingListItemRecord[];
 }
 
 export const backupFilePayloadSchema = z.object({
   backupFormatVersion: z.literal(BACKUP_FORMAT_VERSION),
-  schemaVersion: z.literal(DATABASE_SCHEMA_VERSION),
+  schemaVersion: z.union([z.literal(1), z.literal(2)]),
   appVersion: z.string().trim().min(1).max(64),
   catalogueVersion: z.string().trim().min(1).max(64).nullable(),
   exportedAt: isoTimestampSchema,
@@ -111,6 +121,8 @@ export const backupFilePayloadSchema = z.object({
     preferences: z.literal(1),
     allergyPreferences: z.number().int().min(0),
     notificationSettings: z.literal(1),
+    shoppingLists: z.number().int().min(0).default(0),
+    shoppingListItems: z.number().int().min(0).default(0),
   }),
   data: z.object({
     favourites: z.array(favouriteRecordSchema),
@@ -126,6 +138,8 @@ export const backupFilePayloadSchema = z.object({
     preferences: z.array(preferencesRecordSchema).length(1),
     allergyPreferences: z.array(allergyPreferenceRecordSchema),
     notificationSettings: z.array(notificationSettingsRecordSchema).length(1),
+    shoppingLists: z.array(shoppingListRecordSchema).default([]),
+    shoppingListItems: z.array(shoppingListItemRecordSchema).default([]),
   }),
 });
 
@@ -227,11 +241,11 @@ export function validateBackupJsonText(jsonText: string): BackupValidationResult
   const rawObj = parsed as Record<string, unknown>;
   if (
     typeof rawObj.schemaVersion === 'number' &&
-    rawObj.schemaVersion !== DATABASE_SCHEMA_VERSION
+    !(SUPPORTED_BACKUP_SCHEMA_VERSIONS as readonly number[]).includes(rawObj.schemaVersion)
   ) {
     return {
       valid: false,
-      error: `Unsupported backup schema version (${rawObj.schemaVersion}). Expected schema version ${DATABASE_SCHEMA_VERSION}.`,
+      error: `Unsupported backup schema version (${rawObj.schemaVersion}). Supported schema versions: ${SUPPORTED_BACKUP_SCHEMA_VERSIONS.join(', ')}.`,
       details: [`schemaVersion=${rawObj.schemaVersion}`],
     };
   }
@@ -244,6 +258,32 @@ export function validateBackupJsonText(jsonText: string): BackupValidationResult
       error: `Unsupported backup format version (${rawObj.backupFormatVersion}). Expected format version ${BACKUP_FORMAT_VERSION}.`,
       details: [`backupFormatVersion=${rawObj.backupFormatVersion}`],
     };
+  }
+
+  // Strict v2 completeness: v1 backups may omit shopping list tables, but v2 backups must declare them.
+  if (rawObj.schemaVersion === DATABASE_SCHEMA_VERSION) {
+    const rawCounts = rawObj.recordCounts as Record<string, unknown> | undefined;
+    const rawData = rawObj.data as Record<string, unknown> | undefined;
+    const missingV2: string[] = [];
+    if (!rawCounts || rawCounts.shoppingLists === undefined) {
+      missingV2.push('recordCounts.shoppingLists is required for schemaVersion 2 backups.');
+    }
+    if (!rawCounts || rawCounts.shoppingListItems === undefined) {
+      missingV2.push('recordCounts.shoppingListItems is required for schemaVersion 2 backups.');
+    }
+    if (!rawData || rawData.shoppingLists === undefined) {
+      missingV2.push('data.shoppingLists is required for schemaVersion 2 backups.');
+    }
+    if (!rawData || rawData.shoppingListItems === undefined) {
+      missingV2.push('data.shoppingListItems is required for schemaVersion 2 backups.');
+    }
+    if (missingV2.length > 0) {
+      return {
+        valid: false,
+        error: 'Backup file failed schema validation. Your existing data was not modified.',
+        details: missingV2,
+      };
+    }
   }
 
   const schemaResult = backupFilePayloadSchema.safeParse(parsed);
@@ -329,6 +369,33 @@ export function validateBackupJsonText(jsonText: string): BackupValidationResult
     'allergyPreferences',
     integrityErrors,
   );
+  const shoppingListIds = checkDuplicateKeys(
+    payload.data.shoppingLists.map((r) => r.listId),
+    'shoppingLists',
+    integrityErrors,
+  );
+  checkDuplicateKeys(
+    payload.data.shoppingListItems.map((r) => r.itemId),
+    'shoppingListItems',
+    integrityErrors,
+  );
+
+  // Shopping Lists max-active invariant (SL-D9) & item parent FK integrity
+  const activeShoppingListCount = payload.data.shoppingLists.filter(
+    (list) => list.deletedAt === null,
+  ).length;
+  if (activeShoppingListCount > MAX_ACTIVE_SHOPPING_LISTS) {
+    integrityErrors.push(
+      `Backup contains ${activeShoppingListCount} active shopping lists, exceeding the maximum limit of ${MAX_ACTIVE_SHOPPING_LISTS}.`,
+    );
+  }
+  for (const item of payload.data.shoppingListItems) {
+    if (!shoppingListIds.has(item.listId)) {
+      integrityErrors.push(
+        `shoppingListItems "${item.itemId}" references missing shoppingList "${item.listId}".`,
+      );
+    }
+  }
 
   // 3. Foreign-key & active uniqueness integrity checks (§12.1)
   const activeColPairs = new Set<string>();

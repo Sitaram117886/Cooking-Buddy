@@ -41,11 +41,10 @@ test.describe('Stage 3 Responsive Application Shell', () => {
       await expect(link).toHaveAttribute('aria-current', 'page');
     }
 
-    // Shopping List remains Coming Soon only
+    // Shopping List renders independent local-first overview
     await desktopNav.getByRole('link', { name: 'Shopping List' }).click();
-    await expect(
-      page.getByText(/Coming Soon\. Functional shopping lists are planned/i),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shopping List', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Create List/i }).first()).toBeVisible();
 
     // Profile icon at top-right opens Settings
     const profileLink = page.getByRole('link', { name: 'Profile and Settings' });
@@ -112,9 +111,8 @@ test.describe('Stage 3 Responsive Application Shell', () => {
 
     await mobileNav.getByRole('link', { name: 'Shopping List' }).click();
     await expect(page).toHaveURL(/\/shopping-list$/);
-    await expect(
-      page.getByText(/Coming Soon\. Functional shopping lists are planned/i),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shopping List', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Create List/i }).first()).toBeVisible();
 
     await profileLink.click();
     await expect(page).toHaveURL(/\/settings$/);

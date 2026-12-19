@@ -13,6 +13,7 @@ import {
   createPersonalRatingsRepository,
   createSessionNotesRepository,
   createSettingsRepository,
+  createShoppingListsRepository,
   CrossTabChangeNotifier,
   initializeDatabase,
   type CookingBuddyDatabase,
@@ -340,6 +341,130 @@ describe('Stage 9 — D11 Backup Export, Schema Validation & Staged Restore Engi
       expect(restoredNotes).toHaveLength(1);
       expect(restoredNotes[0]?.content).toBe('Simmered gently until thick.');
       expect(await historyRepo.listActiveNewestFirst()).toHaveLength(1);
+    } finally {
+      targetDb.close();
+      await targetDb.delete();
+    }
+  });
+
+  it('exports and restores shopping lists and items in v2 backups, supports importing legacy v1 backups, and enforces the 6-active-list limit on import/merge (SL-D3, SL-D9)', async () => {
+    const shoppingRepo = createShoppingListsRepository(db, notifier);
+    const listA = await shoppingRepo.createList(
+      { name: 'Weekly Market', description: 'Fresh veggies' },
+      { now: '2026-12-19T08:00:00.000Z' },
+    );
+    await shoppingRepo.addItem(
+      listA.listId,
+      { name: 'Tomatoes', quantity: '1 kg' },
+      { now: '2026-12-19T08:01:00.000Z' },
+    );
+    const item2 = await shoppingRepo.addItem(
+      listA.listId,
+      { name: 'Paneer', quantity: '200 g' },
+      { now: '2026-12-19T08:02:00.000Z' },
+    );
+    await shoppingRepo.toggleItemPurchased(item2.itemId, item2.revision, {
+      now: '2026-12-19T08:03:00.000Z',
+    });
+
+    // 1. Export v2 backup and verify round-trip Replace import
+    const exported = await exportPersonalDataBackup(db, { catalogueVersion: '1.1.0' });
+    expect(exported.payload.schemaVersion).toBe(2);
+    expect(exported.payload.recordCounts.shoppingLists).toBe(1);
+    expect(exported.payload.recordCounts.shoppingListItems).toBe(2);
+
+    const parsedV2 = validateBackupJsonText(exported.jsonText);
+    expect(parsedV2.valid).toBe(true);
+    if (!parsedV2.valid) return;
+
+    const targetDb = createDatabase(`cb-bkp-sl-target-${crypto.randomUUID()}`);
+    await initializeDatabase(targetDb);
+    try {
+      await executeStagedBackupImport(targetDb, parsedV2.payload, 'replace', {
+        batchSize: 50,
+        stagingDbName,
+        notifier,
+      });
+
+      const targetShopping = createShoppingListsRepository(targetDb, notifier);
+      const restoredLists = await targetShopping.listActiveLists();
+      expect(restoredLists).toHaveLength(1);
+      expect(restoredLists[0]?.name).toBe('Weekly Market');
+      const restoredItems = await targetShopping.listItemsByListId(listA.listId);
+      expect(restoredItems.map((i) => [i.name, i.quantity, i.isPurchased, i.position])).toEqual([
+        ['Tomatoes', '1 kg', false, 0],
+        ['Paneer', '200 g', true, 1],
+      ]);
+
+      // 2. Legacy v1 backup import (schemaVersion: 1, omitting shoppingLists/shoppingListItems)
+      const legacyV1Obj = JSON.parse(exported.jsonText) as Record<string, unknown>;
+      legacyV1Obj.schemaVersion = 1;
+      const v1Counts = { ...(legacyV1Obj.recordCounts as Record<string, unknown>) };
+      delete v1Counts.shoppingLists;
+      delete v1Counts.shoppingListItems;
+      legacyV1Obj.recordCounts = v1Counts;
+      const v1Data = { ...(legacyV1Obj.data as Record<string, unknown>) };
+      delete v1Data.shoppingLists;
+      delete v1Data.shoppingListItems;
+      legacyV1Obj.data = v1Data;
+
+      const parsedV1 = validateBackupJsonText(JSON.stringify(legacyV1Obj));
+      expect(parsedV1.valid).toBe(true);
+      if (!parsedV1.valid) return;
+      expect(parsedV1.payload.data.shoppingLists).toEqual([]);
+      expect(parsedV1.payload.data.shoppingListItems).toEqual([]);
+
+      await executeStagedBackupImport(targetDb, parsedV1.payload, 'replace', {
+        batchSize: 50,
+        stagingDbName,
+        notifier,
+      });
+      expect(await targetShopping.listActiveLists()).toHaveLength(0);
+
+      // 3. Merge enforces max 6 active shopping lists without importing orphaned items
+      for (let i = 1; i <= 5; i += 1) {
+        await targetShopping.createList({ name: `Local List ${i}` });
+      }
+      const listB = await shoppingRepo.createList(
+        { name: 'Second Backup List' },
+        { now: '2026-12-19T08:05:00.000Z' },
+      );
+      await shoppingRepo.addItem(listB.listId, { name: 'Orphan Check Item' });
+      const exportedTwoLists = await exportPersonalDataBackup(db, { catalogueVersion: '1.1.0' });
+      const parsedTwo = validateBackupJsonText(exportedTwoLists.jsonText);
+      expect(parsedTwo.valid).toBe(true);
+      if (!parsedTwo.valid) return;
+
+      const mergeRes = await executeStagedBackupImport(targetDb, parsedTwo.payload, 'merge', {
+        batchSize: 50,
+        stagingDbName,
+        notifier,
+      });
+      expect(await targetShopping.listActiveLists()).toHaveLength(6);
+      expect(mergeRes.perTableImported.shoppingLists).toBe(1);
+      expect(mergeRes.perTableSkipped.shoppingLists).toBe(1);
+      expect(mergeRes.perTableSkipped.shoppingListItems).toBeGreaterThanOrEqual(1);
+
+      // 4. Backup file declaring > 6 active shopping lists is rejected cleanly
+      const tooManyListsPayload = JSON.parse(exported.jsonText) as {
+        recordCounts: Record<string, number>;
+        data: { shoppingLists: Array<Record<string, unknown>>; shoppingListItems: unknown[] };
+      };
+      tooManyListsPayload.data.shoppingLists = Array.from({ length: 7 }, (_, idx) => ({
+        listId: `slist_excess_${idx}`,
+        name: `Excess ${idx}`,
+        description: null,
+        createdAt: '2026-12-19T08:00:00.000Z',
+        updatedAt: '2026-12-19T08:00:00.000Z',
+        deletedAt: null,
+        revision: 1,
+      }));
+      tooManyListsPayload.data.shoppingListItems = [];
+      tooManyListsPayload.recordCounts.shoppingLists = 7;
+      tooManyListsPayload.recordCounts.shoppingListItems = 0;
+
+      const invalidSeven = validateBackupJsonText(JSON.stringify(tooManyListsPayload));
+      expect(invalidSeven.valid).toBe(false);
     } finally {
       targetDb.close();
       await targetDb.delete();

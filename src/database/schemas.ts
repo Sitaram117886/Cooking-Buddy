@@ -12,6 +12,10 @@ export const TEXT_LIMITS = {
   sessionNoteContent: 10_000,
   allergyNotes: 500,
   dislikedDisplayName: 120,
+  shoppingListName: 100,
+  shoppingListDescription: 300,
+  shoppingListItemName: 120,
+  shoppingListItemQuantity: 60,
   fileName: 255,
   maxCoverBlobBytes: 5 * 1024 * 1024,
 } as const;
@@ -490,6 +494,57 @@ export const notificationSettingsRecordSchema = z.object({
   revision: revisionSchema,
 });
 
+export const shoppingListRecordSchema = z.object({
+  listId: nonEmptyIdSchema,
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Shopping list name is required')
+    .max(
+      TEXT_LIMITS.shoppingListName,
+      `Shopping list name must be at most ${TEXT_LIMITS.shoppingListName} characters`,
+    ),
+  description: z
+    .string()
+    .trim()
+    .max(
+      TEXT_LIMITS.shoppingListDescription,
+      `Description must be at most ${TEXT_LIMITS.shoppingListDescription} characters`,
+    )
+    .nullable(),
+  createdAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+  deletedAt: nullableIsoTimestampSchema,
+  revision: revisionSchema,
+});
+
+export const shoppingListItemRecordSchema = z.object({
+  itemId: nonEmptyIdSchema,
+  listId: nonEmptyIdSchema,
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Item name is required')
+    .max(
+      TEXT_LIMITS.shoppingListItemName,
+      `Item name must be at most ${TEXT_LIMITS.shoppingListItemName} characters`,
+    ),
+  quantity: z
+    .string()
+    .trim()
+    .max(
+      TEXT_LIMITS.shoppingListItemQuantity,
+      `Quantity must be at most ${TEXT_LIMITS.shoppingListItemQuantity} characters`,
+    )
+    .nullable(),
+  isPurchased: z.boolean(),
+  position: z.number().int().min(0),
+  createdAt: isoTimestampSchema,
+  updatedAt: isoTimestampSchema,
+  deletedAt: nullableIsoTimestampSchema,
+  revision: revisionSchema,
+});
+
 export const softDeletableTableNameSchema = z.enum([
   'favourites',
   'collections',
@@ -502,6 +557,8 @@ export const softDeletableTableNameSchema = z.enum([
   'mealPlanEntries',
   'customMeals',
   'allergyPreferences',
+  'shoppingLists',
+  'shoppingListItems',
 ]);
 
 export const revisionedTableNameSchema = z.enum([
@@ -518,6 +575,8 @@ export const revisionedTableNameSchema = z.enum([
   'preferences',
   'allergyPreferences',
   'notificationSettings',
+  'shoppingLists',
+  'shoppingListItems',
 ]);
 
 export const recentlyDeletedRecordSchema = z

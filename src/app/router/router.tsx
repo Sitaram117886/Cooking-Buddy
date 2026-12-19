@@ -70,6 +70,13 @@ export const appRoutes: RouteObject[] = [
           })),
       },
       {
+        path: 'shopping-list/:listId',
+        lazy: () =>
+          import('@/features/shopping-list/ShoppingListDetailPage').then((m) => ({
+            Component: m.ShoppingListDetailPage,
+          })),
+      },
+      {
         path: 'settings',
         lazy: () =>
           import('@/features/settings/SettingsPage').then((m) => ({ Component: m.SettingsPage })),

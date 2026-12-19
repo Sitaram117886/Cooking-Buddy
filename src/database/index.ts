@@ -18,6 +18,7 @@ export {
   generateRecordId,
   nowIsoTimestamp,
   SCHEMA_V1_STORES,
+  SCHEMA_V2_STORES,
 } from './db';
 export {
   ConstraintViolationError,

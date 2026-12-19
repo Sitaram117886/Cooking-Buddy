@@ -19,6 +19,7 @@ import {
 import {
   BROWSER_NOTIFICATION_PERMISSION_METADATA_KEY,
   DATABASE_SCHEMA_VERSION,
+  MAX_ACTIVE_SHOPPING_LISTS,
   RECENTLY_DELETED_RETENTION_DAYS,
   type BrowserNotificationPermission,
   type ExpiryCleanupResult,
@@ -76,6 +77,8 @@ function getRecoveryTransactionTables(database: CookingBuddyDatabase) {
     database.mealPlanEntries,
     database.customMeals,
     database.allergyPreferences,
+    database.shoppingLists,
+    database.shoppingListItems,
   ];
 }
 
@@ -192,6 +195,38 @@ async function restoreTypedTableRow(
       });
       return rev;
     }
+    case 'shoppingLists': {
+      const row = await database.shoppingLists.get(recordId);
+      if (!row) return null;
+      const rev = nextRevision(row.revision);
+      await database.shoppingLists.put({
+        ...row,
+        deletedAt: null,
+        updatedAt: now,
+        revision: rev,
+      });
+      return rev;
+    }
+    case 'shoppingListItems': {
+      const row = await database.shoppingListItems.get(recordId);
+      if (!row) return null;
+      const rev = nextRevision(row.revision);
+      await database.shoppingListItems.put({
+        ...row,
+        deletedAt: null,
+        updatedAt: now,
+        revision: rev,
+      });
+      const parentList = await database.shoppingLists.get(row.listId);
+      if (parentList && parentList.deletedAt === null) {
+        await database.shoppingLists.put({
+          ...parentList,
+          updatedAt: now,
+          revision: nextRevision(parentList.revision),
+        });
+      }
+      return rev;
+    }
     default:
       return assertExhaustiveTable(tableName);
   }
@@ -267,6 +302,18 @@ async function purgeTypedTableRowIfSoftDeleted(
       const row = await database.allergyPreferences.get(recordId);
       if (!row || row.deletedAt === null) return false;
       await database.allergyPreferences.delete(recordId);
+      return true;
+    }
+    case 'shoppingLists': {
+      const row = await database.shoppingLists.get(recordId);
+      if (!row || row.deletedAt === null) return false;
+      await database.shoppingLists.delete(recordId);
+      return true;
+    }
+    case 'shoppingListItems': {
+      const row = await database.shoppingListItems.get(recordId);
+      if (!row || row.deletedAt === null) return false;
+      await database.shoppingListItems.delete(recordId);
       return true;
     }
     default:
@@ -426,6 +473,31 @@ async function checkRestoreConflict(
         .toArray();
       if (siblings.some((s) => s.allergyId !== row.allergyId && s.deletedAt === null)) {
         return `An active allergy preference already exists for allergen ${row.allergenId}.`;
+      }
+      return null;
+    }
+    case 'shoppingLists': {
+      const row = await database.shoppingLists.get(entry.originalRecordId);
+      if (!row) {
+        return 'Original shopping list record no longer exists.';
+      }
+      const allLists = await database.shoppingLists.toArray();
+      const activeCount = allLists.filter(
+        (list) => list.listId !== row.listId && list.deletedAt === null,
+      ).length;
+      if (activeCount >= MAX_ACTIVE_SHOPPING_LISTS) {
+        return `Maximum of ${MAX_ACTIVE_SHOPPING_LISTS} active shopping lists reached. Delete an existing list before restoring this one.`;
+      }
+      return null;
+    }
+    case 'shoppingListItems': {
+      const row = await database.shoppingListItems.get(entry.originalRecordId);
+      if (!row) {
+        return 'Original shopping list item no longer exists.';
+      }
+      const parentList = await database.shoppingLists.get(row.listId);
+      if (!parentList || parentList.deletedAt !== null) {
+        return `Parent shopping list (${row.listId}) is deleted or missing.`;
       }
       return null;
     }
@@ -908,6 +980,8 @@ export async function resetAllPersonalData(
       database.recentlyDeleted,
       database.backupMetadata,
       database.databaseMetadata,
+      database.shoppingLists,
+      database.shoppingListItems,
     ];
 
     await database.transaction('rw', allTables, async () => {
@@ -954,6 +1028,8 @@ export async function resetAllPersonalData(
       'recentlyDeleted',
       'backupMetadata',
       'databaseMetadata',
+      'shoppingLists',
+      'shoppingListItems',
     ] as const;
 
     for (const table of notifiedTables) {

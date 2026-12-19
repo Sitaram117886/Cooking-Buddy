@@ -7,11 +7,12 @@ import {
   db,
   dbChangeNotifier,
   initializeDatabase,
+  MAX_ACTIVE_SHOPPING_LISTS,
   normalizeDatabaseError,
   NOTIFICATION_SETTINGS_SINGLETON_ID,
   nowIsoTimestamp,
   PREFERENCES_SINGLETON_ID,
-  SCHEMA_V1_STORES,
+  SCHEMA_V2_STORES,
   type AllergyPreferenceRecord,
   type BackupMetadataRecord,
   type CollectionRecipeRecord,
@@ -29,6 +30,8 @@ import {
   type PersonalRatingRecord,
   type PreferencesRecord,
   type SessionNoteRecord,
+  type ShoppingListItemRecord,
+  type ShoppingListRecord,
 } from '@/database';
 import {
   BACKUP_FORMAT_VERSION,
@@ -103,23 +106,27 @@ class BackupStagingDatabase extends Dexie {
   preferences!: Table<PreferencesRecord, string>;
   allergyPreferences!: Table<AllergyPreferenceRecord, string>;
   notificationSettings!: Table<NotificationSettingsRecord, string>;
+  shoppingLists!: Table<ShoppingListRecord, string>;
+  shoppingListItems!: Table<ShoppingListItemRecord, string>;
 
   constructor(name: string = STAGING_DATABASE_NAME) {
     super(name);
     this.version(1).stores({
-      favourites: SCHEMA_V1_STORES.favourites,
-      collections: SCHEMA_V1_STORES.collections,
-      collectionRecipes: SCHEMA_V1_STORES.collectionRecipes,
-      personalNotes: SCHEMA_V1_STORES.personalNotes,
-      personalRatings: SCHEMA_V1_STORES.personalRatings,
-      cookingSessions: SCHEMA_V1_STORES.cookingSessions,
-      cookingHistory: SCHEMA_V1_STORES.cookingHistory,
-      sessionNotes: SCHEMA_V1_STORES.sessionNotes,
-      mealPlanEntries: SCHEMA_V1_STORES.mealPlanEntries,
-      customMeals: SCHEMA_V1_STORES.customMeals,
-      preferences: SCHEMA_V1_STORES.preferences,
-      allergyPreferences: SCHEMA_V1_STORES.allergyPreferences,
-      notificationSettings: SCHEMA_V1_STORES.notificationSettings,
+      favourites: SCHEMA_V2_STORES.favourites,
+      collections: SCHEMA_V2_STORES.collections,
+      collectionRecipes: SCHEMA_V2_STORES.collectionRecipes,
+      personalNotes: SCHEMA_V2_STORES.personalNotes,
+      personalRatings: SCHEMA_V2_STORES.personalRatings,
+      cookingSessions: SCHEMA_V2_STORES.cookingSessions,
+      cookingHistory: SCHEMA_V2_STORES.cookingHistory,
+      sessionNotes: SCHEMA_V2_STORES.sessionNotes,
+      mealPlanEntries: SCHEMA_V2_STORES.mealPlanEntries,
+      customMeals: SCHEMA_V2_STORES.customMeals,
+      preferences: SCHEMA_V2_STORES.preferences,
+      allergyPreferences: SCHEMA_V2_STORES.allergyPreferences,
+      notificationSettings: SCHEMA_V2_STORES.notificationSettings,
+      shoppingLists: SCHEMA_V2_STORES.shoppingLists,
+      shoppingListItems: SCHEMA_V2_STORES.shoppingListItems,
     });
   }
 }
@@ -144,6 +151,8 @@ function createZeroTableCounts(): Record<BackupTableName, number> {
     preferences: 0,
     allergyPreferences: 0,
     notificationSettings: 0,
+    shoppingLists: 0,
+    shoppingListItems: 0,
   };
 }
 
@@ -190,6 +199,8 @@ export async function exportPersonalDataBackup(
     preferences,
     allergyPreferencesAll,
     notificationSettings,
+    shoppingListsAll,
+    shoppingListItemsAll,
   ] = await Promise.all([
     database.favourites.toArray(),
     database.collections.toArray(),
@@ -204,6 +215,8 @@ export async function exportPersonalDataBackup(
     settingsRepo.getPreferences({ now }),
     database.allergyPreferences.toArray(),
     settingsRepo.getNotificationSettings({ now }),
+    database.shoppingLists.toArray(),
+    database.shoppingListItems.toArray(),
   ]);
 
   const activeFavourites = favouritesAll.filter((r) => r.deletedAt === null);
@@ -252,6 +265,11 @@ export async function exportPersonalDataBackup(
       r.deletedAt === null && (r.customMealId === null || activeCustomMealIds.has(r.customMealId)),
   );
   const activeAllergyPreferences = allergyPreferencesAll.filter((r) => r.deletedAt === null);
+  const activeShoppingLists = shoppingListsAll.filter((r) => r.deletedAt === null);
+  const activeShoppingListIds = new Set(activeShoppingLists.map((l) => l.listId));
+  const activeShoppingListItems = shoppingListItemsAll.filter(
+    (r) => r.deletedAt === null && activeShoppingListIds.has(r.listId),
+  );
 
   const recordCounts: BackupFilePayload['recordCounts'] = {
     favourites: activeFavourites.length,
@@ -267,6 +285,8 @@ export async function exportPersonalDataBackup(
     preferences: 1,
     allergyPreferences: activeAllergyPreferences.length,
     notificationSettings: 1,
+    shoppingLists: activeShoppingLists.length,
+    shoppingListItems: activeShoppingListItems.length,
   };
 
   const payload: BackupFilePayload = {
@@ -294,6 +314,8 @@ export async function exportPersonalDataBackup(
       notificationSettings: [
         { ...notificationSettings, settingsId: NOTIFICATION_SETTINGS_SINGLETON_ID },
       ],
+      shoppingLists: activeShoppingLists,
+      shoppingListItems: activeShoppingListItems,
     },
   };
 
@@ -335,6 +357,8 @@ interface LiveSnapshot {
   preferences: PreferencesRecord[];
   allergyPreferences: AllergyPreferenceRecord[];
   notificationSettings: NotificationSettingsRecord[];
+  shoppingLists: ShoppingListRecord[];
+  shoppingListItems: ShoppingListItemRecord[];
 }
 
 async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSnapshot> {
@@ -352,6 +376,8 @@ async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSna
     preferences,
     allergyPreferences,
     notificationSettings,
+    shoppingLists,
+    shoppingListItems,
   ] = await Promise.all([
     database.favourites.toArray(),
     database.collections.toArray(),
@@ -366,6 +392,8 @@ async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSna
     database.preferences.toArray(),
     database.allergyPreferences.toArray(),
     database.notificationSettings.toArray(),
+    database.shoppingLists.toArray(),
+    database.shoppingListItems.toArray(),
   ]);
 
   return {
@@ -382,6 +410,8 @@ async function readLiveSnapshot(database: CookingBuddyDatabase): Promise<LiveSna
     preferences,
     allergyPreferences,
     notificationSettings,
+    shoppingLists,
+    shoppingListItems,
   };
 }
 
@@ -400,6 +430,8 @@ interface MergePlan {
     preferences: PreferencesRecord[];
     allergyPreferences: AllergyPreferenceRecord[];
     notificationSettings: NotificationSettingsRecord[];
+    shoppingLists: ShoppingListRecord[];
+    shoppingListItems: ShoppingListItemRecord[];
   };
   conflicts: BackupConflictItem[];
   perTableImported: Record<BackupTableName, number>;
@@ -429,6 +461,8 @@ function computeMergePlan(live: LiveSnapshot, staged: LiveSnapshot): MergePlan {
     preferences: [],
     allergyPreferences: [],
     notificationSettings: [],
+    shoppingLists: [],
+    shoppingListItems: [],
   };
 
   // 1. favourites (PK: recipeId)
@@ -790,6 +824,75 @@ function computeMergePlan(live: LiveSnapshot, staged: LiveSnapshot): MergePlan {
     perTableImported.notificationSettings += staged.notificationSettings.length;
   }
 
+  // 14. shoppingLists (PK: listId; SL-D9 max 6 active lists enforced in Merge)
+  const existingShoppingListIds = new Set(live.shoppingLists.map((r) => r.listId));
+  const availableActiveShoppingListIds = new Set(
+    live.shoppingLists.filter((r) => r.deletedAt === null).map((r) => r.listId),
+  );
+  let activeShoppingListCount = availableActiveShoppingListIds.size;
+  for (const row of staged.shoppingLists) {
+    if (existingShoppingListIds.has(row.listId)) {
+      conflicts.push({
+        table: 'shoppingLists',
+        recordId: row.listId,
+        reason: 'Local shopping list with the same ID already exists.',
+      });
+      perTableSkipped.shoppingLists += 1;
+    } else if (row.deletedAt === null && activeShoppingListCount >= MAX_ACTIVE_SHOPPING_LISTS) {
+      conflicts.push({
+        table: 'shoppingLists',
+        recordId: row.listId,
+        reason: `Maximum of ${MAX_ACTIVE_SHOPPING_LISTS} active shopping lists reached; skipped imported list.`,
+      });
+      perTableSkipped.shoppingLists += 1;
+    } else {
+      toInsert.shoppingLists.push(row);
+      perTableImported.shoppingLists += 1;
+      if (row.deletedAt === null) {
+        availableActiveShoppingListIds.add(row.listId);
+        activeShoppingListCount += 1;
+      }
+    }
+  }
+
+  // 15. shoppingListItems (PK: itemId; requires active parent shoppingList)
+  const existingShoppingItemIds = new Set(live.shoppingListItems.map((r) => r.itemId));
+  const maxPosByList = new Map<string, number>();
+  for (const existing of live.shoppingListItems) {
+    maxPosByList.set(
+      existing.listId,
+      Math.max(maxPosByList.get(existing.listId) ?? -1, existing.position),
+    );
+  }
+  const orderedStagedItems = [...staged.shoppingListItems].sort(
+    (a, b) => a.position - b.position || a.createdAt.localeCompare(b.createdAt),
+  );
+  for (const row of orderedStagedItems) {
+    if (existingShoppingItemIds.has(row.itemId)) {
+      conflicts.push({
+        table: 'shoppingListItems',
+        recordId: row.itemId,
+        reason: 'Local shopping list item with the same ID already exists.',
+      });
+      perTableSkipped.shoppingListItems += 1;
+    } else if (row.deletedAt === null && !availableActiveShoppingListIds.has(row.listId)) {
+      conflicts.push({
+        table: 'shoppingListItems',
+        recordId: row.itemId,
+        reason: `Parent shopping list "${row.listId}" is not active locally.`,
+      });
+      perTableSkipped.shoppingListItems += 1;
+    } else {
+      const hasExistingItemsInList = maxPosByList.has(row.listId);
+      const nextPos = hasExistingItemsInList
+        ? (maxPosByList.get(row.listId) ?? -1) + 1
+        : row.position;
+      maxPosByList.set(row.listId, Math.max(maxPosByList.get(row.listId) ?? -1, nextPos));
+      toInsert.shoppingListItems.push({ ...row, position: nextPos });
+      perTableImported.shoppingListItems += 1;
+    }
+  }
+
   return { toInsert, conflicts, perTableImported, perTableSkipped };
 }
 
@@ -808,6 +911,8 @@ function payloadToLiveSnapshot(payload: BackupFilePayload): LiveSnapshot {
     preferences: payload.data.preferences,
     allergyPreferences: payload.data.allergyPreferences,
     notificationSettings: payload.data.notificationSettings,
+    shoppingLists: payload.data.shoppingLists,
+    shoppingListItems: payload.data.shoppingListItems,
   };
 }
 
@@ -942,6 +1047,8 @@ export async function executeStagedBackupImport(
       database.preferences,
       database.allergyPreferences,
       database.notificationSettings,
+      database.shoppingLists,
+      database.shoppingListItems,
       database.recentlyDeleted,
     ];
 

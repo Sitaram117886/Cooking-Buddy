@@ -44,3 +44,11 @@ export {
   type UpdateNotificationSettingsInput,
   type UpdatePreferencesInput,
 } from './settingsRepository';
+export {
+  createShoppingListsRepository,
+  shoppingListsRepository,
+  type CreateShoppingListInput,
+  type CreateShoppingListItemInput,
+  type UpdateShoppingListInput,
+  type UpdateShoppingListItemInput,
+} from './shoppingListsRepository';

@@ -13,7 +13,7 @@ async function assertNoHorizontalOverflow(page: Page) {
 }
 
 test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
-  test('Desktop (1440x900): full Favourites, Collections (incl. duplicate name, collage, multi-add, Undo), Notes & Recipe Details sync, Private Ratings sync, History + linked sessionNotes, Unavailable resilience, and Shopping List Coming Soon', async ({
+  test('Desktop (1440x900): full Favourites, Collections (incl. duplicate name, collage, multi-add, Undo), Notes & Recipe Details sync, Private Ratings sync, History + linked sessionNotes, Unavailable resilience, and independent Shopping List', async ({
     page,
     browserName,
   }) => {
@@ -370,11 +370,10 @@ test.describe('Stage 8 — My Cookbook E2E Journeys', () => {
     await page.getByRole('tab', { name: /Favourites/i }).click();
     await expect(page.getByText('Recipe Unavailable')).toBeVisible();
 
-    // 7. Shopping List remains Coming Soon
+    // 7. Shopping List loads cleanly as an independent local-first feature
     await page.goto('/shopping-list');
-    await expect(
-      page.getByText(/Coming Soon\. Functional shopping lists are planned/i),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shopping List', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Create List/i }).first()).toBeVisible();
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

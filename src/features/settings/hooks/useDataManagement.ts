@@ -53,6 +53,8 @@ export const TABLE_DISPLAY_LABELS: Readonly<Record<SoftDeletableTableName, strin
   mealPlanEntries: 'Meal Plan Entry',
   customMeals: 'Custom Meal',
   allergyPreferences: 'Allergy Preference',
+  shoppingLists: 'Shopping List',
+  shoppingListItems: 'Shopping List Item',
 };
 
 function summarizeDeletedGroup(

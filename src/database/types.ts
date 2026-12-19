@@ -1,7 +1,8 @@
 export type IsoTimestamp = string;
 
 export const DATABASE_NAME = 'CookingBuddyDB';
-export const DATABASE_SCHEMA_VERSION = 1;
+export const DATABASE_SCHEMA_VERSION = 2;
+export const MAX_ACTIVE_SHOPPING_LISTS = 6;
 export const RECENTLY_DELETED_RETENTION_DAYS = 30;
 export const PREFERENCES_SINGLETON_ID = 'global_preferences';
 export const NOTIFICATION_SETTINGS_SINGLETON_ID = 'global_notification_settings';
@@ -18,7 +19,9 @@ export type SoftDeletableTableName =
   | 'sessionNotes'
   | 'mealPlanEntries'
   | 'customMeals'
-  | 'allergyPreferences';
+  | 'allergyPreferences'
+  | 'shoppingLists'
+  | 'shoppingListItems';
 
 export type RevisionedTableName = SoftDeletableTableName | 'preferences' | 'notificationSettings';
 
@@ -407,6 +410,31 @@ export interface DatabaseMetadataRecord {
   key: string;
   value: unknown;
   updatedAt: IsoTimestamp;
+}
+
+/** 17. shoppingLists (SL-D1, SL-D5, SL-D6, SL-D7, SL-D9) */
+export interface ShoppingListRecord {
+  listId: string;
+  name: string;
+  description: string | null;
+  createdAt: IsoTimestamp;
+  updatedAt: IsoTimestamp;
+  deletedAt: IsoTimestamp | null;
+  revision: number;
+}
+
+/** 18. shoppingListItems (SL-D1, SL-D4, SL-D6, SL-D7) */
+export interface ShoppingListItemRecord {
+  itemId: string;
+  listId: string;
+  name: string;
+  quantity: string | null;
+  isPurchased: boolean;
+  position: number;
+  createdAt: IsoTimestamp;
+  updatedAt: IsoTimestamp;
+  deletedAt: IsoTimestamp | null;
+  revision: number;
 }
 
 export interface DatabaseChangeEvent {

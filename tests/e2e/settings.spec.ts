@@ -68,7 +68,7 @@ test.describe('Stage 9 — Settings Hub, Preferences, Allergies, Timers, Backup 
     expect(pageErrors).toEqual([]);
   });
 
-  test('Desktop (1440x900): Cooking Preferences live effects, Allergies vs Dislikes (D02), Timer Settings (D03/D10), Backup Export/Import (D11/S9-D3/S9-D4), Recently Deleted, Two-step Reset, About & Privacy Policy, and Shopping List Coming Soon', async ({
+  test('Desktop (1440x900): Cooking Preferences live effects, Allergies vs Dislikes (D02), Timer Settings (D03/D10), Backup Export/Import (D11/S9-D3/S9-D4), Recently Deleted, Two-step Reset, About & Privacy Policy, and independent Shopping List', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -215,11 +215,10 @@ test.describe('Stage 9 — Settings Hub, Preferences, Allergies, Timers, Backup 
       /Zero External Transmission/i,
     );
 
-    // 6. Shopping List remains strictly Coming Soon
+    // 6. Shopping List loads cleanly after factory reset with empty state
     await page.goto('/shopping-list');
-    await expect(
-      page.getByText(/Coming Soon\. Functional shopping lists are planned/i),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shopping List', exact: true })).toBeVisible();
+    await expect(page.getByText(/No shopping lists yet/i)).toBeVisible();
 
     await assertNoHorizontalOverflow(page);
     expect(consoleErrors).toEqual([]);

@@ -35,9 +35,8 @@ test.describe('Stage 1 Foundation smoke checks', () => {
       })
       .click();
     await expect(page).toHaveURL(/\/shopping-list$/);
-    await expect(
-      page.getByText(/Coming Soon\. Functional shopping lists are planned/i),
-    ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Shopping List', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Create List/i }).first()).toBeVisible();
 
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page).toHaveURL(/\/settings$/);

@@ -19,13 +19,25 @@ describe('Application routing', () => {
     expect(screen.getByRole('navigation', { name: 'Primary navigation' })).toBeInTheDocument();
   });
 
-  it('renders Shopping List as Coming Soon only', async () => {
+  it('renders the independent Shopping List overview and detail not-found route', async () => {
     renderAt('/shopping-list');
 
     expect(await screen.findByRole('heading', { name: 'Shopping List' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Create List/i }).length).toBeGreaterThanOrEqual(
+      1,
+    );
+  });
+
+  it('renders Shopping List not-found state for unknown list IDs with a back link', async () => {
+    renderAt('/shopping-list/slist_missing_id');
+
     expect(
-      screen.getByText(/Coming Soon\. Functional shopping lists are planned/i),
+      await screen.findByRole('heading', { name: 'Shopping list not found' }),
     ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Back to Shopping Lists/i })).toHaveAttribute(
+      'href',
+      '/shopping-list',
+    );
   });
 
   it('renders Settings subpages with a back link to Settings', async () => {

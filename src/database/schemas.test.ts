@@ -13,6 +13,8 @@ import {
   personalRatingRecordSchema,
   preferencesRecordSchema,
   recentlyDeletedRecordSchema,
+  shoppingListItemRecordSchema,
+  shoppingListRecordSchema,
   softDeletableTableNameSchema,
   TEXT_LIMITS,
   validateOrThrow,
@@ -460,8 +462,8 @@ describe('database Zod validation schemas', () => {
     ).toThrow(ValidationError);
   });
 
-  it('restricts recentlyDeleted.originalTable strictly to the 11 soft-deletable tables', () => {
-    expect(softDeletableTableNameSchema.options).toHaveLength(11);
+  it('restricts recentlyDeleted.originalTable strictly to the 13 soft-deletable tables', () => {
+    expect(softDeletableTableNameSchema.options).toHaveLength(13);
     expect(() =>
       validateOrThrow(
         recentlyDeletedRecordSchema,
@@ -493,6 +495,76 @@ describe('database Zod validation schemas', () => {
           expiresAt: LATER,
         },
         'recentlyDeleted',
+      ),
+    ).toThrow(ValidationError);
+  });
+
+  it('validates shoppingListRecordSchema and shoppingListItemRecordSchema limits (SL-D4, SL-D5)', () => {
+    const validList = validateOrThrow(
+      shoppingListRecordSchema,
+      {
+        listId: 'slist_1',
+        name: '  Weekly Groceries  ',
+        description: null,
+        createdAt: NOW,
+        updatedAt: NOW,
+        deletedAt: null,
+        revision: 1,
+      },
+      'shoppingLists',
+    );
+    expect(validList.name).toBe('Weekly Groceries');
+
+    expect(() =>
+      validateOrThrow(
+        shoppingListRecordSchema,
+        {
+          listId: 'slist_empty',
+          name: '   ',
+          description: null,
+          createdAt: NOW,
+          updatedAt: NOW,
+          deletedAt: null,
+          revision: 1,
+        },
+        'shoppingLists',
+      ),
+    ).toThrow(ValidationError);
+
+    const validItem = validateOrThrow(
+      shoppingListItemRecordSchema,
+      {
+        itemId: 'sitem_1',
+        listId: 'slist_1',
+        name: 'Fresh Coriander',
+        quantity: null,
+        isPurchased: false,
+        position: 0,
+        createdAt: NOW,
+        updatedAt: NOW,
+        deletedAt: null,
+        revision: 1,
+      },
+      'shoppingListItems',
+    );
+    expect(validItem.quantity).toBeNull();
+
+    expect(() =>
+      validateOrThrow(
+        shoppingListItemRecordSchema,
+        {
+          itemId: 'sitem_long_qty',
+          listId: 'slist_1',
+          name: 'Rice',
+          quantity: 'x'.repeat(61),
+          isPurchased: false,
+          position: 0,
+          createdAt: NOW,
+          updatedAt: NOW,
+          deletedAt: null,
+          revision: 1,
+        },
+        'shoppingListItems',
       ),
     ).toThrow(ValidationError);
   });

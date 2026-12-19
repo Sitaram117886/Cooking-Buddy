@@ -54,6 +54,8 @@ const VALID_DATABASE_TABLES = new Set<string>([
   'recentlyDeleted',
   'backupMetadata',
   'databaseMetadata',
+  'shoppingLists',
+  'shoppingListItems',
 ]);
 
 const VALID_CHANGE_OPERATIONS = new Set<string>([

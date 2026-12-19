@@ -1,6 +1,12 @@
 // @vitest-environment node
+import Dexie from 'dexie';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createDatabase, SCHEMA_V1_STORES, type CookingBuddyDatabase } from './db';
+import {
+  createDatabase,
+  SCHEMA_V1_STORES,
+  SCHEMA_V2_STORES,
+  type CookingBuddyDatabase,
+} from './db';
 import { DATABASE_METADATA_KEYS, initializeDatabase, requestPersistentStorage } from './migrations';
 import {
   DATABASE_SCHEMA_VERSION,
@@ -25,13 +31,23 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
     }
   });
 
-  it('creates all 16 required tables with exact Blueprint §12 + D01 + D15 indexes', async () => {
+  it('creates all 18 required tables with exact Blueprint §12 + D01 + D15 + SL-D1 indexes', async () => {
     const db = makeTestDb('schema');
     await initializeDatabase(db, { initialBrowserNotificationPermission: 'default' });
 
     const tableNames = db.tables.map((t) => t.name).sort();
-    expect(tableNames).toHaveLength(16);
-    expect(tableNames).toEqual(Object.keys(SCHEMA_V1_STORES).sort());
+    expect(tableNames).toHaveLength(18);
+    expect(tableNames).toEqual(Object.keys(SCHEMA_V2_STORES).sort());
+
+    expect(db.shoppingLists.schema.primKey.name).toBe('listId');
+    expect(db.shoppingLists.schema.indexes.map((i) => i.name)).toEqual(
+      expect.arrayContaining(['name', 'deletedAt', 'updatedAt']),
+    );
+
+    expect(db.shoppingListItems.schema.primKey.name).toBe('itemId');
+    expect(db.shoppingListItems.schema.indexes.map((i) => i.name)).toEqual(
+      expect.arrayContaining(['listId', '[listId+position]', 'deletedAt']),
+    );
 
     expect(db.favourites.schema.primKey.name).toBe('recipeId');
     expect(db.favourites.schema.indexes.map((i) => i.name)).toEqual(['deletedAt']);
@@ -134,6 +150,65 @@ describe('CookingBuddyDatabase schema, initialization, and reopening', () => {
       DATABASE_METADATA_KEYS.browserNotificationPermission,
     );
     expect(permAfterReopen?.value).toBe('default');
+  });
+
+  it('migrates an existing Dexie v1 database cleanly to v2 without losing any legacy records', async () => {
+    const dbName = `CookingBuddyV1ToV2_${Date.now()}_${Math.random()}`;
+    const legacyV1 = new Dexie(dbName);
+    legacyV1.version(1).stores({ ...SCHEMA_V1_STORES });
+    await legacyV1.open();
+
+    const now = '2026-12-10T09:00:00.000Z';
+    await legacyV1.table('favourites').add({
+      recipeId: 'cb-in-00001',
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      revision: 1,
+    });
+    await legacyV1.table('collections').add({
+      collectionId: 'col_legacy_1',
+      name: 'Legacy Favorites',
+      description: 'Created on v1',
+      coverType: 'auto',
+      customCover: null,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+      revision: 1,
+    });
+    await legacyV1.table('databaseMetadata').put({
+      key: DATABASE_METADATA_KEYS.schemaVersion,
+      value: 1,
+      updatedAt: now,
+    });
+    legacyV1.close();
+
+    const upgraded = createDatabase(dbName);
+    openDbs.push(upgraded);
+    const init = await initializeDatabase(upgraded, {
+      now: '2026-12-19T12:00:00.000Z',
+      initialBrowserNotificationPermission: 'default',
+    });
+
+    expect(init.schemaVersion).toBe(2);
+    expect((await upgraded.favourites.get('cb-in-00001'))?.recipeId).toBe('cb-in-00001');
+    expect((await upgraded.collections.get('col_legacy_1'))?.name).toBe('Legacy Favorites');
+    expect((await upgraded.databaseMetadata.get(DATABASE_METADATA_KEYS.schemaVersion))?.value).toBe(
+      2,
+    );
+
+    // New v2 stores are immediately usable
+    await upgraded.shoppingLists.add({
+      listId: 'slist_migrated_1',
+      name: 'Weekend Market',
+      description: null,
+      createdAt: '2026-12-19T12:00:00.000Z',
+      updatedAt: '2026-12-19T12:00:00.000Z',
+      deletedAt: null,
+      revision: 1,
+    });
+    expect((await upgraded.shoppingLists.get('slist_migrated_1'))?.name).toBe('Weekend Market');
   });
 
   it('handles requestPersistentStorage granted, denied, and unsupported paths safely', async () => {

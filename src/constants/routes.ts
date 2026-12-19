@@ -9,6 +9,7 @@ export const ROUTES = {
   COOKBOOK: '/cookbook',
   COOKBOOK_COLLECTION: '/cookbook/collections/:collectionId',
   SHOPPING_LIST: '/shopping-list',
+  SHOPPING_LIST_DETAIL: '/shopping-list/:listId',
   SETTINGS: '/settings',
   SETTINGS_PREFERENCES: '/settings/preferences',
   SETTINGS_ALLERGIES: '/settings/allergies',
@@ -105,6 +106,10 @@ export function buildCookbookPath(tab?: CookbookTabId): string {
 
 export function buildCookbookCollectionPath(collectionId: string): string {
   return `/cookbook/collections/${encodeURIComponent(collectionId)}`;
+}
+
+export function buildShoppingListDetailPath(listId: string): string {
+  return `/shopping-list/${encodeURIComponent(listId)}`;
 }
 
 export function buildRecipeDetailsPath(
