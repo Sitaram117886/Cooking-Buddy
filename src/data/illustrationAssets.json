@@ -129,133 +129,169 @@
     "assetId": "food-010",
     "name": "Rajma, Kala Chana & Whole-Bean Curries",
     "altText": "Hand-drawn illustration of Rajma, Kala Chana & Whole-Bean Curries",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17476,
+      "w768": 50902
+    }
   },
   {
     "assetId": "food-011",
     "name": "Besan Gatte, Pitla & Gram-Flour Curries",
     "altText": "Hand-drawn illustration of Besan Gatte, Pitla & Gram-Flour Curries",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 13982,
+      "w768": 40216
+    }
   },
   {
     "assetId": "food-012",
     "name": "Malai Kofta & Creamy Nut Gravies",
     "altText": "Hand-drawn illustration of Malai Kofta & Creamy Nut Gravies",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16882,
+      "w768": 46500
+    }
   },
   {
     "assetId": "food-013",
     "name": "South Indian Coconut Stew, Avial & Kurma",
     "altText": "Hand-drawn illustration of South Indian Coconut Stew, Avial & Kurma",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18758,
+      "w768": 54892
+    }
   },
   {
     "assetId": "food-014",
     "name": "Rich Mixed-Veg & Onion-Tomato Masala Gravy",
     "altText": "Hand-drawn illustration of Rich Mixed-Veg & Onion-Tomato Masala Gravy",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16248,
+      "w768": 47766
+    }
   },
   {
     "assetId": "food-015",
     "name": "Spiced Mushroom & Peas Masala",
     "altText": "Hand-drawn illustration of Spiced Mushroom & Peas Masala",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17870,
+      "w768": 53228
+    }
   },
   {
     "assetId": "food-016",
     "name": "Dry Jeera Aloo & Roasted Potato Sabzi",
     "altText": "Hand-drawn illustration of Dry Jeera Aloo & Roasted Potato Sabzi",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20288,
+      "w768": 58944
+    }
   },
   {
     "assetId": "food-017",
     "name": "Dum Aloo & Potato-Tomato Gravy",
     "altText": "Hand-drawn illustration of Dum Aloo & Potato-Tomato Gravy",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15198,
+      "w768": 43132
+    }
   },
   {
     "assetId": "food-018",
     "name": "Bhindi Masala & Okra Stir-Fry",
     "altText": "Hand-drawn illustration of Bhindi Masala & Okra Stir-Fry",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20484,
+      "w768": 61290
+    }
   },
   {
     "assetId": "food-019",
     "name": "Green Beans, Cabbage & Coconut Poriyal / Thoran",
     "altText": "Hand-drawn illustration of Green Beans, Cabbage & Coconut Poriyal / Thoran",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18646,
+      "w768": 55706
+    }
   },
   {
     "assetId": "food-020",
     "name": "Sauteed Leafy Greens (Methi, Spinach & Keerai Sabzi)",
     "altText": "Hand-drawn illustration of Sauteed Leafy Greens (Methi, Spinach & Keerai Sabzi)",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20182,
+      "w768": 56222
+    }
   },
   {
     "assetId": "food-021",
     "name": "Aloo Gobi & Spiced Cauliflower Florets",
     "altText": "Hand-drawn illustration of Aloo Gobi & Spiced Cauliflower Florets",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18380,
+      "w768": 52654
+    }
   },
   {
     "assetId": "food-022",
