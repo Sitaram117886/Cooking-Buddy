@@ -1,6 +1,6 @@
 # Cooking Buddy
 
-**Your friendly companion in the kitchen.**
+**A Buddy to Help. A Chef to Discover.**
 
 Cooking Buddy is an Indian-first, responsive web application that helps people discover recipes, use available ingredients, and cook with clear, practical guidance. It also supports international recipes.
 

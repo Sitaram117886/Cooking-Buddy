@@ -194,7 +194,7 @@ export function FilterControls({
           placeholder="Filter cuisines…"
           value={cuisineFilterText}
           onChange={(e) => setCuisineFilterText(e.target.value)}
-          className="min-h-10 w-full rounded-[var(--radius-sm)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] px-2.5 py-1.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)]"
+          className="cb-glass-surface min-h-10 w-full rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] focus:border-[var(--color-accent-primary)] focus:bg-[var(--cb-glass-bg-strong)] focus:ring-2 focus:ring-[var(--color-accent-primary)]/20 focus:outline-none"
         />
         <div className="space-y-1">
           {visibleCuisines.map((opt) => {

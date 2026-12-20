@@ -328,10 +328,10 @@ export function SearchPage() {
                   role="status"
                   aria-busy="true"
                   aria-label="Loading search results"
-                  className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+                  className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
                 >
                   {Array.from({ length: 6 }, (_, i) => (
-                    <RecipeCardSkeleton key={i} />
+                    <RecipeCardSkeleton key={i} variant="mobile-grid" />
                   ))}
                 </div>
               ) : (
@@ -378,7 +378,10 @@ export function SearchPage() {
                     />
                   ) : (
                     <>
-                      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                      <div
+                        data-testid="search-results-grid"
+                        className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
+                      >
                         {visibleRecipes.map((recipe) => {
                           const allergy = evaluateCardAllergy(recipe, allergies, allergenNameMap);
                           return (
@@ -394,11 +397,13 @@ export function SearchPage() {
                               allergyIndicator={allergy.status}
                               allergyLabel={allergy.label}
                               metaNote={recipe.isDietLikeCourse ? undefined : recipe.courseDisplay}
+                              mobileCompactGrid
                               action={
                                 <FavouriteButton
                                   recipeName={recipe.name}
                                   isFavourite={isFavourite(recipe.recipeId)}
                                   isPending={isPending(recipe.recipeId)}
+                                  compactOnMobile
                                   onToggle={() =>
                                     void toggleFavourite(recipe.recipeId, recipe.name)
                                   }

@@ -157,4 +157,45 @@ describe('RecipeCard (Standard & Compact variants)', () => {
       await screen.findByRole('heading', { name: 'Recipe Detail Destination' }),
     ).toBeInTheDocument();
   });
+
+  it('renders mobileCompactGrid four-part layout with isolated FavouriteButton and allergy badge preservation (UX-D6)', async () => {
+    const user = userEvent.setup();
+    const onToggleFav = vi.fn();
+
+    const { container } = render(
+      <MemoryRouter>
+        <RecipeCard
+          recipeId="cb-in-00001"
+          name="Masala Karela Recipe"
+          cuisineDisplay="Indian"
+          totalTimeMins={45}
+          difficulty="Medium"
+          to="/recipes/cb-in-00001"
+          allergyIndicator="conflict"
+          allergyLabel="Contains Dairy"
+          mobileCompactGrid
+          action={
+            <FavouriteButton
+              recipeName="Masala Karela Recipe"
+              isFavourite={false}
+              compactOnMobile
+              onToggle={onToggleFav}
+            />
+          }
+        />
+      </MemoryRouter>,
+    );
+
+    expect(container.querySelector('article')).toHaveAttribute('data-mobile-compact-card', 'true');
+    expect(screen.getByRole('link', { name: 'Masala Karela Recipe' })).toHaveAttribute(
+      'href',
+      '/recipes/cb-in-00001',
+    );
+    expect(screen.getByText('Contains Dairy')).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Save Masala Karela Recipe to favourites' }),
+    );
+    expect(onToggleFav).toHaveBeenCalledTimes(1);
+  });
 });

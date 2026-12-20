@@ -19,11 +19,42 @@ export function Skeleton({ variant = 'text', className }: SkeletonProps) {
 }
 
 export interface RecipeCardSkeletonProps {
-  variant?: 'standard' | 'compact';
+  variant?: 'standard' | 'compact' | 'mobile-grid';
   className?: string;
 }
 
 export function RecipeCardSkeleton({ variant = 'standard', className }: RecipeCardSkeletonProps) {
+  if (variant === 'mobile-grid') {
+    return (
+      <Surface
+        variant="card"
+        padding="none"
+        radius="lg"
+        aria-hidden="true"
+        className={cn(
+          'grid grid-cols-[52px_minmax(0,1fr)] gap-2 overflow-hidden p-2.5 sm:block sm:p-0',
+          className,
+        )}
+      >
+        <div className="w-[52px] sm:w-full sm:p-3 sm:pb-0">
+          <Skeleton variant="rect" className="aspect-square h-auto w-full sm:aspect-[4/3]" />
+        </div>
+        <div className="space-y-1.5 sm:space-y-3 sm:p-4">
+          <div className="hidden gap-2 sm:flex">
+            <Skeleton className="h-5 w-16 rounded-[var(--radius-pill)]" />
+            <Skeleton className="h-5 w-14 rounded-[var(--radius-pill)]" />
+          </div>
+          <Skeleton className="h-4 w-full sm:h-5 sm:w-4/5" />
+          <Skeleton className="h-3.5 w-2/3 sm:h-4 sm:w-1/3" />
+        </div>
+        <div className="col-span-2 flex items-center justify-between border-t border-[var(--color-border-subtle)]/60 pt-1.5 sm:hidden">
+          <Skeleton className="h-3 w-12" />
+          <Skeleton className="h-4 w-10 rounded-[var(--radius-pill)]" />
+        </div>
+      </Surface>
+    );
+  }
+
   if (variant === 'compact') {
     return (
       <Surface

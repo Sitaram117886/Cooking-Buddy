@@ -306,4 +306,34 @@ describe('Stage 9 Unit 2 — MealPlannerPage (S9-D1, S9-UI-1, D09)', () => {
       within(lunchSection).findByText('Homemade Curd Rice'),
     ).resolves.toBeInTheDocument();
   });
+
+  it('scrolls the mobile weekday bar only as much as necessary when a clipped day is selected (UX-D4)', async () => {
+    const user = userEvent.setup();
+    renderPlanner();
+
+    const tablist = await screen.findByRole('tablist', { name: /Days of the week/i });
+    const scrollToSpy = vi.fn();
+    Object.defineProperty(tablist, 'scrollWidth', { configurable: true, value: 640 });
+    Object.defineProperty(tablist, 'clientWidth', { configurable: true, value: 360 });
+    Object.defineProperty(tablist, 'scrollLeft', { configurable: true, writable: true, value: 0 });
+    Object.defineProperty(tablist, 'scrollTo', { configurable: true, value: scrollToSpy });
+
+    const tabs = within(tablist).getAllByRole('tab');
+    tabs.forEach((tab, idx) => {
+      Object.defineProperty(tab, 'offsetLeft', { configurable: true, value: idx * 90 });
+      Object.defineProperty(tab, 'offsetWidth', { configurable: true, value: 84 });
+    });
+
+    // Click Friday (index 4: offsetLeft=360, tabRight=444 > clientWidth 360 - 8 = 352)
+    const fridayTab = tabs[4]!;
+    await user.click(fridayTab);
+    expect(fridayTab).toHaveAttribute('aria-selected', 'true');
+    // Minimal scroll = tabRight (444) - clientWidth (360) + edgePad (8) = 92 (NOT force-centred)
+    expect(scrollToSpy).toHaveBeenCalledWith(expect.objectContaining({ left: 92 }));
+
+    // When tab is already fully visible (e.g., Tuesday offsetLeft=90..174 within scrollLeft=0..360), no scroll occurs
+    scrollToSpy.mockClear();
+    await user.click(tabs[1]!);
+    expect(scrollToSpy).not.toHaveBeenCalled();
+  });
 });

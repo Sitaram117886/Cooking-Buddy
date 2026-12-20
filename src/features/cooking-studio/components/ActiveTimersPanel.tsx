@@ -54,9 +54,10 @@ export function ActiveTimersPanel({
 
   return (
     <aside
+      id="cooking-active-timers"
       aria-label="Active timers"
       data-testid="active-timers-panel"
-      className="cb-studio-panel-enter space-y-3"
+      className="cb-studio-panel-enter scroll-mt-20 space-y-3"
     >
       <Surface variant="card" className="space-y-3 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -91,7 +92,7 @@ export function ActiveTimersPanel({
                 data-testid={`active-timer-card-${timer.timerId}`}
                 data-timer-status={timer.status}
                 data-timer-expired={isExpired ? 'true' : 'false'}
-                className={`cb-studio-panel-enter space-y-2.5 rounded-[var(--radius-md)] border-2 p-3 transition-colors ${
+                className={`cb-studio-panel-enter scroll-mt-20 space-y-2.5 rounded-[var(--radius-md)] border-2 p-3 transition-colors ${
                   isExpired
                     ? 'cb-task-expired-glow'
                     : isRunning

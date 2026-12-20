@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { Link, Outlet, ScrollRestoration, useMatch } from 'react-router';
+import { Home } from 'lucide-react';
 import { LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
 import {
   ActiveCookingSessionBar,
@@ -8,7 +9,7 @@ import {
   ProfileSettingsButton,
 } from '@/components/navigation';
 import { Container } from '@/components/ui';
-import { APP_NAME, APP_TAGLINE } from '@/constants/app';
+import { APP_NAME } from '@/constants/app';
 import { ROUTES } from '@/constants/routes';
 import { useActiveCookingSession } from '@/hooks/useActiveCookingSession';
 
@@ -45,16 +46,24 @@ export function RootLayout() {
             <span className="font-[family-name:var(--font-heading)] text-xl font-bold tracking-tight sm:text-2xl">
               {APP_NAME}
             </span>
-            <span className="hidden text-xs text-[var(--color-text-muted)] xl:inline">
-              {APP_TAGLINE}
-            </span>
           </Link>
 
           <div className="order-3 hidden w-full min-w-0 sm:block lg:order-2 lg:w-auto">
             <DesktopTopNav />
           </div>
 
-          <div className="order-2 flex shrink-0 items-center lg:order-3">
+          <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
+            {isCookingStudio && (
+              <Link
+                to={ROUTES.EXPLORE}
+                aria-label="Home"
+                title="Home"
+                data-testid="cooking-studio-mobile-home-button"
+                className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] text-[var(--color-text-secondary)] no-underline transition-colors duration-[var(--motion-fast)] ease-[var(--motion-ease-organic)] hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)] sm:hidden"
+              >
+                <Home className="h-5 w-5" aria-hidden="true" />
+              </Link>
+            )}
             <ProfileSettingsButton />
           </div>
         </Container>
@@ -69,11 +78,11 @@ export function RootLayout() {
       </main>
 
       {!isCookingStudio && (
-        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-nav)] flex flex-col">
+        <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[var(--z-nav)] flex flex-col gap-2 sm:gap-0">
           {showActiveCookingBar && activeCookingSession && (
             <ActiveCookingSessionBar session={activeCookingSession} />
           )}
-          <MobileBottomNav className="pointer-events-auto static inset-x-auto bottom-auto" />
+          <MobileBottomNav className="static inset-x-auto bottom-auto" />
         </div>
       )}
       <ScrollRestoration />

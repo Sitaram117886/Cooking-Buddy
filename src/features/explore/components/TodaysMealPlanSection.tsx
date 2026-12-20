@@ -122,7 +122,7 @@ export function TodaysMealPlanSection({
     <PageSection
       id="todays-meal-plan"
       title="Today's Meal Plan"
-      description={`${todayLabel}, ${todayDisplayDate} · Read-only snapshot from your weekly Meal Planner`}
+      description={`${todayLabel}, ${todayDisplayDate}`}
       actions={
         <Link
           to={ROUTES.MEAL_PLANNER}

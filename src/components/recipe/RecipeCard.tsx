@@ -23,6 +23,12 @@ export interface RecipeCardProps {
   allergyLabel?: string;
   metaNote?: string;
   action?: ReactNode;
+  /** Enables compact 2-column four-part layout strictly on mobile (<640px) while keeping desktop unchanged (UX-D6). */
+  mobileCompactGrid?: boolean;
+  /** Optional mobile-only bottom-left detail slot when `mobileCompactGrid` is true. */
+  mobileBottomLeft?: ReactNode;
+  /** Optional mobile-only bottom-right detail slot when `mobileCompactGrid` is true. */
+  mobileBottomRight?: ReactNode;
   className?: string;
 }
 
@@ -62,6 +68,9 @@ export function RecipeCard({
   allergyLabel,
   metaNote,
   action,
+  mobileCompactGrid = false,
+  mobileBottomLeft,
+  mobileBottomRight,
   className,
 }: RecipeCardProps) {
   const timeText = formatDurationMinutes(totalTimeMins);
@@ -148,6 +157,94 @@ export function RecipeCard({
           </div>
 
           {action && <div className="relative z-10 shrink-0">{action}</div>}
+        </Surface>
+      </article>
+    );
+  }
+
+  if (mobileCompactGrid) {
+    return (
+      <article className={cn('h-full', className)} data-mobile-compact-card="true">
+        <Surface
+          variant="card"
+          padding="none"
+          radius="lg"
+          className={cn(
+            'grid h-full grid-cols-[52px_minmax(0,1fr)] grid-rows-[auto_1fr] gap-x-2 gap-y-2 overflow-hidden p-2.5 sm:flex sm:flex-col sm:gap-0 sm:p-0',
+            interactiveSurfaceClasses,
+          )}
+        >
+          {/* Top-left on mobile (52x52 square) | Full-width 4:3 image on sm+ */}
+          <div className="w-[52px] shrink-0 sm:w-full sm:p-3 sm:pb-0">
+            <RecipeIllustration
+              recipeId={recipeId}
+              placeholderKey={placeholderKey}
+              aspectRatio="4/3"
+              className="aspect-square rounded-[var(--radius-sm)] sm:aspect-[4/3] sm:rounded-[var(--radius-md)]"
+            />
+          </div>
+
+          {/* Top-right on mobile (2-line recipe title) | Desktop badges + title on sm+ */}
+          <div className="min-w-0 sm:px-4 sm:pt-4">
+            <div className="hidden flex-wrap items-center gap-1.5 sm:mb-2 sm:flex">
+              <Badge tone="neutral">{cuisineDisplay}</Badge>
+              {difficulty && <Badge tone={getDifficultyTone(difficulty)}>{difficulty}</Badge>}
+            </div>
+
+            <h3 className="text-[13px] leading-snug font-semibold sm:text-lg">{titleElement}</h3>
+          </div>
+
+          {/* Bottom row on mobile (bottom-left detail | bottom-right detail + compact Favourite)
+              and standard desktop footer + top-right Favourite overlay on sm+ */}
+          <div className="col-span-2 flex flex-col justify-end gap-1.5 self-end sm:flex-1 sm:self-stretch sm:px-4 sm:pt-3 sm:pb-4">
+            <div className="flex items-center justify-between gap-1.5 border-t border-[var(--color-border-subtle)]/70 pt-1.5 sm:border-t-0 sm:pt-0">
+              <div className="flex min-w-0 items-center text-[11px] font-medium text-[var(--color-text-secondary)] sm:hidden">
+                {mobileBottomLeft ?? (
+                  <span className="inline-flex items-center gap-1 truncate">
+                    <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{timeText}</span>
+                  </span>
+                )}
+              </div>
+
+              <div className="hidden items-center justify-between gap-2 text-xs font-medium text-[var(--color-text-secondary)] sm:flex sm:w-full">
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  {timeText}
+                </span>
+                {metaNote && (
+                  <span className="truncate text-[var(--color-text-muted)]">{metaNote}</span>
+                )}
+              </div>
+
+              <div className="flex shrink-0 items-center gap-1">
+                <div className="flex items-center gap-1 sm:hidden">
+                  {mobileBottomRight ??
+                    (difficulty ? (
+                      <Badge
+                        tone={getDifficultyTone(difficulty)}
+                        className="px-1.5 py-0 text-[10px]"
+                      >
+                        {difficulty}
+                      </Badge>
+                    ) : (
+                      <span className="max-w-[4.5rem] truncate text-[10px] text-[var(--color-text-muted)]">
+                        {cuisineDisplay}
+                      </span>
+                    ))}
+                </div>
+                {action && (
+                  <div className="relative z-10 shrink-0 sm:absolute sm:top-5 sm:right-5">
+                    {action}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {allergyBadge && (
+              <div className="pt-0.5 [&_span]:text-[10px] sm:[&_span]:text-xs">{allergyBadge}</div>
+            )}
+          </div>
         </Surface>
       </article>
     );

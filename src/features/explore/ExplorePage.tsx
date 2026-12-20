@@ -40,7 +40,9 @@ export function ExplorePage() {
   const { isFavourite, isPending, toggleFavourite } = useFavourites();
 
   const [heroQuery, setHeroQuery] = useState('');
+  const [isHeroSearchFocused, setIsHeroSearchFocused] = useState(false);
   const [activeQuickBucket, setActiveQuickBucket] = useState<QuickEasyExploreBucket>('under_15');
+  const isHeroSearchExpanded = isHeroSearchFocused || heroQuery.length > 0;
 
   const allergenNameMap = useMemo(() => {
     if (!catalogue.bundle) return undefined;
@@ -77,27 +79,39 @@ export function ExplorePage() {
 
   return (
     <div className="pb-6">
-      {/* Section 1: Hero + Search (Blueprint §5.1) */}
-      <section aria-labelledby="explore-hero-heading" className="pt-6 pb-4 sm:pt-10 sm:pb-6">
+      {/* Section 1: Hero + Search (Blueprint §5.1; UX-D1, UX-D2, UX-D7) */}
+      <section aria-labelledby="explore-hero-heading" className="pt-4 pb-4 sm:pt-12 sm:pb-8">
         <Container>
-          <Surface variant="hero" padding="lg" radius="xl" className="space-y-5">
-            <div className="max-w-2xl space-y-2.5">
-              <p className="text-xs font-semibold tracking-wider text-[var(--color-accent-primary-hover)] uppercase">
-                Indian-first kitchen companion
-              </p>
-              <h1 id="explore-hero-heading" className="text-3xl font-semibold sm:text-5xl">
+          <div className="mx-auto flex max-w-4xl flex-col items-center space-y-4 sm:space-y-6">
+            <div className="space-y-2 text-center">
+              <h1
+                id="explore-hero-heading"
+                className="sr-only sm:not-sr-only sm:block sm:text-5xl sm:font-semibold sm:tracking-tight"
+              >
                 {APP_NAME}
               </h1>
-              <p className="text-sm text-[var(--color-text-secondary)] sm:text-lg">
-                {APP_TAGLINE} Search across{' '}
-                {catalogue.bundle
-                  ? `${catalogue.bundle.searchIndex.recipeCount.toLocaleString()} curated recipes`
-                  : 'our curated recipe catalogue'}{' '}
-                by dish name, ingredient, Hindi or English alias, or regional cuisine.
+              <p
+                data-testid="explore-hero-tagline"
+                className="hidden text-base font-medium text-[var(--color-text-secondary)] sm:block sm:text-lg"
+              >
+                {APP_TAGLINE}
               </p>
             </div>
 
-            <div className="max-w-2xl">
+            <div
+              data-testid="hero-search-container"
+              data-expanded={isHeroSearchExpanded ? 'true' : 'false'}
+              onFocus={() => setIsHeroSearchFocused(true)}
+              onBlur={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+                  setIsHeroSearchFocused(false);
+                }
+              }}
+              className={cn(
+                'mx-auto w-full transition-[max-width] duration-[var(--motion-normal)] ease-[var(--motion-ease-organic)] motion-reduce:transition-none',
+                isHeroSearchExpanded ? 'sm:max-w-3xl' : 'sm:max-w-md',
+              )}
+            >
               <GlobalSearchBox
                 value={heroQuery}
                 onChange={setHeroQuery}
@@ -113,7 +127,7 @@ export function ExplorePage() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-0.5">
               <Link
                 to={ROUTES.WHAT_CAN_I_COOK}
                 className="inline-flex min-h-11 items-center gap-2 rounded-[var(--radius-md)] bg-[var(--color-accent-primary)] px-5 py-2.5 text-sm font-medium text-[var(--color-text-on-accent)] no-underline shadow-[var(--shadow-subtle)] transition-colors hover:bg-[var(--color-accent-primary-hover)]"
@@ -129,7 +143,7 @@ export function ExplorePage() {
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
-          </Surface>
+          </div>
         </Container>
       </section>
 
@@ -219,11 +233,7 @@ export function ExplorePage() {
           </PageSection>
 
           {/* Section 4: Featured Collections — vertical grid, not carousel (Blueprint §5.1, S4-D3) */}
-          <PageSection
-            id="featured-collections"
-            title="Featured Collections"
-            description="Curated collections built directly from verified catalogue cuisines, courses, and cooking times."
-          >
+          <PageSection id="featured-collections" title="Featured Collections">
             {catalogue.status === 'loading' ? (
               <div
                 role="status"

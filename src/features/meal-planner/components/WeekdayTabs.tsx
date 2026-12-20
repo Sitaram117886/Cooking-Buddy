@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, type KeyboardEvent } from 'react';
 import type { MealPlanDay } from '@/database';
 import { ORDERED_WEEKDAYS, type LocalWeekdayDateEntry } from '@/services/meal-planner';
 
@@ -19,7 +19,55 @@ export function WeekdayTabs({
   countByDay,
   onSelectDay,
 }: WeekdayTabsProps) {
+  const tablistRef = useRef<HTMLDivElement | null>(null);
   const buttonRefs = useRef<Partial<Record<MealPlanDay, HTMLButtonElement | null>>>({});
+  const hasMountedRef = useRef(false);
+
+  // UX-D4: On mobile horizontal overflow, scroll the selected day into view only as much
+  // as necessary (do not force-centre), preserving surrounding weekdays and zero vertical jump.
+  useEffect(() => {
+    const container = tablistRef.current;
+    const activeTab = buttonRefs.current[selectedDay];
+    if (!container || !activeTab) {
+      hasMountedRef.current = true;
+      return;
+    }
+
+    if (container.scrollWidth > container.clientWidth) {
+      const edgePad = 8;
+      const tabLeft = activeTab.offsetLeft;
+      const tabRight = tabLeft + activeTab.offsetWidth;
+      const viewLeft = container.scrollLeft;
+      const viewRight = viewLeft + container.clientWidth;
+
+      let targetLeft: number | null = null;
+      if (tabLeft < viewLeft + edgePad) {
+        targetLeft = Math.max(0, tabLeft - edgePad);
+      } else if (tabRight > viewRight - edgePad) {
+        targetLeft = Math.min(
+          container.scrollWidth - container.clientWidth,
+          tabRight - container.clientWidth + edgePad,
+        );
+      }
+
+      if (targetLeft !== null && Math.abs(targetLeft - viewLeft) > 1) {
+        const prefersReducedMotion =
+          typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const behavior: ScrollBehavior =
+          !hasMountedRef.current || prefersReducedMotion ? 'auto' : 'smooth';
+
+        if (typeof container.scrollTo === 'function') {
+          container.scrollTo({ left: targetLeft, behavior });
+        } else {
+          container.scrollLeft = targetLeft;
+        }
+      }
+    }
+
+    hasMountedRef.current = true;
+  }, [selectedDay]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, currentIndex: number) => {
     let targetIndex: number | null = null;
@@ -42,9 +90,10 @@ export function WeekdayTabs({
 
   return (
     <div
+      ref={tablistRef}
       role="tablist"
       aria-label="Days of the week"
-      className="flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-7 sm:overflow-visible sm:pb-0"
+      className="relative flex gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-7 sm:overflow-visible sm:pb-0"
     >
       {weekEntries.map((item, index) => {
         const isSelected = item.day === selectedDay;

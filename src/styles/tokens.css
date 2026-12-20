@@ -131,8 +131,16 @@
   --motion-normal: 240ms;
   --motion-ease-organic: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /* Warm-ivory glassmorphism tokens (strictly derived from approved D08 palette) */
+  --cb-glass-bg: rgba(255, 253, 249, 0.72);
+  --cb-glass-bg-strong: rgba(255, 253, 249, 0.86);
+  --cb-glass-border: rgba(45, 30, 23, 0.16);
+  --cb-glass-highlight: rgba(255, 255, 255, 0.72);
+  --cb-glass-shadow: 0 4px 16px rgba(45, 30, 23, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  --cb-glass-nav-shadow: 0 8px 28px rgba(45, 30, 23, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.78);
+
   --content-max-width: 80rem; /* 1280px */
-  --mobile-nav-height: 4.5rem; /* 72px */
+  --mobile-nav-height: 5rem; /* 80px (accounts for floating glass pill bottom nav + margin) */
   --active-cooking-bar-height: 4rem; /* 64px */
   --z-nav: 30;
   --z-overlay: 50;

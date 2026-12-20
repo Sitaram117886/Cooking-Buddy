@@ -5,6 +5,8 @@ export { CompletionCelebration } from './CompletionCelebration';
 export { CookingIngredientsPanel } from './CookingIngredientsPanel';
 export { BROWSER_CLOSE_PAUSE_NOTICE, CookingStudioHeader } from './CookingStudioHeader';
 export { CrossTabLockBanner } from './CrossTabLockBanner';
+export { FloatingMobileTimerIndicator } from './FloatingMobileTimerIndicator';
+export { MAX_VISIBLE_FLOATING_TIMERS, selectActiveFloatingTimers } from './floatingTimerQueue';
 export { InstructionLadder } from './InstructionLadder';
 export { InstructionWorkspace } from './InstructionWorkspace';
 export { PreparationScreen } from './PreparationScreen';

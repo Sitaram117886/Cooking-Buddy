@@ -246,4 +246,66 @@ describe('ExplorePage (Blueprint §5.1 + Stage 9 S9-UI-2)', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('2,017 recipes')).toBeInTheDocument();
   });
+
+  it('displays official tagline, removes approved explanatory copy, and expands/collapses hero search per UX-D1..UX-D3', async () => {
+    mockRealCatalogueFetch();
+    const user = userEvent.setup();
+    const db = createDatabase(`cb-explore-ux-${Math.random().toString(36).slice(2, 10)}`);
+    const notifier = new CrossTabChangeNotifier({
+      channelName: `cb-explore-ux-chan-${Math.random().toString(36).slice(2)}`,
+    });
+    await initializeDatabase(db);
+
+    try {
+      render(
+        <MemoryRouter>
+          <DatabaseProvider database={db} notifier={notifier}>
+            <ExplorePage />
+          </DatabaseProvider>
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByText('2,017 recipes')).toBeInTheDocument();
+
+      // UX-D1: Official tagline displayed; older tagline & eyebrow removed
+      expect(screen.getByTestId('explore-hero-tagline')).toHaveTextContent(
+        'A Buddy to Help. A Chef to Discover.',
+      );
+      expect(screen.queryByText(/Your friendly companion in the kitchen/i)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Indian-first kitchen companion/i)).not.toBeInTheDocument();
+
+      // UX-D3: Approved explanatory strings removed
+      expect(
+        screen.queryByText(/Read-only snapshot from your weekly Meal Planner/i),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByText(/Curated collections built directly from verified catalogue/i),
+      ).not.toBeInTheDocument();
+
+      // UX-D2: Expand on focus, stay expanded while text exists after blur, collapse only when empty & unfocused
+      const heroContainer = screen.getByTestId('hero-search-container');
+      const searchInput = screen.getByRole('combobox', { name: 'Search recipes' });
+
+      expect(heroContainer).toHaveAttribute('data-expanded', 'false');
+      await user.click(searchInput);
+      expect(heroContainer).toHaveAttribute('data-expanded', 'true');
+
+      // Type text and blur -> stays expanded and preserves entered text
+      await user.type(searchInput, 'paneer');
+      await user.tab();
+      await user.tab();
+      expect(searchInput).toHaveValue('paneer');
+      expect(heroContainer).toHaveAttribute('data-expanded', 'true');
+
+      // Clear text and blur -> collapses back to compact width
+      await user.click(screen.getByRole('button', { name: 'Clear search' }));
+      await user.tab();
+      expect(searchInput).toHaveValue('');
+      expect(heroContainer).toHaveAttribute('data-expanded', 'false');
+    } finally {
+      notifier.close();
+      db.close();
+      await db.delete();
+    }
+  });
 });

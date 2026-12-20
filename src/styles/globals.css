@@ -75,6 +75,30 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Warm-ivory glassmorphism surface (UX-D7 search bars & UX-D8 mobile floating glass-pill nav) */
+.cb-glass-surface {
+  background-color: var(--cb-glass-bg);
+  border-color: var(--cb-glass-border);
+  box-shadow: var(--cb-glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.cb-glass-nav {
+  background-color: var(--cb-glass-bg-strong);
+  border-color: var(--cb-glass-border);
+  box-shadow: var(--cb-glass-nav-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cb-glass-surface,
+  .cb-glass-nav {
+    background-color: var(--color-surface-elevated);
+  }
+}
+
 /* Cooking Studio: Per-task Neon-Blue Timer Expiry Glow (0.5s brighten / 0.5s soften) */
 @keyframes cb-neon-blue-pulse {
   0%,

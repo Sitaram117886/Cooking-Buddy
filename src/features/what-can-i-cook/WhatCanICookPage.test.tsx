@@ -354,4 +354,41 @@ describe('WhatCanICookPage (Blueprint §5.3, §7.1–§7.3; S5-D1..S5-D6)', () =
     // Zero React updater purity warnings or errors under StrictMode (AUD2-01)
     expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
+
+  it('starts all mobile categories collapsed by default and supports independent expand/collapse per category', async () => {
+    mockRealCatalogueFetch();
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={['/what-can-i-cook']}>
+        <WhatCanICookPage />
+      </MemoryRouter>,
+    );
+
+    const mobileAccordion = await screen.findByTestId('mobile-category-accordion');
+    const toggleButtons = within(mobileAccordion).getAllByRole('button');
+    expect(toggleButtons.length).toBeGreaterThanOrEqual(2);
+
+    // Every mobile category starts collapsed by default
+    for (const btn of toggleButtons) {
+      expect(btn).toHaveAttribute('aria-expanded', 'false');
+    }
+
+    // Expanding two categories independently keeps both open simultaneously
+    const firstCatBtn = toggleButtons[0]!;
+    const secondCatBtn = toggleButtons[1]!;
+
+    await user.click(firstCatBtn);
+    expect(firstCatBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(secondCatBtn).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(secondCatBtn);
+    expect(firstCatBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(secondCatBtn).toHaveAttribute('aria-expanded', 'true');
+
+    // Collapsing the first leaves the second expanded independently
+    await user.click(firstCatBtn);
+    expect(firstCatBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(secondCatBtn).toHaveAttribute('aria-expanded', 'true');
+  });
 });

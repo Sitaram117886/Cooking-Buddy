@@ -8,6 +8,7 @@ export interface SearchInputProps {
   onSubmit?: (value: string) => void;
   onClear?: () => void;
   onFocus?: () => void;
+  onBlur?: () => void;
   variant?: 'global' | 'compact';
   label?: string;
   showLabel?: boolean;
@@ -32,6 +33,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     onSubmit,
     onClear,
     onFocus,
+    onBlur,
     variant = 'global',
     label = 'Search recipes',
     showLabel = false,
@@ -54,16 +56,19 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     onSubmit?.(value);
   };
 
-  const handleClear = () => {
+  const handleClear = (focusInput = false) => {
     onChange('');
     onClear?.();
+    if (focusInput && typeof document !== 'undefined') {
+      document.getElementById(inputId)?.focus();
+    }
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape' && value.length > 0) {
       event.preventDefault();
       event.stopPropagation();
-      handleClear();
+      handleClear(false);
     }
   };
 
@@ -85,10 +90,10 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
 
       <div
         className={cn(
-          'relative flex items-center border bg-[var(--color-surface-elevated)] transition-colors duration-[var(--motion-fast)] focus-within:border-[var(--color-accent-primary)] focus-within:ring-2 focus-within:ring-[var(--color-accent-primary)]/20',
+          'cb-glass-surface relative flex items-center border transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] focus-within:border-[var(--color-accent-primary)] focus-within:bg-[var(--cb-glass-bg-strong)] focus-within:ring-2 focus-within:ring-[var(--color-accent-primary)]/20',
           isGlobal
-            ? 'min-h-12 rounded-[var(--radius-pill)] border-[var(--color-border-strong)] px-4 shadow-[var(--shadow-subtle)]'
-            : 'min-h-11 rounded-[var(--radius-md)] border-[var(--color-border-strong)] px-3',
+            ? 'min-h-12 rounded-[var(--radius-pill)] px-4'
+            : 'min-h-11 rounded-[var(--radius-md)] px-3',
           disabled && 'opacity-60',
         )}
       >
@@ -109,6 +114,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
           onFocus={onFocus}
+          onBlur={onBlur}
           placeholder={placeholder}
           disabled={disabled}
           aria-expanded={isCombobox ? ariaExpanded : undefined}
@@ -125,7 +131,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
         {value.length > 0 && !disabled && (
           <button
             type="button"
-            onClick={handleClear}
+            onClick={() => handleClear(true)}
             aria-label="Clear search"
             className="ml-1 inline-flex min-h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)]"
           >

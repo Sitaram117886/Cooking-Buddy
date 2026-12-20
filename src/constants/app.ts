@@ -1,5 +1,5 @@
 export const APP_NAME = 'Cooking Buddy' as const;
-export const APP_TAGLINE = 'Your friendly companion in the kitchen.' as const;
+export const APP_TAGLINE = 'A Buddy to Help. A Chef to Discover.' as const;
 /** Mirrors `version` in package.json (no fabricated release string). */
 export const APP_VERSION = '1.0.0' as const;
 

@@ -21,6 +21,7 @@ import {
   CookingIngredientsPanel,
   CookingStudioHeader,
   CrossTabLockBanner,
+  FloatingMobileTimerIndicator,
   InstructionLadder,
   InstructionWorkspace,
   PreparationScreen,
@@ -291,6 +292,23 @@ export function CookingStudioPage() {
     return parts.join(' ');
   })();
 
+  const handleScrollToTimer = (timerId: string) => {
+    const target =
+      document.querySelector(`[data-testid="active-timer-card-${timerId}"]`) ??
+      document.querySelector('[data-testid="active-timers-panel"]');
+    if (!target || typeof target.scrollIntoView !== 'function') {
+      return;
+    }
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    target.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'center',
+    });
+  };
+
   return (
     <Container className="space-y-4 py-4 sm:py-6">
       {/* Screen-reader live status announcements */}
@@ -398,6 +416,13 @@ export function CookingStudioPage() {
           />
         )}
       </div>
+
+      {/* Mobile-only left-edge floating indicators for active/running timers (UX-D5) */}
+      <FloatingMobileTimerIndicator
+        timerStates={studio.timerEngineState.timers}
+        steps={orderedSteps}
+        onSelectTimer={handleScrollToTimer}
+      />
 
       {/* Preserved On-Demand Drawers (never interrupt active timers) */}
       <CookingIngredientsPanel

@@ -86,8 +86,7 @@ export function CollectionsSection({
             Personal Collections ({collections.length})
           </h2>
           <p className="text-sm text-[var(--color-text-secondary)]">
-            Group recipes for weeknight meals, festivals, or meal prep. Covers automatically build a
-            2×2 collage or display your own local cover image.
+            Group recipes for weeknight meals, festivals, or meal prep.
           </p>
         </div>
 

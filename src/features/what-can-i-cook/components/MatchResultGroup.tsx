@@ -107,7 +107,10 @@ export function MatchResultGroup({
 
       {isExpanded && (
         <div id={`${id}-panel`} className="space-y-4">
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            data-testid={`${id}-grid`}
+            className="grid grid-cols-1 gap-2.5 min-[360px]:grid-cols-2 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
+          >
             {visibleMatches.map((match) => {
               const allergyEval = evaluateCardAllergy(
                 match.recipe,

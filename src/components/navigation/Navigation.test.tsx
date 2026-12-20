@@ -43,6 +43,27 @@ describe('Responsive shell navigation and offline status', () => {
     // Profile button opens Settings
     const profileLink = screen.getByRole('link', { name: 'Profile and Settings' });
     expect(profileLink).toHaveAttribute('href', '/settings');
+
+    // UX-D1: No duplicate tagline in sticky top header
+    const header = screen.getByRole('banner');
+    expect(header).not.toHaveTextContent('A Buddy to Help. A Chef to Discover.');
+    expect(header).not.toHaveTextContent('Your friendly companion in the kitchen.');
+
+    // UX-D8: Floating glass-pill mobile nav uses cb-glass-nav
+    expect(mobileNav).toHaveClass('cb-glass-nav');
+
+    // Mobile Cooking Studio Home button must NOT appear outside Cooking Studio
+    expect(screen.queryByTestId('cooking-studio-mobile-home-button')).not.toBeInTheDocument();
+  });
+
+  it('renders mobile Home button beside Profile in Cooking Studio header without restoring mobile bottom nav', async () => {
+    renderShellAt('/recipes/cb-in-00001/cook');
+
+    const homeBtn = await screen.findByTestId('cooking-studio-mobile-home-button');
+    expect(homeBtn).toHaveAttribute('href', '/');
+    expect(homeBtn).toHaveAttribute('aria-label', 'Home');
+    expect(screen.getByRole('link', { name: 'Profile and Settings' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Mobile navigation' })).not.toBeInTheDocument();
   });
 
   it('marks Profile and Settings active when on Settings routes', async () => {
