@@ -4,7 +4,7 @@ Reads approved master illustrations from `docs/illustration-production/approved/
 and the authoritative 2,594-recipe mapping from `docs/illustration-production/05-recipe-mapping.csv`,
 encodes responsive 4:3 WebP derivatives (384x288 and 768x576, q=82) into
 `public/assets/illustrations/`, and emits:
-  - `src/data/illustrationAssets.json` (100-asset registry with availability flags)
+  - `src/data/illustrationAssets.json` (101-asset registry with availability flags)
   - `src/data/recipeIllustrationMap.json` (standalone 2,594 recipeId -> assetId lookup)
 
 Preserves all raw masters, the immutable Kaggle CSV, and all 11 recipe chunks untouched.
@@ -56,18 +56,18 @@ def encode_webp(src_path: pathlib.Path, dst_path: pathlib.Path, width: int, heig
 
 
 def main() -> int:
-    # 1. Index approved master files by stable asset ID (food-001..food-100)
+    # 1. Index approved master files by stable asset ID (food-001..food-101)
     approved_by_id: dict[str, pathlib.Path] = {}
     for p in sorted(APPROVED_DIR.glob("food-*.jpg")):
         m = re.match(r"^(food-\d{3})-", p.name)
         if m:
             approved_by_id[m.group(1)] = p
 
-    # 2. Load 100-asset tracker metadata (source of truth for stable asset IDs & names)
+    # 2. Load 101-asset tracker metadata (source of truth for stable asset IDs & names)
     with TRACKER_CSV.open(encoding="utf-8") as f:
         tracker_rows = list(csv.DictReader(f))
-    if len(tracker_rows) != 100:
-        raise ValueError(f"Expected 100 assets in tracker, found {len(tracker_rows)}")
+    if len(tracker_rows) != 101:
+        raise ValueError(f"Expected 101 assets in tracker, found {len(tracker_rows)}")
 
     # 3. Encode every approved master into 384w and 768w WebP derivatives
     registry: list[dict[str, object]] = []
@@ -144,7 +144,7 @@ def main() -> int:
     )
 
     print(
-        f"Built {available_count}/100 approved WebP assets "
+        f"Built {available_count}/101 approved WebP assets "
         f"(384w total: {total_384/1024:.1f} KB, 768w total: {total_768/1024:.1f} KB, "
         f"combined: {(total_384+total_768)/1024:.1f} KB)."
     )

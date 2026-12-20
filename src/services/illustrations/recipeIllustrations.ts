@@ -64,7 +64,7 @@ export function getRecipeIllustrationMap(): Readonly<Record<string, string>> {
 }
 
 /**
- * Resolves a stable illustration asset ID (`food-001` .. `food-100`) to its local WebP paths.
+ * Resolves a stable illustration asset ID (`food-001` .. `food-101`) to its local WebP paths.
  * Never returns external URLs.
  */
 export function resolveIllustrationByAssetId(

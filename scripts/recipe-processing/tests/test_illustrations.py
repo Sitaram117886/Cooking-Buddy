@@ -28,10 +28,10 @@ class TestIllustrationIntegrity(unittest.TestCase):
             csv_map = {row["recipe_id"]: row["asset_id"] for row in csv.DictReader(f)}
         self.assertEqual(recipe_map, csv_map)
 
-    def test_100_registered_assets_and_local_webp_files_exist(self) -> None:
+    def test_101_registered_assets_and_local_webp_files_exist(self) -> None:
         assets = json.loads((SRC_DATA_DIR / "illustrationAssets.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(assets), 100)
-        expected_ids = [f"food-{i:03d}" for i in range(1, 101)]
+        self.assertEqual(len(assets), 101)
+        expected_ids = [f"food-{i:03d}" for i in range(1, 102)]
         self.assertEqual([a["assetId"] for a in assets], expected_ids)
 
         available = [a for a in assets if a["available"]]

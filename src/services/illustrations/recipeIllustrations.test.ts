@@ -10,14 +10,14 @@ import {
 } from './recipeIllustrations';
 
 describe('recipeIllustrations central resolver & catalogue mapping integrity', () => {
-  it('registers exactly 100 unique stable illustration assets (food-001..food-100)', () => {
+  it('registers exactly 101 unique stable illustration assets (food-001..food-101)', () => {
     const assets = getAllIllustrationAssets();
-    expect(ILLUSTRATION_ASSET_COUNT).toBe(100);
-    expect(assets).toHaveLength(100);
+    expect(ILLUSTRATION_ASSET_COUNT).toBe(101);
+    expect(assets).toHaveLength(101);
 
     const ids = assets.map((a) => a.assetId);
-    expect(new Set(ids).size).toBe(100);
-    for (let i = 1; i <= 100; i += 1) {
+    expect(new Set(ids).size).toBe(101);
+    for (let i = 1; i <= 101; i += 1) {
       expect(ids[i - 1]).toBe(`food-${String(i).padStart(3, '0')}`);
     }
   });

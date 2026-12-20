@@ -479,144 +479,183 @@
     "assetId": "food-035",
     "name": "South Indian Lemon, Tamarind & Coconut Rice",
     "altText": "Hand-drawn illustration of South Indian Lemon, Tamarind & Coconut Rice",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 21732,
+      "w768": 61198
+    }
   },
   {
     "assetId": "food-036",
     "name": "Dal Khichdi, Ven Pongal & Curd Rice Bowls",
     "altText": "Hand-drawn illustration of Dal Khichdi, Ven Pongal & Curd Rice Bowls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19244,
+      "w768": 56576
+    }
   },
   {
     "assetId": "food-037",
     "name": "Warm Oatmeal, Dalia & Millet Breakfast Porridge",
     "altText": "Hand-drawn illustration of Warm Oatmeal, Dalia & Millet Breakfast Porridge",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16974,
+      "w768": 47214
+    }
   },
   {
     "assetId": "food-038",
     "name": "Asian & World Stir-Fried Rice Bowls",
     "altText": "Hand-drawn illustration of Asian & World Stir-Fried Rice Bowls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18146,
+      "w768": 54258
+    }
   },
   {
     "assetId": "food-039",
     "name": "Crispy Golden Dosa & Lentil Adai",
     "altText": "Hand-drawn illustration of Crispy Golden Dosa & Lentil Adai",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 21050,
+      "w768": 59954
+    }
   },
   {
     "assetId": "food-040",
     "name": "Soft Kerala Appam & Lacy Neer Dosa",
     "altText": "Hand-drawn illustration of Soft Kerala Appam & Lacy Neer Dosa",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19070,
+      "w768": 54754
+    }
   },
   {
     "assetId": "food-041",
     "name": "Savory Uttapam, Besan Cheela & Pudla",
     "altText": "Hand-drawn illustration of Savory Uttapam, Besan Cheela & Pudla",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 14540,
+      "w768": 40514
+    }
   },
   {
     "assetId": "food-042",
     "name": "Kuzhi Paniyaram & Crisp Appe Bites",
     "altText": "Hand-drawn illustration of Kuzhi Paniyaram & Crisp Appe Bites",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20716,
+      "w768": 57036
+    }
   },
   {
     "assetId": "food-043",
     "name": "Steamed White South Indian Idli",
     "altText": "Hand-drawn illustration of Steamed White South Indian Idli",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17302,
+      "w768": 49662
+    }
   },
   {
     "assetId": "food-044",
     "name": "Idiyappam, Puttu & Steamed Rice Dumplings",
     "altText": "Hand-drawn illustration of Idiyappam, Puttu & Steamed Rice Dumplings",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17558,
+      "w768": 48150
+    }
   },
   {
     "assetId": "food-045",
     "name": "Khaman Dhokla, Handvo & Savory Vadi",
     "altText": "Hand-drawn illustration of Khaman Dhokla, Handvo & Savory Vadi",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20450,
+      "w768": 59882
+    }
   },
   {
     "assetId": "food-046",
     "name": "Rava Upma & Savory Semolina Breakfast",
     "altText": "Hand-drawn illustration of Rava Upma & Savory Semolina Breakfast",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16408,
+      "w768": 47712
+    }
   },
   {
     "assetId": "food-047",
     "name": "Kanda Poha & Sabudana Khichdi",
     "altText": "Hand-drawn illustration of Kanda Poha & Sabudana Khichdi",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19380,
+      "w768": 55562
+    }
   },
   {
     "assetId": "food-048",
@@ -1194,6 +1233,17 @@
     "assetId": "food-100",
     "name": "Fresh Citrus Coolers, Juices & Indian Sharbats",
     "altText": "Hand-drawn illustration of Fresh Citrus Coolers, Juices & Indian Sharbats",
+    "available": false,
+    "aspectRatio": "4/3",
+    "width": 768,
+    "height": 576,
+    "format": "webp",
+    "bytes": null
+  },
+  {
+    "assetId": "food-101",
+    "name": "Cappuccino Coffee",
+    "altText": "Hand-drawn illustration of Cappuccino Coffee",
     "available": false,
     "aspectRatio": "4/3",
     "width": 768,
