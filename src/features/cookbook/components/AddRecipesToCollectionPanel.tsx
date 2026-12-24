@@ -125,6 +125,7 @@ export function AddRecipesToCollectionPanel({
           onChange={setQuery}
           label="Search recipes to add"
           placeholder="Search by recipe name, ingredient, or cuisine…"
+          mobileFocusScroll
         />
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">

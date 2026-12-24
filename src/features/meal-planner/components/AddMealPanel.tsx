@@ -265,6 +265,7 @@ export function AddMealPanel({
               onChange={setQuery}
               label="Search catalogue recipes"
               placeholder="Search by recipe name, ingredient, or cuisine…"
+              mobileFocusScroll
             />
 
             <p className="text-xs text-[var(--color-text-muted)]">

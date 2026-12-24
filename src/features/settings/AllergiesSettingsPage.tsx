@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AlertTriangle, Plus, ShieldAlert, X } from 'lucide-react';
 import { ErrorState, PageSkeleton } from '@/components/common';
 import { Badge, Button, SearchInput, Surface } from '@/components/ui';
@@ -10,6 +10,7 @@ import {
 } from '@/database';
 import { useCatalogue } from '@/hooks/useCatalogue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import { normalizeSearchText } from '@/services/search';
 import { SettingsSubpageLayout } from './components/SettingsSubpageLayout';
 import { useSettingsData } from './hooks/useSettingsData';
@@ -44,6 +45,7 @@ export function AllergiesSettingsPage() {
   // Disliked ingredients search / manual entry
   const [dislikeQuery, setDislikeQuery] = useState('');
   const [isSavingDislike, setIsSavingDislike] = useState(false);
+  const dislikeSearchContainerRef = useRef<HTMLDivElement>(null);
 
   const allergens = useMemo(() => catalogue.bundle?.allergens.allergens ?? [], [catalogue.bundle]);
   const safetyDisclaimer =
@@ -61,6 +63,11 @@ export function AllergiesSettingsPage() {
       )
       .slice(0, 8);
   }, [catalogue.bundle, dislikeQuery]);
+
+  const dislikeMobileFocus = useMobileSearchFocus({
+    containerRef: dislikeSearchContainerRef,
+    isSuggestionsOpen: matchingCanonicalIngredients.length > 0,
+  });
 
   if (settings.isLoading || !settings.preferences) {
     return <PageSkeleton />;
@@ -359,22 +366,33 @@ export function AllergiesSettingsPage() {
         </div>
 
         <div className="space-y-3">
-          <SearchInput
-            value={dislikeQuery}
-            onChange={setDislikeQuery}
-            onSubmit={() => {
-              void handleAddManualDislike();
-            }}
-            label="Add a disliked ingredient"
-            placeholder="Search ingredient dictionary or type any ingredient (e.g., Bitter Gourd, Coconut)…"
-          />
+          <div ref={dislikeSearchContainerRef}>
+            <SearchInput
+              value={dislikeQuery}
+              onChange={setDislikeQuery}
+              onFocus={dislikeMobileFocus.handleFocus}
+              onBlur={dislikeMobileFocus.handleBlur}
+              onSubmit={() => {
+                void handleAddManualDislike();
+              }}
+              label="Add a disliked ingredient"
+              placeholder="Search ingredient dictionary or type any ingredient (e.g., Bitter Gourd, Coconut)…"
+            />
+          </div>
 
           {matchingCanonicalIngredients.length > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-[var(--color-text-muted)]">
                 Matching dictionary ingredients:
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div
+                style={
+                  dislikeMobileFocus.suggestionMaxHeight !== undefined
+                    ? { maxHeight: `${dislikeMobileFocus.suggestionMaxHeight}px` }
+                    : undefined
+                }
+                className="flex flex-wrap gap-2 max-sm:overflow-y-auto max-sm:overscroll-contain"
+              >
                 {matchingCanonicalIngredients.map((ing) => (
                   <button
                     key={ing.ingredientId}

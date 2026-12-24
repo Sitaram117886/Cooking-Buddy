@@ -101,13 +101,16 @@ export function ActiveFilterChips({
   }
 
   return (
-    <div aria-label="Active filters" className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div
+      aria-label="Active filters"
+      className={cn('flex flex-wrap items-center gap-2 max-sm:gap-1.5', className)}
+    >
       {chips.map((chip) => (
         <span
           key={chip.key}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-accent-primary)]/40 bg-[var(--color-accent-primary-soft)] py-1 pr-1 pl-3 text-xs font-medium text-[var(--color-accent-primary-hover)]"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-accent-primary)]/40 bg-[var(--color-accent-primary-soft)] py-1 pr-1 pl-3 text-xs font-medium text-[var(--color-accent-primary-hover)] max-sm:min-h-7 max-sm:max-w-full max-sm:gap-1 max-sm:py-0.5 max-sm:pr-0.5 max-sm:pl-2.5 max-sm:text-[11px] max-sm:leading-tight"
         >
-          <span>
+          <span className="min-w-0 max-sm:truncate">
             <span className="sr-only">{chip.category}: </span>
             {chip.label}
           </span>
@@ -115,14 +118,19 @@ export function ActiveFilterChips({
             type="button"
             onClick={chip.onRemove}
             aria-label={`Remove ${chip.category} filter ${chip.label}`}
-            className="inline-flex min-h-7 min-w-7 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] transition-colors hover:bg-black/10"
+            className="inline-flex min-h-7 min-w-7 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-pill)] transition-colors hover:bg-black/10 max-sm:min-h-6 max-sm:min-w-6"
           >
-            <X className="h-3.5 w-3.5" aria-hidden="true" />
+            <X className="h-3.5 w-3.5 max-sm:h-3 max-sm:w-3" aria-hidden="true" />
           </button>
         </span>
       ))}
 
-      <Button variant="ghost" size="sm" onClick={onClearAll}>
+      <Button
+        variant="ghost"
+        size="sm"
+        onClick={onClearAll}
+        className="max-sm:min-h-7 max-sm:px-2 max-sm:py-1 max-sm:text-xs"
+      >
         Clear All
       </Button>
     </div>

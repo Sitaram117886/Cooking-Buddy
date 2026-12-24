@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { AlertCircle, Check, Plus, Sparkles } from 'lucide-react';
 import { Badge, Button, SearchInput } from '@/components/ui';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import type { SelectionFeedback } from '@/hooks/useWhatCanICook';
 import type {
   AmbiguousIngredientResolution,
@@ -42,6 +43,7 @@ export function IngredientInputPanel({
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputWrapperRef = useRef<HTMLDivElement>(null);
   const listboxId = useId();
 
   const suggestionResult = useMemo(() => {
@@ -74,15 +76,20 @@ export function IngredientInputPanel({
   const boundedIndex = activeIndex >= 0 && activeIndex < dropdownEntries.length ? activeIndex : -1;
   const activeDescendantId = boundedIndex >= 0 ? `${listboxId}-opt-${boundedIndex}` : undefined;
 
+  const mobileFocus = useMobileSearchFocus({
+    containerRef: inputWrapperRef,
+    isSuggestionsOpen: showDropdown,
+  });
+
   useEffect(() => {
-    function handleOutside(event: MouseEvent) {
+    function handleOutside(event: PointerEvent | MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
         setActiveIndex(-1);
       }
     }
-    document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('pointerdown', handleOutside);
+    return () => document.removeEventListener('pointerdown', handleOutside);
   }, []);
 
   function activateEntry(entry: DropdownEntry) {
@@ -141,7 +148,7 @@ export function IngredientInputPanel({
   return (
     <div ref={containerRef} className="space-y-3">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="relative flex-1" onKeyDownCapture={handleKeyDown}>
+        <div ref={inputWrapperRef} className="relative flex-1" onKeyDownCapture={handleKeyDown}>
           <SearchInput
             value={inputValue}
             onChange={(next) => {
@@ -158,7 +165,11 @@ export function IngredientInputPanel({
               setActiveIndex(-1);
             }}
             onFocus={() => {
+              mobileFocus.handleFocus();
               if (trimmed.length > 0) setIsOpen(true);
+            }}
+            onBlur={() => {
+              mobileFocus.handleBlur();
             }}
             label="Add ingredients you have"
             placeholder="Type an ingredient (e.g. Aloo, Dahi, Tomato, Shimla mirch)..."
@@ -173,7 +184,12 @@ export function IngredientInputPanel({
               id={listboxId}
               role="listbox"
               aria-label="Ingredient suggestions"
-              className="absolute right-0 left-0 z-30 mt-1.5 max-h-80 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-elevated)]"
+              style={
+                mobileFocus.suggestionMaxHeight !== undefined
+                  ? { maxHeight: `${mobileFocus.suggestionMaxHeight}px` }
+                  : undefined
+              }
+              className="absolute right-0 left-0 z-30 mt-1.5 max-h-80 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-elevated)] max-sm:z-40"
             >
               {suggestionResult.ambiguous && (
                 <div className="mb-2 rounded-[var(--radius-md)] border border-[var(--color-accent-highlight)]/40 bg-[var(--color-accent-highlight-soft)] px-3 py-2 text-xs text-[var(--color-text-primary)]">

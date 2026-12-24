@@ -216,13 +216,13 @@ export function SearchPage() {
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2.5 lg:justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2.5 max-sm:gap-2 lg:justify-end">
             <Button
               variant="secondary"
               size="md"
               onClick={() => setMobileFiltersOpen(true)}
-              leadingIcon={<SlidersHorizontal className="h-4 w-4" />}
-              className="lg:hidden"
+              leadingIcon={<SlidersHorizontal className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5" />}
+              className="lg:hidden max-sm:min-h-9 max-sm:w-auto max-sm:shrink-0 max-sm:gap-1.5 max-sm:px-3 max-sm:py-1.5 max-sm:text-xs"
             >
               Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}
             </Button>
@@ -232,8 +232,8 @@ export function SearchPage() {
                 variant="secondary"
                 size="md"
                 onClick={handleApplyMyPreferences}
-                leadingIcon={<Sparkles className="h-4 w-4" />}
-                className="lg:hidden"
+                leadingIcon={<Sparkles className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5" />}
+                className="lg:hidden max-sm:min-h-9 max-sm:w-auto max-sm:shrink-0 max-sm:gap-1.5 max-sm:px-3 max-sm:py-1.5 max-sm:text-xs"
               >
                 My preferences
               </Button>

@@ -106,4 +106,39 @@ describe('FilterControls, ActiveFilterChips, and SortSelect', () => {
     await user.selectOptions(select, 'quickest');
     expect(onSortChange).toHaveBeenCalledWith('quickest');
   });
+
+  it('applies strictly mobile-only (<640px) compact classes to ActiveFilterChips and SortSelect without altering desktop defaults (Unit 3 Req B)', () => {
+    render(
+      <div>
+        <ActiveFilterChips
+          filters={{
+            ...EMPTY_DISCOVERY_FILTERS,
+            cuisines: ['North Indian Recipes'],
+          }}
+          onRemoveCuisineGroup={vi.fn()}
+          onRemoveCuisine={vi.fn()}
+          onRemoveTimeBucket={vi.fn()}
+          onRemoveDifficulty={vi.fn()}
+          onRemoveCourse={vi.fn()}
+          onRemoveCollection={vi.fn()}
+          onClearAll={vi.fn()}
+        />
+        <SortSelect value="relevance" onChange={vi.fn()} />
+      </div>,
+    );
+
+    const removeBtn = screen.getByRole('button', {
+      name: 'Remove Cuisine filter North Indian Recipes',
+    });
+    expect(removeBtn).toHaveClass('min-h-7', 'min-w-7', 'max-sm:min-h-6', 'max-sm:min-w-6');
+
+    const pill = removeBtn.parentElement!;
+    expect(pill).toHaveClass('min-h-9', 'max-sm:min-h-7', 'max-sm:py-0.5');
+
+    const clearBtn = screen.getByRole('button', { name: 'Clear All' });
+    expect(clearBtn).toHaveClass('max-sm:min-h-7', 'max-sm:text-xs');
+
+    const sortSelect = screen.getByLabelText('Sort by');
+    expect(sortSelect).toHaveClass('min-h-11', 'max-sm:min-h-9', 'max-sm:text-xs');
+  });
 });

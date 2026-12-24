@@ -2,6 +2,7 @@ import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useOverlayBehavior } from '@/hooks/useOverlayBehavior';
+import { useVisualViewport } from '@/hooks/useVisualViewport';
 import { cn } from '@/utils/cn';
 
 export interface DialogProps {
@@ -44,6 +45,8 @@ export function Dialog({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
+  const visualViewport = useVisualViewport(isOpen);
+  const isKeyboardOpen = Boolean(visualViewport?.isKeyboardOpen);
 
   useOverlayBehavior({
     isOpen,
@@ -56,9 +59,22 @@ export function Dialog({
     return null;
   }
 
+  const mobileViewportStyle =
+    isKeyboardOpen && visualViewport
+      ? {
+          top: `${visualViewport.offsetTop}px`,
+          height: `${visualViewport.height}px`,
+          bottom: 'auto' as const,
+        }
+      : undefined;
+
   return createPortal(
     <div
-      className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center p-4"
+      style={mobileViewportStyle}
+      className={cn(
+        'fixed inset-0 z-[var(--z-overlay)] flex justify-center p-4',
+        isKeyboardOpen ? 'items-start pt-3 pb-2' : 'items-center',
+      )}
       role="presentation"
     >
       <div
@@ -75,7 +91,8 @@ export function Dialog({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-elevated)] focus:outline-none',
+          'relative z-10 flex w-full flex-col overflow-hidden rounded-[var(--radius-xl)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-elevated)] focus:outline-none',
+          isKeyboardOpen ? 'max-h-[calc(100%-0.5rem)]' : 'max-h-[90dvh]',
           SIZE_CLASSES[size],
           className,
         )}
@@ -104,7 +121,12 @@ export function Dialog({
           )}
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-4">{children}</div>
+        <div
+          data-overlay-scroll-body="true"
+          className="flex-1 overflow-y-auto overscroll-contain px-6 py-4"
+        >
+          {children}
+        </div>
 
         {footer && (
           <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--color-border-subtle)] bg-[var(--cb-beige-100)] px-6 py-3.5">

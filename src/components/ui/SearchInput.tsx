@@ -1,5 +1,6 @@
-import { forwardRef, useId, type FormEvent, type KeyboardEvent } from 'react';
+import { forwardRef, useId, useRef, type FormEvent, type KeyboardEvent } from 'react';
 import { Search, X } from 'lucide-react';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import { cn } from '@/utils/cn';
 
 export interface SearchInputProps {
@@ -20,6 +21,8 @@ export interface SearchInputProps {
   ariaControls?: string;
   ariaActiveDescendant?: string;
   ariaAutocomplete?: 'none' | 'inline' | 'list' | 'both';
+  /** Opt-in mobile-only (<640px) focus scroll positioning near top of screen/overlay. */
+  mobileFocusScroll?: boolean;
 }
 
 /**
@@ -45,11 +48,17 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     ariaControls,
     ariaActiveDescendant,
     ariaAutocomplete,
+    mobileFocusScroll = false,
   },
   ref,
 ) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
+  const formRef = useRef<HTMLFormElement>(null);
+  const mobileFocus = useMobileSearchFocus({
+    containerRef: formRef,
+    enabled: mobileFocusScroll,
+  });
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,7 +85,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   const isCombobox = ariaExpanded !== undefined || ariaAutocomplete !== undefined;
 
   return (
-    <form role="search" onSubmit={handleSubmit} className={cn('w-full', className)}>
+    <form ref={formRef} role="search" onSubmit={handleSubmit} className={cn('w-full', className)}>
       <label
         htmlFor={inputId}
         className={cn(
@@ -113,8 +122,18 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
-          onFocus={onFocus}
-          onBlur={onBlur}
+          onFocus={() => {
+            if (mobileFocusScroll) {
+              mobileFocus.handleFocus();
+            }
+            onFocus?.();
+          }}
+          onBlur={() => {
+            if (mobileFocusScroll) {
+              mobileFocus.handleBlur();
+            }
+            onBlur?.();
+          }}
           placeholder={placeholder}
           disabled={disabled}
           aria-expanded={isCombobox ? ariaExpanded : undefined}

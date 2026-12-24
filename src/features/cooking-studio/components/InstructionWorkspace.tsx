@@ -175,7 +175,7 @@ export function InstructionWorkspace({
       {/* 1. Primary Step Completion / Skip / Undo Controls (Left to Right) */}
       <div
         data-testid="step-status-controls"
-        className="flex flex-wrap items-center gap-2.5 border-t border-[var(--color-border-subtle)] pt-4"
+        className="flex flex-wrap items-center gap-2.5 border-t border-[var(--color-border-subtle)] pt-4 max-sm:gap-2 max-sm:pt-3.5"
       >
         {isPending && (
           <>
@@ -186,9 +186,12 @@ export function InstructionWorkspace({
               data-testid="finish-step-button"
               disabled={!canMutate}
               onClick={() => onFinishStep(step.stepId)}
-              className="flex-1 sm:flex-none"
+              className="flex-1 sm:flex-none max-sm:min-h-10 max-sm:rounded-[var(--radius-md)] max-sm:px-2.5 max-sm:py-2 max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-nowrap max-sm:[&>span]:inline-flex max-sm:[&>span]:items-center max-sm:[&>span]:justify-center max-sm:[&>span]:gap-1.5"
             >
-              <Check className="h-4 w-4" aria-hidden="true" />
+              <Check
+                className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5 max-sm:shrink-0"
+                aria-hidden="true"
+              />
               Finish This Step
             </Button>
             <Button
@@ -198,8 +201,12 @@ export function InstructionWorkspace({
               data-testid="skip-step-button"
               disabled={!canMutate}
               onClick={() => onRequestSkipStep(step.stepId)}
+              className="max-sm:min-h-10 max-sm:flex-1 max-sm:rounded-[var(--radius-md)] max-sm:px-2.5 max-sm:py-2 max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-nowrap max-sm:[&>span]:inline-flex max-sm:[&>span]:items-center max-sm:[&>span]:justify-center max-sm:[&>span]:gap-1.5"
             >
-              <SkipForward className="h-4 w-4" aria-hidden="true" />
+              <SkipForward
+                className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5 max-sm:shrink-0"
+                aria-hidden="true"
+              />
               Skip This Step
             </Button>
           </>
@@ -213,8 +220,12 @@ export function InstructionWorkspace({
             data-testid="undo-completion-button"
             disabled={!canMutate}
             onClick={() => onUndoStep(step.stepId)}
+            className="max-sm:min-h-10 max-sm:flex-none max-sm:rounded-[var(--radius-md)] max-sm:px-3 max-sm:py-2 max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-nowrap max-sm:[&>span]:inline-flex max-sm:[&>span]:items-center max-sm:[&>span]:justify-center max-sm:[&>span]:gap-1.5"
           >
-            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            <RotateCcw
+              className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5 max-sm:shrink-0"
+              aria-hidden="true"
+            />
             Undo completion
           </Button>
         )}
@@ -228,8 +239,12 @@ export function InstructionWorkspace({
               data-testid="finish-step-button"
               disabled={!canMutate}
               onClick={() => onFinishStep(step.stepId)}
+              className="max-sm:min-h-10 max-sm:flex-1 max-sm:rounded-[var(--radius-md)] max-sm:px-2.5 max-sm:py-2 max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-nowrap max-sm:[&>span]:inline-flex max-sm:[&>span]:items-center max-sm:[&>span]:justify-center max-sm:[&>span]:gap-1.5"
             >
-              <Check className="h-4 w-4" aria-hidden="true" />
+              <Check
+                className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5 max-sm:shrink-0"
+                aria-hidden="true"
+              />
               Finish This Step
             </Button>
             <Button
@@ -239,8 +254,12 @@ export function InstructionWorkspace({
               data-testid="undo-skip-button"
               disabled={!canMutate}
               onClick={() => onUndoStep(step.stepId)}
+              className="max-sm:min-h-10 max-sm:flex-1 max-sm:rounded-[var(--radius-md)] max-sm:px-2.5 max-sm:py-2 max-sm:text-[13px] max-sm:leading-tight max-sm:whitespace-nowrap max-sm:[&>span]:inline-flex max-sm:[&>span]:items-center max-sm:[&>span]:justify-center max-sm:[&>span]:gap-1.5"
             >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              <RotateCcw
+                className="h-4 w-4 max-sm:h-3.5 max-sm:w-3.5 max-sm:shrink-0"
+                aria-hidden="true"
+              />
               Undo skip
             </Button>
           </>

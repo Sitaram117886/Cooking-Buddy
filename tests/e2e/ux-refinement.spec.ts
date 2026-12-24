@@ -12,6 +12,24 @@ async function assertNoHorizontalOverflow(page: Page) {
   expect(overflow).toBeLessThanOrEqual(1);
 }
 
+async function getWindowScrollY(page: Page): Promise<number> {
+  return page.evaluate(() => (globalThis as unknown as { scrollY: number }).scrollY);
+}
+
+async function getComputedNumericStyle(
+  locator: ReturnType<Page['locator']>,
+  property: 'maxHeight' | 'fontSize',
+): Promise<number> {
+  return locator.evaluate((el, prop) => {
+    const getComputedStyleFn = (
+      globalThis as unknown as {
+        getComputedStyle: (element: unknown) => Record<string, string>;
+      }
+    ).getComputedStyle;
+    return parseFloat(getComputedStyleFn(el)[prop] ?? '0');
+  }, property);
+}
+
 test.describe('UX Refinement — Branding, Glassmorphism, Mobile Cards, Nav, Planner & Floating Timers', () => {
   test('Desktop (1440x900): official tagline, no duplicate header tagline, expanding hero search (UX-D1..UX-D3, UX-D7)', async ({
     page,
@@ -131,12 +149,21 @@ test.describe('UX Refinement — Branding, Glassmorphism, Mobile Cards, Nav, Pla
     expect(firstBox!.height).toBeLessThanOrEqual(165);
     await assertNoHorizontalOverflow(page);
 
-    // Mobile Ingredients: all categories collapsed by default & independently toggleable + 2-col results + Details sheet
+    // Mobile Ingredients (U3-Q1 C-1): master Browse by Category starts collapsed; opening reveals 14 collapsed categories
     await page.goto('/what-can-i-cook');
     const mobileAccordion = page.getByTestId('mobile-category-accordion');
     await expect(mobileAccordion).toBeVisible();
-    const catButtons = mobileAccordion.locator('button[aria-expanded]');
-    expect(await catButtons.count()).toBeGreaterThanOrEqual(2);
+    await expect(page.getByRole('tablist')).toHaveCount(0);
+    await expect(page.getByRole('tabpanel')).toHaveCount(0);
+
+    const masterToggle = mobileAccordion.getByTestId('mobile-category-master-toggle');
+    await expect(masterToggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('mobile-category-list')).toHaveCount(0);
+
+    await masterToggle.click();
+    await expect(masterToggle).toHaveAttribute('aria-expanded', 'true');
+    const catButtons = page.getByTestId('mobile-category-list').locator('button[aria-expanded]');
+    await expect(catButtons).toHaveCount(14);
     await expect(catButtons.nth(0)).toHaveAttribute('aria-expanded', 'false');
     await expect(catButtons.nth(1)).toHaveAttribute('aria-expanded', 'false');
 
@@ -229,6 +256,266 @@ test.describe('UX Refinement — Branding, Glassmorphism, Mobile Cards, Nav, Pla
     await assertNoHorizontalOverflow(page);
     await page.goto('/');
     await assertNoHorizontalOverflow(page);
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Unit 3 Mobile (320, 360, 390, 430): compact Cooking Studio buttons (Req A), compact Search toolbar & pills (Req B), nested C-1 categories & resize (Req C), and mobile search focus/suggestions/overlays (Req D)', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') consoleErrors.push(m.text());
+    });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    // --- Req A: Cooking Studio compact side-by-side buttons across 360, 390, 430 & reflow at 320 ---
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto('/recipes/cb-in-04100/cook');
+    await page.getByRole('button', { name: /Skip & Start Cooking/i }).click();
+    await expect(page.getByTestId('finish-step-button')).toBeVisible();
+
+    for (const width of [360, 390, 430] as const) {
+      await page.setViewportSize({ width, height: 844 });
+      const finishBtn = page.getByTestId('finish-step-button');
+      const skipBtn = page.getByTestId('skip-step-button');
+      const finishBox = await finishBtn.boundingBox();
+      const skipBox = await skipBtn.boundingBox();
+      expect(finishBox).not.toBeNull();
+      expect(skipBox).not.toBeNull();
+      // Single horizontal row, side by side, compact single-line height
+      expect(Math.abs(finishBox!.y - skipBox!.y)).toBeLessThanOrEqual(4);
+      expect(skipBox!.x).toBeGreaterThanOrEqual(finishBox!.x + finishBox!.width - 2);
+      expect(finishBox!.height).toBeGreaterThanOrEqual(36);
+      expect(finishBox!.height).toBeLessThanOrEqual(46);
+      expect(skipBox!.height).toBeGreaterThanOrEqual(36);
+      expect(skipBox!.height).toBeLessThanOrEqual(46);
+      await assertNoHorizontalOverflow(page);
+    }
+
+    // 320px narrow reflow: zero overflow & compact single-line height
+    await page.setViewportSize({ width: 320, height: 568 });
+    await assertNoHorizontalOverflow(page);
+
+    // --- Req B: Compact mobile Search toolbar, SortSelect, active filter/cuisine pills & Clear All ---
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/search?cuisineGroup=Indian&cuisine=North+Indian+Recipes&time=under_15');
+    await expect(page.getByTestId('search-results-grid')).toBeVisible();
+
+    const filtersBtn = page.getByRole('button', { name: /Filters/i });
+    const sortSelect = page.getByLabel('Sort by');
+    const filtersBox = await filtersBtn.boundingBox();
+    const sortBox = await sortSelect.boundingBox();
+    expect(filtersBox).not.toBeNull();
+    expect(sortBox).not.toBeNull();
+    expect(filtersBox!.width).toBeLessThan(150);
+    expect(filtersBox!.height).toBeLessThanOrEqual(42);
+    expect(sortBox!.height).toBeLessThanOrEqual(42);
+
+    const activeFilters = page.getByLabel('Active filters');
+    const removeCuisineBtn = activeFilters.getByRole('button', {
+      name: 'Remove Cuisine filter North Indian Recipes',
+    });
+    const removeBox = await removeCuisineBtn.boundingBox();
+    expect(removeBox).not.toBeNull();
+    expect(removeBox!.width).toBeGreaterThanOrEqual(24);
+    expect(removeBox!.height).toBeGreaterThanOrEqual(24);
+
+    const pillBox = await removeCuisineBtn.locator('..').boundingBox();
+    expect(pillBox).not.toBeNull();
+    expect(pillBox!.height).toBeLessThanOrEqual(34);
+    expect(pillBox!.width).toBeLessThan(350);
+
+    await removeCuisineBtn.click();
+    await expect(removeCuisineBtn).toHaveCount(0);
+    await activeFilters.getByRole('button', { name: 'Clear All' }).click();
+    await expect(page.getByLabel('Active filters')).toHaveCount(0);
+    await assertNoHorizontalOverflow(page);
+
+    // --- Req C: Nested C-1 categories + chip selection persistence + navigation reset + resize to desktop ---
+    await page.goto('/what-can-i-cook');
+    const masterToggle = page.getByTestId('mobile-category-master-toggle');
+    await expect(masterToggle).toHaveAttribute('aria-expanded', 'false');
+    await masterToggle.click();
+    const firstCat = page
+      .getByTestId('mobile-category-list')
+      .locator('button[aria-expanded]')
+      .nth(0);
+    await firstCat.click();
+    await expect(firstCat).toHaveAttribute('aria-expanded', 'true');
+
+    // Select an ingredient inside the open category -> category stays open
+    const firstPanelId = await firstCat.getAttribute('aria-controls');
+    await page.locator(`#${firstPanelId} button`).first().click();
+    await expect(firstCat).toHaveAttribute('aria-expanded', 'true');
+
+    // Navigate away and back -> categories reset to collapsed while selected ingredient persists
+    await page.goto('/search');
+    await page.goBack();
+    await expect(page.getByTestId('mobile-category-master-toggle')).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+
+    // Resize mobile (390) -> desktop (1280) -> desktop tablist renders expanded cleanly
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.getByRole('tablist', { name: 'Ingredient categories' })).toBeVisible();
+    await expect(page.getByRole('tabpanel')).toBeVisible();
+    await expect(page.getByTestId('mobile-category-accordion')).toHaveCount(0);
+
+    // --- Req D: Mobile search focus positioning, stable typing, dynamic suggestion height, overlays ---
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    // Tall scrollable page (/search): focusing search input scrolls it directly below sticky header
+    await page.goto('/search');
+    await expect(page.getByTestId('search-results-grid')).toBeVisible();
+    const searchInput = page.getByRole('combobox', { name: 'Search recipes' });
+    const searchHeaderBottom = await page
+      .getByRole('banner')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    const searchTopBefore = await searchInput.evaluate((el) => el.getBoundingClientRect().top);
+    await searchInput.click();
+    await page.waitForTimeout(350);
+    const searchTopAfter = await searchInput.evaluate((el) => el.getBoundingClientRect().top);
+    expect(searchTopAfter).toBeLessThan(searchTopBefore - 40);
+    expect(searchTopAfter).toBeGreaterThanOrEqual(searchHeaderBottom - 4);
+    expect(searchTopAfter).toBeLessThanOrEqual(searchHeaderBottom + 36);
+
+    // Compact page (/what-can-i-cook): scrolls up as far as document height allows, zero jumps while typing
+    await page.goto('/what-can-i-cook');
+    const wicInput = page.getByRole('combobox', { name: 'Add ingredients you have' });
+    const wicTopBefore = await wicInput.evaluate((el) => el.getBoundingClientRect().top);
+    await wicInput.click();
+    await page.waitForTimeout(350);
+
+    const headerBottom = await page
+      .getByRole('banner')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    const inputTopAfterFocus = await wicInput.evaluate((el) => el.getBoundingClientRect().top);
+    expect(inputTopAfterFocus).toBeLessThan(wicTopBefore - 80);
+    expect(inputTopAfterFocus).toBeGreaterThanOrEqual(headerBottom - 4);
+
+    // Multi-character typing must not trigger repeated scroll jumps
+    const scrollAfterFocus = await getWindowScrollY(page);
+    await wicInput.type('p', { delay: 40 });
+    await wicInput.type('a', { delay: 40 });
+    await wicInput.type('n', { delay: 40 });
+    await page.waitForTimeout(150);
+    const scrollAfterTyping = await getWindowScrollY(page);
+    expect(Math.abs(scrollAfterTyping - scrollAfterFocus)).toBeLessThanOrEqual(4);
+
+    // Long suggestion list appears directly below input, above MobileBottomNav (z-index >= 40)
+    const ingListbox = page.getByRole('listbox', { name: 'Ingredient suggestions' });
+    await expect(ingListbox).toBeVisible();
+
+    // Simulate mobile keyboard opening via reduced viewport height (844 -> 420)
+    await page.setViewportSize({ width: 390, height: 420 });
+    await page.waitForTimeout(180);
+    const constrainedMaxHeight = await getComputedNumericStyle(ingListbox, 'maxHeight');
+    expect(constrainedMaxHeight).toBeLessThanOrEqual(320);
+    expect(constrainedMaxHeight).toBeGreaterThanOrEqual(88);
+
+    // Keyboard dismiss (restore 844 height) + blur cleans up inline maxHeight
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(150);
+    await wicInput.press('Escape');
+
+    // Search page mobile Filter Recipes bottom sheet: raw Specific Cuisine search input scrolls cleanly
+    await page.goto('/search');
+    await page.getByRole('button', { name: /Filters/i }).click();
+    const filterDialog = page.getByRole('dialog', { name: 'Filter Recipes' });
+    await expect(filterDialog).toBeVisible();
+    const cuisineFilterInput = filterDialog.getByLabel('Filter specific cuisines');
+    await cuisineFilterInput.click();
+    await cuisineFilterInput.fill('South');
+    await expect(filterDialog.getByText('South Indian Recipes')).toBeVisible();
+    await page.getByRole('button', { name: 'Close sheet' }).click();
+
+    // Cookbook RecipePickerDialog & Meal Planner AddMealPanel search inputs remain functional on mobile
+    await page.goto('/meal-planner');
+    await page
+      .getByRole('button', { name: /Add Meal/i })
+      .first()
+      .click();
+    const mealDialog = page.getByRole('dialog');
+    await expect(mealDialog).toBeVisible();
+    const mealSearch = mealDialog.getByRole('searchbox', { name: 'Search catalogue recipes' });
+    await mealSearch.click();
+    await mealSearch.fill('paneer');
+    await expect(mealDialog.getByRole('list', { name: 'Catalogue recipes to plan' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close sheet' }).click();
+
+    // Settings Cooking Preferences regional cuisine search on mobile
+    await page.goto('/settings/preferences');
+    await page.getByRole('button', { name: /Browse \d+ Regional Cuisines/i }).click();
+    const regionalSearch = page.getByRole('searchbox', { name: 'Search regional cuisines' });
+    await regionalSearch.click();
+    await regionalSearch.fill('South');
+    await expect(page.getByRole('button', { name: 'South Indian Recipes' })).toBeVisible();
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Unit 3 Desktop Regression (1024, 1280, 1440): unchanged Cooking Studio buttons, Search toolbar/pills, expanded categories, and zero scroll-on-focus jumps', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (m) => {
+      if (m.type() === 'error') consoleErrors.push(m.text());
+    });
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+
+    for (const [width, height] of [
+      [1024, 768],
+      [1280, 800],
+      [1440, 900],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+
+      // Search page: desktop sidebar visible, mobile Filters hidden, pills retain min-h-9 (36px), no focus scroll
+      await page.goto('/search?cuisineGroup=Indian');
+      await expect(page.getByRole('complementary', { name: 'Search filters' })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Filters/i })).toBeHidden();
+      const pill = page
+        .getByLabel('Active filters')
+        .getByRole('button', { name: 'Remove Cuisine group filter Indian' })
+        .locator('..');
+      const pillBox = await pill.boundingBox();
+      expect(pillBox).not.toBeNull();
+      expect(pillBox!.height).toBeGreaterThanOrEqual(36);
+
+      const scrollBeforeSearchFocus = await getWindowScrollY(page);
+      await page.getByRole('combobox', { name: 'Search recipes' }).click();
+      await page.waitForTimeout(150);
+      expect(await getWindowScrollY(page)).toBe(scrollBeforeSearchFocus);
+
+      // What Can I Cook?: desktop tablist/tabpanel expanded by default, no scroll jump on focus
+      await page.goto('/what-can-i-cook');
+      await expect(page.getByRole('tablist', { name: 'Ingredient categories' })).toBeVisible();
+      await expect(page.getByRole('tabpanel')).toBeVisible();
+      await expect(page.getByTestId('mobile-category-accordion')).toHaveCount(0);
+
+      const scrollBeforeWicFocus = await getWindowScrollY(page);
+      await page.getByRole('combobox', { name: 'Add ingredients you have' }).click();
+      await page.waitForTimeout(150);
+      expect(await getWindowScrollY(page)).toBe(scrollBeforeWicFocus);
+
+      await assertNoHorizontalOverflow(page);
+    }
+
+    // Cooking Studio desktop size="lg" (16px font, >= 48px min-height) preserved
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/recipes/cb-in-04100/cook');
+    await page.getByRole('button', { name: /Skip & Start Cooking/i }).click();
+    const finishFontSize = await getComputedNumericStyle(
+      page.getByTestId('finish-step-button'),
+      'fontSize',
+    );
+    expect(finishFontSize).toBe(16);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

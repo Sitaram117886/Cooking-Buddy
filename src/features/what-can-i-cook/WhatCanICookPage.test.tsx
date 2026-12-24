@@ -355,21 +355,46 @@ describe('WhatCanICookPage (Blueprint §5.3, §7.1–§7.3; S5-D1..S5-D6)', () =
     expect(consoleErrorSpy).not.toHaveBeenCalled();
   });
 
-  it('starts all mobile categories collapsed by default and supports independent expand/collapse per category', async () => {
+  it('starts master Browse by Category and all 14 inner categories collapsed on mobile (<640px, U3-Q1 C-1) with independent expand/collapse and zero desktop tabpanel in DOM', async () => {
     mockRealCatalogueFetch();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes('max-width: 639px'),
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(),
+        }) as unknown as MediaQueryList,
+    );
     const user = userEvent.setup();
 
-    render(
+    const { unmount } = render(
       <MemoryRouter initialEntries={['/what-can-i-cook']}>
         <WhatCanICookPage />
       </MemoryRouter>,
     );
 
     const mobileAccordion = await screen.findByTestId('mobile-category-accordion');
-    const toggleButtons = within(mobileAccordion).getAllByRole('button');
-    expect(toggleButtons.length).toBeGreaterThanOrEqual(2);
+    // Desktop tablist/tabpanel must NOT be mounted in DOM on mobile (<640px)
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
 
-    // Every mobile category starts collapsed by default
+    // Master "Browse by Category" accordion starts collapsed by default
+    const masterToggle = within(mobileAccordion).getByTestId('mobile-category-master-toggle');
+    expect(masterToggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('mobile-category-list')).not.toBeInTheDocument();
+
+    // Opening master reveals all 14 category headers, every one starting individually collapsed
+    await user.click(masterToggle);
+    expect(masterToggle).toHaveAttribute('aria-expanded', 'true');
+    const categoryList = screen.getByTestId('mobile-category-list');
+    const toggleButtons = within(categoryList).getAllByRole('button');
+    expect(toggleButtons).toHaveLength(14);
+
     for (const btn of toggleButtons) {
       expect(btn).toHaveAttribute('aria-expanded', 'false');
     }
@@ -386,9 +411,26 @@ describe('WhatCanICookPage (Blueprint §5.3, §7.1–§7.3; S5-D1..S5-D6)', () =
     expect(firstCatBtn).toHaveAttribute('aria-expanded', 'true');
     expect(secondCatBtn).toHaveAttribute('aria-expanded', 'true');
 
+    // Selecting an ingredient chip inside an expanded category keeps it open
+    const secondPanelId = secondCatBtn.getAttribute('aria-controls')!;
+    const secondPanel = document.getElementById(secondPanelId)!;
+    await user.click(within(secondPanel).getByRole('button', { name: 'Mango' }));
+    expect(secondCatBtn).toHaveAttribute('aria-expanded', 'true');
+
     // Collapsing the first leaves the second expanded independently
     await user.click(firstCatBtn);
     expect(firstCatBtn).toHaveAttribute('aria-expanded', 'false');
     expect(secondCatBtn).toHaveAttribute('aria-expanded', 'true');
+
+    // Remounting resets mobile categories to collapsed while preserving selected ingredient
+    unmount();
+    render(
+      <MemoryRouter initialEntries={['/what-can-i-cook']}>
+        <WhatCanICookPage />
+      </MemoryRouter>,
+    );
+    const remountMaster = await screen.findByTestId('mobile-category-master-toggle');
+    expect(remountMaster).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByText('Mango')).toBeInTheDocument();
   });
 });

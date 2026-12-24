@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button, Dialog, SearchInput } from '@/components/ui';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import { EMPTY_DISCOVERY_FILTERS, type DiscoverySearchEngine } from '@/services/search';
 import type { CatalogueRecipeSummary } from '@/types/catalogue';
 
@@ -27,6 +28,11 @@ export function RecipePickerDialog({
   onSelectRecipe,
 }: RecipePickerDialogProps) {
   const [query, setQuery] = useState('');
+  const searchWrapperRef = useRef<HTMLDivElement>(null);
+  const mobileFocus = useMobileSearchFocus({
+    containerRef: searchWrapperRef,
+    isSuggestionsOpen: isOpen,
+  });
 
   const [prevIsOpen, setPrevIsOpen] = useState(isOpen);
   if (isOpen !== prevIsOpen) {
@@ -61,12 +67,16 @@ export function RecipePickerDialog({
       }
     >
       <div className="space-y-4">
-        <SearchInput
-          value={query}
-          onChange={setQuery}
-          label="Search recipes"
-          placeholder="Search by recipe name, ingredient, or cuisine…"
-        />
+        <div ref={searchWrapperRef}>
+          <SearchInput
+            value={query}
+            onChange={setQuery}
+            onFocus={mobileFocus.handleFocus}
+            onBlur={mobileFocus.handleBlur}
+            label="Search recipes"
+            placeholder="Search by recipe name, ingredient, or cuisine…"
+          />
+        </div>
 
         {!engine ? (
           <p className="text-sm text-[var(--color-text-secondary)]">Recipe catalogue is loading…</p>
@@ -75,7 +85,15 @@ export function RecipePickerDialog({
             No recipes matched &ldquo;{query.trim()}&rdquo;.
           </p>
         ) : (
-          <ul className="max-h-72 space-y-2 overflow-y-auto pr-1" aria-label="Choose a recipe">
+          <ul
+            style={
+              mobileFocus.suggestionMaxHeight !== undefined
+                ? { maxHeight: `${mobileFocus.suggestionMaxHeight}px` }
+                : undefined
+            }
+            className="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1"
+            aria-label="Choose a recipe"
+          >
             {results.map((recipe) => (
               <li key={recipe.recipeId}>
                 <button

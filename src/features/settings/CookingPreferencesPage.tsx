@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, Minus, Plus } from 'lucide-react';
 import { ErrorState, PageSkeleton } from '@/components/common';
 import { Badge, Button, SearchInput, Surface } from '@/components/ui';
@@ -10,6 +10,7 @@ import type {
 } from '@/database';
 import { useCatalogue } from '@/hooks/useCatalogue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import { ORDERED_CUISINE_GROUPS } from '@/services/search';
 import { SettingsSubpageLayout } from './components/SettingsSubpageLayout';
 import { useSettingsData } from './hooks/useSettingsData';
@@ -67,6 +68,11 @@ export function CookingPreferencesPage() {
   const [regionalExpanded, setRegionalExpanded] = useState(false);
   const [regionalQuery, setRegionalQuery] = useState('');
   const [isSaving, setIsSaving] = useState(false);
+  const regionalSearchContainerRef = useRef<HTMLDivElement>(null);
+  const regionalMobileFocus = useMobileSearchFocus({
+    containerRef: regionalSearchContainerRef,
+    isSuggestionsOpen: regionalExpanded,
+  });
 
   const regionalCuisines = useMemo(() => {
     const rawMappings = catalogue.bundle?.cuisines.rawCuisineMappings ?? [];
@@ -213,14 +219,25 @@ export function CookingPreferencesPage() {
 
           {regionalExpanded && (
             <div className="mt-3 space-y-3">
-              <SearchInput
-                value={regionalQuery}
-                onChange={setRegionalQuery}
-                label="Search regional cuisines"
-                placeholder="Filter regional cuisines (e.g., South Indian, Gujarati, Punjabi, Italian)…"
-              />
+              <div ref={regionalSearchContainerRef}>
+                <SearchInput
+                  value={regionalQuery}
+                  onChange={setRegionalQuery}
+                  onFocus={regionalMobileFocus.handleFocus}
+                  onBlur={regionalMobileFocus.handleBlur}
+                  label="Search regional cuisines"
+                  placeholder="Filter regional cuisines (e.g., South Indian, Gujarati, Punjabi, Italian)…"
+                />
+              </div>
 
-              <div className="flex max-h-60 flex-wrap gap-2 overflow-y-auto rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-cream-100)] p-3">
+              <div
+                style={
+                  regionalMobileFocus.suggestionMaxHeight !== undefined
+                    ? { maxHeight: `${regionalMobileFocus.suggestionMaxHeight}px` }
+                    : undefined
+                }
+                className="flex max-h-60 flex-wrap gap-2 overflow-y-auto overscroll-contain rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-cream-100)] p-3"
+              >
                 {filteredRegionalCuisines.length === 0 ? (
                   <p className="text-sm text-[var(--color-text-secondary)]">
                     No regional cuisines matched &ldquo;{regionalQuery.trim()}&rdquo;.

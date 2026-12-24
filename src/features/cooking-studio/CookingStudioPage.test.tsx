@@ -1033,4 +1033,49 @@ describe('Cooking Studio V1 Instruction-Driven UI Components (Units 3 & 4)', () 
       }
     }
   });
+
+  it('applies strictly mobile-only (<640px) compact single-line classes to InstructionWorkspace action buttons while preserving desktop size="lg" and callbacks (Unit 3 Req A)', () => {
+    const onFinishStep = vi.fn();
+    const onRequestSkipStep = vi.fn();
+
+    render(
+      <InstructionWorkspace
+        step={SAMPLE_STEPS[0]!}
+        stepState={{ taskId: 'step-1', status: 'Ready', completedAt: null, skippedAt: null }}
+        totalSteps={SAMPLE_STEPS.length}
+        hasExpiredTimer={false}
+        canFinishCooking={false}
+        allSkipped={false}
+        tips={[]}
+        warnings={[]}
+        isSessionActive={true}
+        isOwner={true}
+        canGoPrevious={false}
+        canGoNext={true}
+        onFinishStep={onFinishStep}
+        onRequestSkipStep={onRequestSkipStep}
+        onUndoStep={vi.fn()}
+        onCreateAndStartTimer={vi.fn()}
+        onPreviousStep={vi.fn()}
+        onNextStep={vi.fn()}
+        onOpenFinishConfirmation={vi.fn()}
+      />,
+    );
+
+    const finishBtn = screen.getByTestId('finish-step-button');
+    const skipBtn = screen.getByTestId('skip-step-button');
+
+    // Desktop size="lg" classes preserved
+    expect(finishBtn).toHaveClass('min-h-12', 'px-6', 'py-3', 'text-base');
+    expect(skipBtn).toHaveClass('min-h-12', 'px-6', 'py-3', 'text-base');
+
+    // Mobile-only (<640px) compact single-line classes present
+    expect(finishBtn).toHaveClass('max-sm:min-h-10', 'max-sm:whitespace-nowrap');
+    expect(skipBtn).toHaveClass('max-sm:min-h-10', 'max-sm:flex-1', 'max-sm:whitespace-nowrap');
+
+    fireEvent.click(finishBtn);
+    fireEvent.click(skipBtn);
+    expect(onFinishStep).toHaveBeenCalledWith('step-1');
+    expect(onRequestSkipStep).toHaveBeenCalledWith('step-1');
+  });
 });

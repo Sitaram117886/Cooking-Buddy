@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ChefHat, Compass, Utensils } from 'lucide-react';
 import { SearchInput } from '@/components/ui';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import type {
   CuisineSuggestion,
   DiscoverySearchEngine,
@@ -82,17 +83,22 @@ export function GlobalSearchBox({
   const boundedIndex = activeIndex >= 0 && activeIndex < flatItems.length ? activeIndex : -1;
   const activeOptionId = boundedIndex >= 0 ? `${listboxId}-opt-${boundedIndex}` : undefined;
 
+  const mobileFocus = useMobileSearchFocus({
+    containerRef: wrapperRef,
+    isSuggestionsOpen: showPopover,
+  });
+
   useEffect(() => {
     if (!showPopover) return;
-    const handlePointerDown = (event: MouseEvent) => {
+    const handlePointerDown = (event: PointerEvent | MouseEvent) => {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
         setIsOpen(false);
         setActiveIndex(-1);
       }
     };
-    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('pointerdown', handlePointerDown);
     return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('pointerdown', handlePointerDown);
     };
   }, [showPopover]);
 
@@ -162,9 +168,13 @@ export function GlobalSearchBox({
           setActiveIndex(-1);
         }}
         onFocus={() => {
+          mobileFocus.handleFocus();
           if (value.trim().length >= 2) {
             setIsOpen(true);
           }
+        }}
+        onBlur={() => {
+          mobileFocus.handleBlur();
         }}
         onClear={() => {
           setIsOpen(false);
@@ -186,7 +196,12 @@ export function GlobalSearchBox({
           id={listboxId}
           role="listbox"
           aria-label="Search suggestions"
-          className="absolute inset-x-0 top-full z-[var(--z-nav)] mt-2 max-h-96 overflow-y-auto rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-elevated)]"
+          style={
+            mobileFocus.suggestionMaxHeight !== undefined
+              ? { maxHeight: `${mobileFocus.suggestionMaxHeight}px` }
+              : undefined
+          }
+          className="absolute inset-x-0 top-full z-[var(--z-nav)] mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-elevated)] max-sm:z-40"
         >
           {suggestions.recipes.length > 0 && (
             <div role="group" aria-label="Recipes" className="pb-1.5">

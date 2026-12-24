@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui';
+import { useMobileSearchFocus } from '@/hooks/useMobileSearchFocus';
 import type { RecipeDifficulty } from '@/components/recipe';
 import type { DiscoveryFilterFacets, DiscoveryFilterState } from '@/services/search';
 import type { CuisineGroup, QuickEasyBucket } from '@/types/catalogue';
@@ -43,6 +44,11 @@ export function FilterControls({
 }: FilterControlsProps) {
   const [cuisineFilterText, setCuisineFilterText] = useState('');
   const [showAllCuisines, setShowAllCuisines] = useState(false);
+  const cuisineSearchRef = useRef<HTMLInputElement>(null);
+  const cuisineMobileFocus = useMobileSearchFocus({
+    containerRef: cuisineSearchRef,
+    isSuggestionsOpen: true,
+  });
 
   const visibleCuisines = useMemo(() => {
     const q = cuisineFilterText.trim().toLowerCase();
@@ -189,11 +195,14 @@ export function FilterControls({
           Specific Cuisine
         </legend>
         <input
+          ref={cuisineSearchRef}
           type="search"
           aria-label="Filter specific cuisines"
           placeholder="Filter cuisines…"
           value={cuisineFilterText}
           onChange={(e) => setCuisineFilterText(e.target.value)}
+          onFocus={cuisineMobileFocus.handleFocus}
+          onBlur={cuisineMobileFocus.handleBlur}
           className="cb-glass-surface min-h-10 w-full rounded-[var(--radius-sm)] border px-2.5 py-1.5 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] transition-[border-color,box-shadow,background-color] duration-[var(--motion-fast)] focus:border-[var(--color-accent-primary)] focus:bg-[var(--cb-glass-bg-strong)] focus:ring-2 focus:ring-[var(--color-accent-primary)]/20 focus:outline-none"
         />
         <div className="space-y-1">

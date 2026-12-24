@@ -2,6 +2,7 @@ import { useId, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useOverlayBehavior } from '@/hooks/useOverlayBehavior';
+import { useVisualViewport } from '@/hooks/useVisualViewport';
 import { cn } from '@/utils/cn';
 
 export interface BottomSheetProps {
@@ -31,6 +32,8 @@ export function BottomSheet({
   const titleId = useId();
   const descriptionId = useId();
   const sheetRef = useRef<HTMLDivElement>(null);
+  const visualViewport = useVisualViewport(isOpen);
+  const isKeyboardOpen = Boolean(visualViewport?.isKeyboardOpen);
 
   useOverlayBehavior({
     isOpen,
@@ -43,8 +46,18 @@ export function BottomSheet({
     return null;
   }
 
+  const mobileViewportStyle =
+    isKeyboardOpen && visualViewport
+      ? {
+          top: `${visualViewport.offsetTop}px`,
+          height: `${visualViewport.height}px`,
+          bottom: 'auto' as const,
+        }
+      : undefined;
+
   return createPortal(
     <div
+      style={mobileViewportStyle}
       className="fixed inset-0 z-[var(--z-overlay)] flex items-end justify-center"
       role="presentation"
     >
@@ -62,7 +75,8 @@ export function BottomSheet({
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         className={cn(
-          'cb-safe-bottom relative z-10 flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[var(--radius-xl)] border-t border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-elevated)] focus:outline-none',
+          'cb-safe-bottom relative z-10 flex w-full max-w-2xl flex-col overflow-hidden rounded-t-[var(--radius-xl)] border-t border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] shadow-[var(--shadow-elevated)] focus:outline-none',
+          isKeyboardOpen ? 'max-h-[calc(100%-0.5rem)]' : 'max-h-[85dvh]',
           className,
         )}
       >
@@ -92,7 +106,12 @@ export function BottomSheet({
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+        <div
+          data-overlay-scroll-body="true"
+          className="flex-1 overflow-y-auto overscroll-contain px-5 py-4"
+        >
+          {children}
+        </div>
 
         {footer && (
           <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-[var(--color-border-subtle)] bg-[var(--cb-beige-100)] px-5 py-3.5">
