@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 test.describe('Stage 3 Responsive Application Shell', () => {
   test('Desktop (1440x900): shows horizontal top nav, Profile icon, keyboard focus, and all five destinations', async ({

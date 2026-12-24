@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures/test';
 
 async function readBackdropStyles(page: Page) {
   return page.getByTestId('culinary-background-backdrop').evaluate((el) => {

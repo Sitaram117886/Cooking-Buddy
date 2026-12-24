@@ -8,6 +8,7 @@ import {
   MobileBottomNav,
   ProfileSettingsButton,
 } from '@/components/navigation';
+import { OpeningExperience } from '@/components/opening';
 import { Container } from '@/components/ui';
 import { ROUTES } from '@/constants/routes';
 import { useActiveCookingSession } from '@/hooks/useActiveCookingSession';
@@ -42,6 +43,7 @@ export function RootLayout() {
         data-backdrop-tone={isCookingStudio ? 'subdued' : 'default'}
         className="cb-culinary-backdrop"
       />
+      <OpeningExperience />
       <SkipLink />
 
       <header className="sticky top-0 z-[var(--z-nav)] border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/95 backdrop-blur-sm">

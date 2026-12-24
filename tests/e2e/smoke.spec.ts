@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 test.describe('Stage 1 Foundation smoke checks', () => {
   test('loads Explore directly without console or page errors and navigates primary routes', async ({

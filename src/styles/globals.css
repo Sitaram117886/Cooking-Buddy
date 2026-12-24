@@ -164,7 +164,8 @@
 }
 
 @media (prefers-contrast: more), (forced-colors: active) {
-  .cb-culinary-backdrop {
+  .cb-culinary-backdrop,
+  .cb-opening-backdrop {
     opacity: 0;
     display: none;
   }
@@ -172,6 +173,238 @@
   .cb-section-heading-veil::before,
   .cb-section-action-veil::before {
     display: none;
+  }
+}
+
+/* ============================================================================
+ * Opening Experience (6-second activation-gated branded intro — GPU composited)
+ * ============================================================================ */
+.cb-opening-overlay {
+  --cb-reel-item-w: 58px;
+  --cb-reel-gap: 5px;
+  will-change: opacity;
+}
+
+.cb-opening-overlay--running {
+  animation: cb-opening-overlay-fade 6000ms linear forwards;
+}
+
+@media (min-width: 375px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 72px;
+    --cb-reel-gap: 8px;
+  }
+}
+
+@media (min-width: 640px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 132px;
+    --cb-reel-gap: 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 186px;
+    --cb-reel-gap: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 216px;
+    --cb-reel-gap: 24px;
+  }
+}
+
+.cb-opening-overlay--dismissing {
+  animation: cb-opening-dismiss 240ms var(--motion-ease-organic) forwards;
+}
+
+.cb-opening-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/assets/backgrounds/culinary-pattern.webp');
+  background-repeat: repeat;
+  background-position: center;
+  background-size: 880px 880px;
+  opacity: 0.18;
+}
+
+@media (min-width: 640px) {
+  .cb-opening-backdrop {
+    background-size: 1120px 1120px;
+    opacity: 0.22;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cb-opening-backdrop {
+    background-size: 1560px 1560px;
+    opacity: 0.28;
+  }
+}
+
+.cb-opening-reel-stage {
+  max-width: calc(5 * var(--cb-reel-item-w) + 4 * var(--cb-reel-gap) + 28px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  animation: cb-opening-reel-exit 6000ms linear forwards;
+  will-change: opacity, transform;
+}
+
+.cb-opening-reel-track {
+  gap: var(--cb-reel-gap);
+  animation: cb-opening-reel-spin 1680ms cubic-bezier(0.1, 0.86, 0.2, 1) forwards;
+  will-change: transform;
+}
+
+.cb-opening-reel-card {
+  width: var(--cb-reel-item-w);
+}
+
+.cb-opening-center-halo {
+  position: relative;
+}
+
+.cb-opening-center-halo::before {
+  content: '';
+  position: absolute;
+  inset: -48px -72px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(253, 249, 243, 0.92) 0%,
+    rgba(253, 249, 243, 0.56) 52%,
+    rgba(253, 249, 243, 0) 100%
+  );
+  opacity: 0;
+  animation: cb-opening-halo-sequence 6000ms linear forwards;
+  will-change: opacity;
+}
+
+@keyframes cb-opening-halo-sequence {
+  0%,
+  31% {
+    opacity: 0;
+  }
+  39%,
+  77% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.cb-opening-mascot {
+  opacity: 0;
+  animation: cb-opening-mascot-sequence 6000ms linear forwards;
+  will-change: opacity, transform;
+}
+
+.cb-opening-logo {
+  opacity: 0;
+  animation: cb-opening-logo-sequence 6000ms linear forwards;
+  will-change: opacity, transform;
+}
+
+@keyframes cb-opening-reel-spin {
+  0% {
+    transform: translate3d(
+      calc(-1 * (1 * (var(--cb-reel-item-w) + var(--cb-reel-gap)) + var(--cb-reel-item-w) / 2)),
+      0,
+      0
+    );
+  }
+  100% {
+    transform: translate3d(
+      calc(-1 * (8 * (var(--cb-reel-item-w) + var(--cb-reel-gap)) + var(--cb-reel-item-w) / 2)),
+      0,
+      0
+    );
+  }
+}
+
+/* Phase 1 (0–1.8s): Jackpot reel lands cleanly at 1.68s, holds briefly, then fades 1.8–2.19s */
+@keyframes cb-opening-reel-exit {
+  0%,
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  36.5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Phase 2 (1.8–3.1s): Mascot rises smoothly -> comfortable hold -> T-A aligned drift dissolve (3.1–3.78s) */
+@keyframes cb-opening-mascot-sequence {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.86);
+  }
+  41% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  51.7% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  63%,
+  100% {
+    opacity: 0;
+    transform: translate3d(8%, -10%, 0) scale(0.82);
+  }
+}
+
+/* Phase 3 (3.1–4.5s): Complete official logo aligned bloom -> comfortable hold -> Phase 4 gentle dissolve (4.5–6.0s) */
+@keyframes cb-opening-logo-sequence {
+  0%,
+  54% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.93);
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.985);
+  }
+}
+
+@keyframes cb-opening-overlay-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cb-opening-dismiss {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 

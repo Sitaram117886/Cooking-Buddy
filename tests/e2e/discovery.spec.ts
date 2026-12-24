@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 test.describe('Stage 4 — Explore & Search Discovery Journeys', () => {
   test('Desktop (1440x900): Explore 4 sections, Featured Collection, Search alias/filter/sort, Favourite reload persistence, and Recipe Details link', async ({

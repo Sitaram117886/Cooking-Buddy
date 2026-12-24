@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures/test';
 
 test.describe('Stage 5 — What Can I Cook? (Ingredient Intelligence)', () => {
   test('Desktop (1440x900): full ingredient intelligence workflow (search, category, ambiguous, manual, Quick/Detailed modes, shortage & uncertainty, dislike/allergy, favourites, zero chunk fetches)', async ({

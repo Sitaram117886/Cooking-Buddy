@@ -156,6 +156,7 @@
   --z-nav: 30;
   --z-overlay: 50;
   --z-toast: 60;
+  --z-opening: 70;
 
   /* Cooking Studio: Neon-Blue Timer Expiry & Golden Progress (Stage 7 UX Spec) */
   --cb-timer-expired-blue: #0ea5e9;
