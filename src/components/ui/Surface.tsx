@@ -12,10 +12,10 @@ export interface SurfaceProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const VARIANT_CLASSES: Record<SurfaceVariant, string> = {
-  card: 'bg-[image:var(--bg-card-gradient)] border border-[var(--color-border-subtle)] shadow-[var(--shadow-subtle)]',
+  card: 'bg-[image:var(--bg-card-gradient)] border border-[var(--color-border-subtle)] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),var(--shadow-subtle)]',
   elevated:
-    'bg-[var(--color-surface-elevated)] border border-[var(--color-border-subtle)] shadow-[var(--shadow-elevated)]',
-  hero: 'bg-[image:var(--bg-hero-gradient)] border border-[var(--color-border-subtle)] shadow-[var(--shadow-subtle)]',
+    'bg-[var(--color-surface-elevated)] border border-[var(--color-border-subtle)] shadow-[inset_0_1px_0_rgba(255,255,255,0.72),var(--shadow-elevated)]',
+  hero: 'bg-[image:var(--bg-hero-gradient)] border border-[var(--color-border-subtle)] shadow-[inset_0_1px_0_rgba(255,255,255,0.65),var(--shadow-subtle)]',
 };
 
 const PADDING_CLASSES: Record<SurfacePadding, string> = {

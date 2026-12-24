@@ -75,6 +75,106 @@
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Layer 1: Continuous seamless culinary illustration wallpaper (Level 3 — Richer Visibility) */
+.cb-culinary-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/assets/backgrounds/culinary-pattern.webp');
+  background-repeat: repeat;
+  background-position: top center;
+  background-size: var(--cb-bg-pattern-size) var(--cb-bg-pattern-size);
+  opacity: var(--cb-bg-pattern-opacity);
+}
+
+@media (min-width: 640px) {
+  .cb-culinary-backdrop {
+    --cb-bg-pattern-opacity: 0.16;
+    --cb-bg-pattern-size: 960px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cb-culinary-backdrop {
+    --cb-bg-pattern-opacity: 0.22;
+    --cb-bg-pattern-size: 1320px;
+  }
+}
+
+.cb-culinary-backdrop[data-backdrop-tone='subdued'] {
+  opacity: var(--cb-bg-pattern-subdued-opacity);
+}
+
+/* Soft borderless cream veils protecting open typography while letting Level 3 art frame edges */
+.cb-hero-veil {
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 44%,
+    rgba(253, 249, 243, 0.88) 0%,
+    rgba(253, 249, 243, 0.52) 56%,
+    rgba(253, 249, 243, 0) 100%
+  );
+}
+
+.cb-page-header-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(253, 249, 243, 0.78) 0%,
+    rgba(253, 249, 243, 0.48) 72%,
+    rgba(253, 249, 243, 0) 100%
+  );
+}
+
+/* Localized warm-ivory feather veil for the four Explore section headings */
+.cb-section-heading-veil,
+.cb-section-action-veil {
+  position: relative;
+  z-index: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.cb-section-heading-veil::before,
+.cb-section-action-veil::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--radius-xl);
+  background: rgba(251, 246, 238, 0.9);
+  filter: blur(10px);
+}
+
+.cb-section-heading-veil::before {
+  inset: -0.35rem -0.75rem;
+}
+
+.cb-section-action-veil::before {
+  inset: -0.15rem -0.65rem;
+}
+
+@media (min-width: 640px) {
+  .cb-section-heading-veil::before {
+    inset: -0.45rem -1.15rem;
+  }
+
+  .cb-section-action-veil::before {
+    inset: -0.2rem -0.85rem;
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .cb-culinary-backdrop {
+    opacity: 0;
+    display: none;
+  }
+
+  .cb-section-heading-veil::before,
+  .cb-section-action-veil::before {
+    display: none;
+  }
+}
+
 /* Warm-ivory glassmorphism surface (UX-D7 search bars & UX-D8 mobile floating glass-pill nav) */
 .cb-glass-surface {
   background-color: var(--cb-glass-bg);

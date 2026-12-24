@@ -31,7 +31,7 @@ export function SettingsSubpageLayout({
         <div>
           <Link
             to={ROUTES.SETTINGS}
-            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--color-accent-primary)] no-underline hover:underline"
+            className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[var(--color-link-text)] no-underline transition-colors hover:text-[var(--color-link-text-hover)] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             <span>Back to Settings</span>

@@ -82,7 +82,7 @@ export function ExplorePage() {
       {/* Section 1: Hero + Search (Blueprint §5.1; UX-D1, UX-D2, UX-D7) */}
       <section aria-labelledby="explore-hero-heading" className="pt-4 pb-4 sm:pt-12 sm:pb-8">
         <Container>
-          <div className="mx-auto flex max-w-4xl flex-col items-center space-y-4 sm:space-y-6">
+          <div className="cb-hero-veil mx-auto flex max-w-4xl flex-col items-center space-y-4 rounded-[var(--radius-xl)] py-2 sm:space-y-6 sm:py-4">
             <div className="space-y-2 text-center">
               <h1
                 id="explore-hero-heading"
@@ -172,6 +172,7 @@ export function ExplorePage() {
             id="browse-by-cuisine"
             title="Browse by Cuisine"
             description="Explore Indian, Continental, and world cuisines with original regional labels preserved."
+            headingBackdrop="veil"
           >
             {catalogue.status === 'loading' ? (
               <div
@@ -233,7 +234,11 @@ export function ExplorePage() {
           </PageSection>
 
           {/* Section 4: Featured Collections — vertical grid, not carousel (Blueprint §5.1, S4-D3) */}
-          <PageSection id="featured-collections" title="Featured Collections">
+          <PageSection
+            id="featured-collections"
+            title="Featured Collections"
+            headingBackdrop="veil"
+          >
             {catalogue.status === 'loading' ? (
               <div
                 role="status"
@@ -291,6 +296,7 @@ export function ExplorePage() {
             id="quick-and-easy"
             title="Quick & Easy Recipes"
             description="Grouped by verified total cooking time to help you pick a meal that fits your schedule."
+            headingBackdrop="veil"
             actions={
               <Link
                 to={buildSearchUrl({ timeBuckets: [activeQuickBucket] })}

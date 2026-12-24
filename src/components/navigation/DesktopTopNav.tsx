@@ -27,17 +27,21 @@ export function DesktopTopNav({ className }: DesktopTopNavProps) {
             key={destination.id}
             to={destination.path}
             end={destination.path === ROUTES.EXPLORE}
-            className={({ isActive }) =>
-              cn(
-                'inline-flex min-h-11 items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors duration-[var(--motion-fast)] ease-[var(--motion-ease-organic)] md:px-3 md:text-sm lg:px-3.5',
-                isActive
-                  ? 'bg-[var(--color-accent-primary-soft)] text-[var(--color-accent-primary-hover)] shadow-[var(--shadow-subtle)]'
-                  : 'text-[var(--color-text-secondary)] hover:bg-[var(--cb-beige-200)] hover:text-[var(--color-text-primary)]',
-              )
-            }
+            className="group inline-flex min-h-11 items-center rounded-[var(--radius-pill)] no-underline focus-visible:outline-none"
           >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>{destination.label}</span>
+            {({ isActive }) => (
+              <span
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] px-2.5 py-1.5 text-xs leading-5 font-medium whitespace-nowrap transition-colors duration-[var(--motion-fast)] ease-[var(--motion-ease-organic)] group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-[var(--color-focus-ring)] md:px-3 md:py-2 md:text-sm lg:px-3.5',
+                  isActive
+                    ? 'bg-[var(--color-accent-primary-soft)] text-[var(--color-accent-primary-hover)] shadow-[0_1px_2px_rgba(45,30,23,0.06)] ring-1 ring-[var(--color-accent-primary)]/20 ring-inset'
+                    : 'text-[var(--color-text-secondary)] group-hover:bg-[var(--cb-beige-200)] group-hover:text-[var(--color-text-primary)]',
+                )}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{destination.label}</span>
+              </span>
+            )}
           </NavLink>
         );
       })}

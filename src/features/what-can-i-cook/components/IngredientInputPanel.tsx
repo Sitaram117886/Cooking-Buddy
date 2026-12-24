@@ -189,7 +189,7 @@ export function IngredientInputPanel({
                   ? { maxHeight: `${mobileFocus.suggestionMaxHeight}px` }
                   : undefined
               }
-              className="absolute right-0 left-0 z-30 mt-1.5 max-h-80 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-elevated)] max-sm:z-40"
+              className="absolute right-0 left-0 z-30 mt-1.5 max-h-80 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-overlay)] max-sm:z-40"
             >
               {suggestionResult.ambiguous && (
                 <div className="mb-2 rounded-[var(--radius-md)] border border-[var(--color-accent-highlight)]/40 bg-[var(--color-accent-highlight-soft)] px-3 py-2 text-xs text-[var(--color-text-primary)]">

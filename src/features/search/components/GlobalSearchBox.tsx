@@ -201,7 +201,7 @@ export function GlobalSearchBox({
               ? { maxHeight: `${mobileFocus.suggestionMaxHeight}px` }
               : undefined
           }
-          className="absolute inset-x-0 top-full z-[var(--z-nav)] mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-elevated)] max-sm:z-40"
+          className="absolute inset-x-0 top-full z-[var(--z-nav)] mt-2 max-h-96 overflow-y-auto overscroll-contain rounded-[var(--radius-lg)] border border-[var(--color-border-strong)] bg-[var(--color-surface-elevated)] p-2 shadow-[var(--shadow-overlay)] max-sm:z-40"
         >
           {suggestions.recipes.length > 0 && (
             <div role="group" aria-label="Recipes" className="pb-1.5">

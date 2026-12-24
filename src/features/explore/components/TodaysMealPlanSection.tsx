@@ -123,6 +123,7 @@ export function TodaysMealPlanSection({
       id="todays-meal-plan"
       title="Today's Meal Plan"
       description={`${todayLabel}, ${todayDisplayDate}`}
+      headingBackdrop="veil"
       actions={
         <Link
           to={ROUTES.MEAL_PLANNER}

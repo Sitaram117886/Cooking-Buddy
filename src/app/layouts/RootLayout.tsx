@@ -12,6 +12,7 @@ import { Container } from '@/components/ui';
 import { APP_NAME } from '@/constants/app';
 import { ROUTES } from '@/constants/routes';
 import { useActiveCookingSession } from '@/hooks/useActiveCookingSession';
+import { cn } from '@/utils/cn';
 
 const COOKING_STUDIO_OFFLINE_MESSAGE = "You're offline — your cooking session is saved locally.";
 
@@ -34,7 +35,14 @@ export function RootLayout() {
       : 'flex-1 pb-[calc(var(--mobile-nav-height)+env(safe-area-inset-bottom,0px)+1rem)] sm:pb-8';
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
+      <div
+        aria-hidden="true"
+        role="presentation"
+        data-testid="culinary-background-backdrop"
+        data-backdrop-tone={isCookingStudio ? 'subdued' : 'default'}
+        className="cb-culinary-backdrop"
+      />
       <SkipLink />
 
       <header className="sticky top-0 z-[var(--z-nav)] border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/95 backdrop-blur-sm">
@@ -71,7 +79,7 @@ export function RootLayout() {
 
       <OfflineBanner message={isCookingStudio ? COOKING_STUDIO_OFFLINE_MESSAGE : undefined} />
 
-      <main id="main-content" className={mainBottomPadding}>
+      <main id="main-content" className={cn('relative z-[1]', mainBottomPadding)}>
         <Suspense fallback={<LoadingFallback />}>
           <Outlet />
         </Suspense>
