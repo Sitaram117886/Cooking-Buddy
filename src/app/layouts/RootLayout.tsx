@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { Link, Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { Home } from 'lucide-react';
-import { LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
+import { BrandLogo, LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
 import {
   ActiveCookingSessionBar,
   DesktopTopNav,
@@ -9,7 +9,6 @@ import {
   ProfileSettingsButton,
 } from '@/components/navigation';
 import { Container } from '@/components/ui';
-import { APP_NAME } from '@/constants/app';
 import { ROUTES } from '@/constants/routes';
 import { useActiveCookingSession } from '@/hooks/useActiveCookingSession';
 import { cn } from '@/utils/cn';
@@ -46,14 +45,12 @@ export function RootLayout() {
       <SkipLink />
 
       <header className="sticky top-0 z-[var(--z-nav)] border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/95 backdrop-blur-sm">
-        <Container className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2.5 sm:py-3">
+        <Container className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 sm:py-2.5">
           <Link
             to={ROUTES.EXPLORE}
-            className="order-1 flex min-h-11 shrink-0 items-center gap-2.5 rounded-[var(--radius-sm)] text-[var(--color-text-primary)] no-underline"
+            className="order-1 inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-[var(--radius-sm)] no-underline"
           >
-            <span className="font-[family-name:var(--font-heading)] text-xl font-bold tracking-tight sm:text-2xl">
-              {APP_NAME}
-            </span>
+            <BrandLogo variant="nav" />
           </Link>
 
           <div className="order-3 hidden w-full min-w-0 sm:block lg:order-2 lg:w-auto">

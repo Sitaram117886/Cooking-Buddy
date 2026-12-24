@@ -126,12 +126,19 @@ describe('ExplorePage (Blueprint §5.1 + Stage 9 S9-UI-2)', () => {
         within(collectionsSection as HTMLElement).getByText('257 recipes'),
       ).toBeInTheDocument();
 
-      // Local hand-drawn illustrations only — zero external recipe photography
+      // Local hand-drawn illustrations and approved local brand logo only — zero external imagery
       const renderedImgs = Array.from(container.querySelectorAll('img'));
-      expect(renderedImgs.length).toBeGreaterThan(0);
+      const illustrationImgs = Array.from(
+        container.querySelectorAll('img[data-illustration-asset]'),
+      );
+      expect(illustrationImgs.length).toBeGreaterThan(0);
       for (const img of renderedImgs) {
         const src = img.getAttribute('src') ?? '';
-        expect(src).toMatch(/^\/assets\/illustrations\/(384|768)\/food-\d{3}\.webp$/);
+        if (img.hasAttribute('data-brand-logo')) {
+          expect(src).toMatch(/^\/assets\/branding\/cooking-buddy-logo-(hero|nav)\.webp$/);
+        } else {
+          expect(src).toMatch(/^\/assets\/illustrations\/(384|768)\/food-\d{3}\.webp$/);
+        }
         expect(src).not.toMatch(/^https?:\/\//i);
       }
 

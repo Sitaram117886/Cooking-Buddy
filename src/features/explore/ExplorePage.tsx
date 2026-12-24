@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ArrowRight, Clock, Sparkles } from 'lucide-react';
-import { ErrorState, PageSection, RecipeCardSkeleton } from '@/components/common';
+import { BrandLogo, ErrorState, PageSection, RecipeCardSkeleton } from '@/components/common';
 import { FavouriteButton, RecipeCard, RecipeIllustration } from '@/components/recipe';
 import { Badge, Container, Surface } from '@/components/ui';
 import { APP_NAME, APP_TAGLINE } from '@/constants/app';
@@ -80,15 +80,16 @@ export function ExplorePage() {
   return (
     <div className="pb-6">
       {/* Section 1: Hero + Search (Blueprint §5.1; UX-D1, UX-D2, UX-D7) */}
-      <section aria-labelledby="explore-hero-heading" className="pt-4 pb-4 sm:pt-12 sm:pb-8">
+      <section aria-labelledby="explore-hero-heading" className="pt-4 pb-4 sm:pt-8 sm:pb-6">
         <Container>
-          <div className="cb-hero-veil mx-auto flex max-w-4xl flex-col items-center space-y-4 rounded-[var(--radius-xl)] py-2 sm:space-y-6 sm:py-4">
+          <div className="cb-hero-veil mx-auto flex max-w-4xl flex-col items-center space-y-4 rounded-[var(--radius-xl)] py-2 sm:space-y-5 sm:py-3">
             <div className="space-y-2 text-center">
               <h1
                 id="explore-hero-heading"
-                className="sr-only sm:not-sr-only sm:block sm:text-5xl sm:font-semibold sm:tracking-tight"
+                className="sr-only sm:not-sr-only sm:flex sm:justify-center"
               >
-                {APP_NAME}
+                <BrandLogo variant="hero" decorative className="hidden sm:block" />
+                <span className="sr-only">{APP_NAME}</span>
               </h1>
               <p
                 data-testid="explore-hero-tagline"

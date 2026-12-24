@@ -30,6 +30,13 @@ async function getComputedNumericStyle(
   }, property);
 }
 
+async function getImageNaturalWidth(locator: ReturnType<Page['locator']>): Promise<number> {
+  return locator.evaluate((el) => {
+    const img = el as unknown as { readonly complete: boolean; readonly naturalWidth: number };
+    return img.complete ? img.naturalWidth : 0;
+  });
+}
+
 test.describe('UX Refinement — Branding, Glassmorphism, Mobile Cards, Nav, Planner & Floating Timers', () => {
   test('Desktop (1440x900): official tagline, no duplicate header tagline, expanding hero search (UX-D1..UX-D3, UX-D7)', async ({
     page,
@@ -45,7 +52,20 @@ test.describe('UX Refinement — Branding, Glassmorphism, Mobile Cards, Nav, Pla
     await page.goto('/');
     await expect(page.getByText('2,017 recipes')).toBeVisible();
 
-    // UX-D1: Official tagline directly below Cooking Buddy heading; no duplicate header tagline; no old copy
+    // UX-D1: Official tagline directly below Cooking Buddy logo heading; no duplicate header tagline; no old copy
+    const navLogo = page.getByTestId('brand-logo-nav');
+    const heroLogo = page.getByTestId('brand-logo-hero');
+    await expect(navLogo).toBeVisible();
+    await expect(heroLogo).toBeVisible();
+    await expect.poll(() => getImageNaturalWidth(navLogo)).toBeGreaterThan(0);
+    await expect.poll(() => getImageNaturalWidth(heroLogo)).toBeGreaterThan(0);
+    const navLogoBox = await navLogo.boundingBox();
+    const heroLogoBox = await heroLogo.boundingBox();
+    expect(navLogoBox).not.toBeNull();
+    expect(heroLogoBox).not.toBeNull();
+    expect(Math.abs(navLogoBox!.height - 52)).toBeLessThanOrEqual(2);
+    expect(Math.abs(heroLogoBox!.height - 156)).toBeLessThanOrEqual(2);
+
     const tagline = page.getByTestId('explore-hero-tagline');
     await expect(tagline).toBeVisible();
     await expect(tagline).toHaveText('A Buddy to Help. A Chef to Discover.');
@@ -118,8 +138,13 @@ test.describe('UX Refinement — Branding, Glassmorphism, Mobile Cards, Nav, Pla
     await page.goto('/');
     await expect(page.getByText('2,017 recipes')).toBeVisible();
 
-    // UX-D1: Tagline visually hidden on mobile; search bar at top
+    // UX-D1: Tagline and hero logo visually hidden on mobile; exactly one logo visible in header
     await expect(page.getByTestId('explore-hero-tagline')).toBeHidden();
+    await expect(page.getByTestId('brand-logo-hero')).toBeHidden();
+    const mobileNavLogo = page.getByTestId('brand-logo-nav');
+    await expect(mobileNavLogo).toBeVisible();
+    await expect.poll(() => getImageNaturalWidth(mobileNavLogo)).toBeGreaterThan(0);
+    await expect(page.locator('img[data-brand-logo]:visible')).toHaveCount(1);
     await assertNoHorizontalOverflow(page);
 
     // UX-D8: Floating rounded glass-pill mobile bottom navigation with active expansion

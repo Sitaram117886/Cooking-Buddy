@@ -1,4 +1,5 @@
 export { AppToaster } from './AppToaster';
+export { BrandLogo, type BrandLogoProps, type BrandLogoVariant } from './BrandLogo';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
 export { ErrorBoundary, type ErrorBoundaryProps } from './ErrorBoundary';
 export { ErrorState, type ErrorStateProps } from './ErrorState';

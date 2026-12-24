@@ -49,6 +49,18 @@ describe('Responsive shell navigation and offline status', () => {
     expect(header).not.toHaveTextContent('A Buddy to Help. A Chef to Discover.');
     expect(header).not.toHaveTextContent('Your friendly companion in the kitchen.');
 
+    // Official V1.0 brand logo in header link and decorative hero heading
+    const navLogo = screen.getByTestId('brand-logo-nav');
+    expect(navLogo).toHaveAttribute('src', '/assets/branding/cooking-buddy-logo-nav.webp');
+    expect(navLogo).toHaveAttribute('alt', 'Cooking Buddy');
+    expect(navLogo.closest('a')).toHaveAttribute('href', '/');
+
+    const heroLogo = screen.getByTestId('brand-logo-hero');
+    expect(heroLogo).toHaveAttribute('src', '/assets/branding/cooking-buddy-logo-hero.webp');
+    expect(heroLogo).toHaveAttribute('alt', '');
+    expect(heroLogo).toHaveAttribute('aria-hidden', 'true');
+    expect(heroLogo).toHaveClass('hidden', 'sm:block');
+
     // UX-D8: Floating glass-pill mobile nav uses cb-glass-nav
     expect(mobileNav).toHaveClass('cb-glass-nav');
 
