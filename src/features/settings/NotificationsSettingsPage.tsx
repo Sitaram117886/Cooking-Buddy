@@ -1,9 +1,15 @@
 import { useState } from 'react';
-import { Bell, Volume2 } from 'lucide-react';
+import { Bell, RefreshCw, Volume2 } from 'lucide-react';
 import { ErrorState, PageSkeleton } from '@/components/common';
 import { Badge, Button, Surface } from '@/components/ui';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import { playTimerSoundPreview, TIMER_SOUND_OPTIONS } from '@/services/notifications';
+import {
+  isWebAudioSupported,
+  playTimerSoundPreviewWithStatus,
+  TIMER_SOUND_OPTIONS,
+  type TimerSoundPreviewStatus,
+} from '@/services/notifications';
+import { CapabilityStatusNotice } from './components/CapabilityStatusNotice';
 import { SettingsSubpageLayout } from './components/SettingsSubpageLayout';
 import { useSettingsData } from './hooks/useSettingsData';
 
@@ -24,7 +30,9 @@ export function NotificationsSettingsPage() {
   useDocumentTitle('Notifications & Timers — Settings');
   const settings = useSettingsData();
   const [isSaving, setIsSaving] = useState(false);
-  const [previewNotice, setPreviewNotice] = useState<string | null>(null);
+  const [isPreviewing, setIsPreviewing] = useState(false);
+  const [previewStatus, setPreviewStatus] = useState<TimerSoundPreviewStatus | null>(null);
+  const webAudioSupported = isWebAudioSupported();
 
   if (settings.isLoading || !settings.notificationSettings) {
     return <PageSkeleton />;
@@ -58,34 +66,35 @@ export function NotificationsSettingsPage() {
     }
   };
 
-  const handlePreviewSound = () => {
-    const played = playTimerSoundPreview(notif.selectedSound, notif.volume);
-    if (!played) {
-      setPreviewNotice(
-        notif.volume === 0
-          ? 'Volume is set to 0%. Increase volume above 0% to preview the sound.'
-          : 'Web Audio preview is unavailable in this browser environment.',
-      );
-    } else {
-      setPreviewNotice(null);
+  const handlePreviewSound = async () => {
+    setIsPreviewing(true);
+    try {
+      const result = await playTimerSoundPreviewWithStatus(notif.selectedSound, notif.volume);
+      setPreviewStatus(result.ok ? null : result.status);
+    } finally {
+      setIsPreviewing(false);
     }
   };
 
   const permissionTone =
-    settings.browserPermission === 'granted'
-      ? 'green'
-      : settings.browserPermission === 'denied'
-        ? 'warning'
-        : 'neutral';
+    settings.browserPermissionFeedback === 'failed'
+      ? 'danger'
+      : settings.browserPermission === 'granted'
+        ? 'green'
+        : settings.browserPermission === 'denied'
+          ? 'warning'
+          : 'neutral';
 
   const permissionLabel =
-    settings.browserPermission === 'granted'
-      ? 'Allowed'
-      : settings.browserPermission === 'denied'
-        ? 'Blocked in browser'
-        : settings.browserPermission === 'unsupported'
-          ? 'Not supported in this browser'
-          : 'Not requested yet';
+    settings.browserPermissionFeedback === 'failed'
+      ? 'Request failed'
+      : settings.browserPermission === 'granted'
+        ? 'Allowed'
+        : settings.browserPermission === 'denied'
+          ? 'Blocked in browser'
+          : settings.browserPermission === 'unsupported'
+            ? 'Not supported in this browser'
+            : 'Not requested yet';
 
   return (
     <SettingsSubpageLayout
@@ -171,7 +180,9 @@ export function NotificationsSettingsPage() {
             type="button"
             variant="secondary"
             size="sm"
-            onClick={handlePreviewSound}
+            isLoading={isPreviewing}
+            disabled={!webAudioSupported}
+            onClick={() => void handlePreviewSound()}
             className="gap-1.5"
           >
             <Volume2 className="h-4 w-4" aria-hidden="true" />
@@ -231,15 +242,77 @@ export function NotificationsSettingsPage() {
             step={5}
             value={notif.volume}
             disabled={isSaving}
-            onChange={(e) => void runSave({ volume: Number.parseInt(e.target.value, 10) })}
+            onChange={(e) => {
+              const nextVol = Number.parseInt(e.target.value, 10);
+              if (nextVol > 0 && previewStatus === 'muted') {
+                setPreviewStatus(null);
+              }
+              void runSave({ volume: nextVol });
+            }}
             className="h-2 w-full cursor-pointer accent-[var(--color-accent-primary)]"
           />
         </div>
 
-        {previewNotice && (
-          <p role="status" className="text-xs text-[var(--color-text-secondary)]">
-            {previewNotice}
-          </p>
+        {!webAudioSupported && (
+          <CapabilityStatusNotice
+            tone="info"
+            categoryLabel="Browser Capability"
+            title="Timer sound playback is not supported in this browser"
+            description="Your browser does not support the Web Audio API needed for timer chimes. Visual Timer Alerts continue working normally in Cooking Studio."
+            testId="web-audio-unsupported-notice"
+          />
+        )}
+
+        {webAudioSupported && previewStatus === 'muted' && (
+          <CapabilityStatusNotice
+            tone="info"
+            categoryLabel="Cooking Buddy Preference"
+            title="Alert volume is muted (0%)"
+            description="Raise the Alert Volume slider above 0% to preview the selected timer sound."
+            testId="web-audio-muted-notice"
+          />
+        )}
+
+        {webAudioSupported && previewStatus === 'temporarily_unavailable' && (
+          <CapabilityStatusNotice
+            tone="warning"
+            categoryLabel="Browser Capability"
+            title="Browser paused audio playback"
+            description="Your browser temporarily restricted audio playback for this tab. This is a browser audio policy rather than a blocked permission — check that the tab and device are unmuted, then try again."
+            testId="web-audio-suspended-notice"
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                isLoading={isPreviewing}
+                onClick={() => void handlePreviewSound()}
+              >
+                Try Preview Again
+              </Button>
+            }
+          />
+        )}
+
+        {webAudioSupported && previewStatus === 'failed' && (
+          <CapabilityStatusNotice
+            tone="danger"
+            categoryLabel="Browser Capability"
+            title="Could not play sound preview"
+            description="Your browser encountered a temporary error while starting audio playback. Visual Timer Alerts still work normally."
+            testId="web-audio-failed-notice"
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                isLoading={isPreviewing}
+                onClick={() => void handlePreviewSound()}
+              >
+                Try Preview Again
+              </Button>
+            }
+          />
         )}
       </Surface>
 
@@ -296,21 +369,95 @@ export function NotificationsSettingsPage() {
           permission, and Cooking Buddy never requests it automatically.
         </p>
 
-        {settings.browserPermission === 'default' && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => void settings.requestBrowserPermission()}
-          >
-            Allow Browser Timer Notifications
-          </Button>
+        {settings.browserPermission === 'default' &&
+          settings.browserPermissionFeedback !== 'failed' && (
+            <div className="space-y-3">
+              <Button
+                type="button"
+                variant="secondary"
+                isLoading={settings.browserPermissionFeedback === 'requesting'}
+                onClick={() => void settings.requestBrowserPermission()}
+              >
+                Allow Browser Timer Notifications
+              </Button>
+
+              {settings.browserPermissionFeedback === 'dismissed' && (
+                <CapabilityStatusNotice
+                  tone="info"
+                  categoryLabel="Browser Permission"
+                  title="Permission prompt closed without a choice"
+                  description="No changes were made. Click Allow Browser Timer Notifications above whenever you are ready, or continue using in-app visual and sound timer alerts."
+                  testId="notification-permission-dismissed-notice"
+                />
+              )}
+            </div>
+          )}
+
+        {settings.browserPermission === 'granted' && (
+          <CapabilityStatusNotice
+            tone="info"
+            categoryLabel="Browser Permission"
+            title="Browser timer notifications are active"
+            description="Cooking Studio can surface system alerts when timers finish while you are in another tab. You can revoke this anytime in your browser's site settings, and this status updates automatically."
+            testId="notification-permission-granted-notice"
+          />
         )}
 
         {settings.browserPermission === 'denied' && (
-          <p className="rounded-[var(--radius-md)] border border-[var(--color-border-subtle)] bg-[var(--cb-cream-100)] px-3.5 py-2.5 text-xs text-[var(--color-text-secondary)]">
-            Browser notifications are currently blocked in your browser settings. In-app visual and
-            sound timer alerts continue working normally whenever Cooking Buddy is open.
-          </p>
+          <CapabilityStatusNotice
+            tone="warning"
+            categoryLabel="Browser Permission"
+            title="Notifications are blocked in your browser"
+            description="Your browser or operating system is currently blocking notifications for Cooking Buddy, and the website cannot override a blocked permission. In-app visual and sound timer alerts continue working normally whenever Cooking Buddy is open."
+            steps={[
+              'Open your browser site settings (click the lock or settings icon next to the address bar).',
+              'Find Notifications and change the setting from Block to Allow.',
+              'If alerts still do not appear, check that your device Focus or Do Not Disturb settings allow browser notifications.',
+            ]}
+            testId="notification-permission-denied-notice"
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void settings.recheckBrowserPermission()}
+                className="gap-1.5"
+              >
+                <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Re-check Permission</span>
+              </Button>
+            }
+          />
+        )}
+
+        {settings.browserPermission === 'unsupported' && (
+          <CapabilityStatusNotice
+            tone="info"
+            categoryLabel="Browser Capability"
+            title="System notifications are not supported here"
+            description="This browser or device environment does not provide the Web Notifications API. In-app visual and sound timer alerts work normally while Cooking Buddy is open."
+            testId="notification-permission-unsupported-notice"
+          />
+        )}
+
+        {settings.browserPermissionFeedback === 'failed' && (
+          <CapabilityStatusNotice
+            tone="danger"
+            categoryLabel="Browser Permission"
+            title="Permission request could not be completed"
+            description="Your browser encountered an error while opening the notification permission prompt. You can try again, or continue using in-app timer alerts."
+            testId="notification-permission-failed-notice"
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void settings.requestBrowserPermission()}
+              >
+                Try Again
+              </Button>
+            }
+          />
         )}
       </Surface>
     </SettingsSubpageLayout>

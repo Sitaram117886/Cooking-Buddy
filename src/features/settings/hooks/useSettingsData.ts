@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDatabaseContext } from '@/app/providers/databaseContext';
 import {
   ConstraintViolationError,
@@ -20,7 +20,8 @@ import {
 import { notifySameTabMealPlannerChange } from '@/services/meal-planner';
 import {
   getLiveBrowserNotificationPermission,
-  requestBrowserNotificationPermissionExplicitly,
+  requestBrowserNotificationPermissionWithStatus,
+  subscribeToBrowserNotificationPermission,
 } from '@/services/notifications';
 import { showErrorToast, showSuccessToast, showUndoToast, showWarningToast } from '@/utils/toast';
 
@@ -30,6 +31,8 @@ export interface SettingsMutationResult {
   readonly error?: string;
 }
 
+export type BrowserPermissionFeedbackState = 'idle' | 'requesting' | 'dismissed' | 'failed';
+
 export interface UseSettingsDataResult {
   readonly isLoading: boolean;
   readonly loadError: Error | null;
@@ -38,6 +41,7 @@ export interface UseSettingsDataResult {
   readonly allergyByAllergenId: ReadonlyMap<string, AllergyPreferenceRecord>;
   readonly notificationSettings: NotificationSettingsRecord | null;
   readonly browserPermission: BrowserNotificationPermission;
+  readonly browserPermissionFeedback: BrowserPermissionFeedbackState;
   readonly updatePreferences: (input: UpdatePreferencesInput) => Promise<SettingsMutationResult>;
   readonly addAllergy: (
     input: AddAllergyPreferenceInput,
@@ -61,6 +65,7 @@ export interface UseSettingsDataResult {
     input: UpdateNotificationSettingsInput,
   ) => Promise<SettingsMutationResult>;
   readonly requestBrowserPermission: () => Promise<BrowserNotificationPermission>;
+  readonly recheckBrowserPermission: () => Promise<BrowserNotificationPermission>;
   readonly refresh: () => Promise<void>;
 }
 
@@ -93,26 +98,32 @@ export function useSettingsData(): UseSettingsDataResult {
   const [browserPermission, setBrowserPermission] = useState<BrowserNotificationPermission>(() =>
     getLiveBrowserNotificationPermission(),
   );
+  const browserPermissionRef = useRef<BrowserNotificationPermission>(browserPermission);
+  const [browserPermissionFeedback, setBrowserPermissionFeedback] =
+    useState<BrowserPermissionFeedbackState>('idle');
+
+  const updateBrowserPermissionState = useCallback((next: BrowserNotificationPermission) => {
+    browserPermissionRef.current = next;
+    setBrowserPermission(next);
+  }, []);
 
   const loadAll = useCallback(async () => {
     await initializeDatabase(database);
-    const [prefs, activeAllergies, notif, storedPerm] = await Promise.all([
+    const [prefs, activeAllergies, notif] = await Promise.all([
       settingsRepo.getPreferences(),
       settingsRepo.listActiveAllergies(),
       settingsRepo.getNotificationSettings(),
-      settingsRepo.getBrowserNotificationPermission(),
     ]);
 
     const livePerm = getLiveBrowserNotificationPermission();
-    const effectivePerm = livePerm !== 'unsupported' ? livePerm : storedPerm;
 
     setPreferences(prefs);
     setAllergies(activeAllergies);
     setNotificationSettings(notif);
-    setBrowserPermission(effectivePerm);
+    updateBrowserPermissionState(livePerm);
     setLoadError(null);
     setIsLoading(false);
-  }, [database, settingsRepo]);
+  }, [database, settingsRepo, updateBrowserPermissionState]);
 
   useEffect(() => {
     let active = true;
@@ -134,11 +145,21 @@ export function useSettingsData(): UseSettingsDataResult {
       }
     });
 
+    const unsubPermission = subscribeToBrowserNotificationPermission((nextPermission) => {
+      if (!active || nextPermission === browserPermissionRef.current) return;
+      updateBrowserPermissionState(nextPermission);
+      setBrowserPermissionFeedback('idle');
+      void settingsRepo.setBrowserNotificationPermission(nextPermission).catch(() => {
+        // Ignore persistence failure on passive live-permission sync.
+      });
+    });
+
     return () => {
       active = false;
       unsub();
+      unsubPermission();
     };
-  }, [loadAll, notifier]);
+  }, [loadAll, notifier, settingsRepo, updateBrowserPermissionState]);
 
   const allergyByAllergenId = useMemo(
     () => new Map<string, AllergyPreferenceRecord>(allergies.map((a) => [a.allergenId, a])),
@@ -350,20 +371,48 @@ export function useSettingsData(): UseSettingsDataResult {
   );
 
   const requestBrowserPermission = useCallback(async (): Promise<BrowserNotificationPermission> => {
-    const result = await requestBrowserNotificationPermissionExplicitly();
-    await settingsRepo.setBrowserNotificationPermission(result);
-    setBrowserPermission(result);
-    if (result === 'granted') {
+    setBrowserPermissionFeedback('requesting');
+    const result = await requestBrowserNotificationPermissionWithStatus();
+    await settingsRepo.setBrowserNotificationPermission(result.permission).catch(() => {});
+    updateBrowserPermissionState(result.permission);
+
+    if (result.status === 'granted') {
+      setBrowserPermissionFeedback('idle');
       showSuccessToast('Browser notifications enabled for timer alerts');
-    } else if (result === 'denied') {
+    } else if (result.status === 'denied') {
+      setBrowserPermissionFeedback('idle');
       showWarningToast(
         'Browser notifications are blocked. Cooking Buddy will continue showing in-app visual alerts.',
       );
-    } else if (result === 'unsupported') {
+    } else if (result.status === 'default') {
+      setBrowserPermissionFeedback('dismissed');
+    } else if (result.status === 'unsupported') {
+      setBrowserPermissionFeedback('idle');
       showWarningToast('This browser does not support system notifications.');
+    } else {
+      setBrowserPermissionFeedback('failed');
+      showErrorToast('Could not complete the browser notification permission request.');
     }
-    return result;
-  }, [settingsRepo]);
+    return result.permission;
+  }, [settingsRepo, updateBrowserPermissionState]);
+
+  const recheckBrowserPermission = useCallback(async (): Promise<BrowserNotificationPermission> => {
+    const live = getLiveBrowserNotificationPermission();
+    updateBrowserPermissionState(live);
+    setBrowserPermissionFeedback('idle');
+    await settingsRepo.setBrowserNotificationPermission(live).catch(() => {});
+
+    if (live === 'granted') {
+      showSuccessToast('Browser notifications are now allowed');
+    } else if (live === 'denied') {
+      showWarningToast(
+        'Browser notifications are still blocked. Update notifications to Allow in your browser site settings, then check again.',
+      );
+    } else if (live === 'default') {
+      showSuccessToast('Browser notification permission was reset — you can enable it now');
+    }
+    return live;
+  }, [settingsRepo, updateBrowserPermissionState]);
 
   return {
     isLoading,
@@ -373,6 +422,7 @@ export function useSettingsData(): UseSettingsDataResult {
     allergyByAllergenId,
     notificationSettings,
     browserPermission,
+    browserPermissionFeedback,
     updatePreferences,
     addAllergy,
     updateAllergy,
@@ -381,6 +431,7 @@ export function useSettingsData(): UseSettingsDataResult {
     removeDislikedIngredient,
     updateNotificationSettings,
     requestBrowserPermission,
+    recheckBrowserPermission,
     refresh: loadAll,
   };
 }

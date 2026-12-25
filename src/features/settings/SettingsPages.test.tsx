@@ -357,4 +357,193 @@ describe('Settings Hub & Subpages (Stage 9 Units 3 & 4)', () => {
       unmount();
     }
   });
+
+  it('NotificationsSettingsPage handles blocked permission recovery, live focus sync, request failure retry, and Web Audio capability states cleanly', async () => {
+    const user = userEvent.setup();
+    const originalNotification = globalThis.Notification;
+    const originalAudioContext = (globalThis as unknown as { AudioContext?: unknown }).AudioContext;
+    const originalWebkitAudio = (globalThis as unknown as { webkitAudioContext?: unknown })
+      .webkitAudioContext;
+
+    const mockNotification = {
+      permission: 'denied' as 'default' | 'granted' | 'denied',
+      requestPermission: vi.fn().mockRejectedValue(new Error('Browser error')),
+    };
+
+    Object.defineProperty(globalThis, 'Notification', {
+      configurable: true,
+      writable: true,
+      value: mockNotification,
+    });
+    // Simulate Web Audio suspended/autoplay restriction
+    class SuspendedAudioContext {
+      state = 'suspended';
+      resume = vi.fn().mockRejectedValue(new Error('Autoplay policy'));
+      close = vi.fn().mockResolvedValue(undefined);
+    }
+    Object.defineProperty(globalThis, 'AudioContext', {
+      configurable: true,
+      writable: true,
+      value: SuspendedAudioContext,
+    });
+
+    try {
+      const { unmount } = renderWithProviders(<NotificationsSettingsPage />);
+      await screen.findByText('Browser Notification Permission');
+
+      // 1. Denied state displays recovery steps + Re-check Permission button
+      const deniedNotice = screen.getByTestId('notification-permission-denied-notice');
+      expect(deniedNotice).toHaveTextContent(/Notifications are blocked in your browser/i);
+      expect(deniedNotice).toHaveTextContent(/Browser Permission/i);
+
+      // 2. Web Audio suspended preview displays Browser Capability notice (NOT permission denial) with retry
+      await user.click(screen.getByRole('button', { name: /Preview Sound/i }));
+      const audioNotice = await screen.findByTestId('web-audio-suspended-notice');
+      expect(audioNotice).toHaveTextContent(/Browser Capability/i);
+      expect(audioNotice).toHaveTextContent(
+        /not.*blocked permission|rather than a blocked permission/i,
+      );
+      expect(
+        within(audioNotice).getByRole('button', { name: /Try Preview Again/i }),
+      ).toBeInTheDocument();
+
+      // 3. Changing browser permission externally and refocusing updates status live to Allowed
+      mockNotification.permission = 'granted';
+      window.dispatchEvent(new Event('focus'));
+      await waitFor(() => {
+        expect(screen.getByTestId('notification-permission-granted-notice')).toBeInTheDocument();
+      });
+      expect(screen.queryByTestId('notification-permission-denied-notice')).not.toBeInTheDocument();
+      unmount();
+
+      // 4. Unsupported Notification & Web Audio -> clear notices with zero bogus recovery buttons
+      Object.defineProperty(globalThis, 'Notification', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      Object.defineProperty(globalThis, 'AudioContext', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      Object.defineProperty(globalThis, 'webkitAudioContext', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+
+      const { unmount: unmountUnsupported } = renderWithProviders(<NotificationsSettingsPage />);
+      await screen.findByTestId('notification-permission-unsupported-notice');
+      expect(screen.getByTestId('web-audio-unsupported-notice')).toBeInTheDocument();
+      expect(
+        screen.queryByRole('button', { name: /Re-check Permission/i }),
+      ).not.toBeInTheDocument();
+      unmountUnsupported();
+
+      // 5. Request failure -> distinct danger alert + Try Again button
+      mockNotification.permission = 'default';
+      Object.defineProperty(globalThis, 'Notification', {
+        configurable: true,
+        writable: true,
+        value: mockNotification,
+      });
+      renderWithProviders(<NotificationsSettingsPage />);
+      await user.click(
+        await screen.findByRole('button', { name: /Allow Browser Timer Notifications/i }),
+      );
+      const failedNotice = await screen.findByTestId('notification-permission-failed-notice');
+      expect(within(failedNotice).getByRole('button', { name: /Try Again/i })).toBeInTheDocument();
+    } finally {
+      Object.defineProperty(globalThis, 'Notification', {
+        configurable: true,
+        writable: true,
+        value: originalNotification,
+      });
+      Object.defineProperty(globalThis, 'AudioContext', {
+        configurable: true,
+        writable: true,
+        value: originalAudioContext,
+      });
+      Object.defineProperty(globalThis, 'webkitAudioContext', {
+        configurable: true,
+        writable: true,
+        value: originalWebkitAudio,
+      });
+    }
+  });
+
+  it('DataManagementPage handles persistent storage declined, live recheck, unsupported, failure, and backup export failure recovery', async () => {
+    const user = userEvent.setup();
+    const originalStorage = navigator.storage;
+    const originalCreateObjectUrl = URL.createObjectURL;
+
+    let persistedState = false;
+    const persistMock = vi.fn(async () => persistedState);
+    const persistedMock = vi.fn(async () => persistedState);
+
+    Object.defineProperty(navigator, 'storage', {
+      configurable: true,
+      value: {
+        persisted: persistedMock,
+        persist: persistMock,
+      },
+    });
+
+    try {
+      const { unmount } = renderWithProviders(<DataManagementPage />);
+      await screen.findByText('Local Storage Persistence');
+
+      // 1. Declined by browser policy -> shows policy guidance + Retry Request & Check Status Again
+      await user.click(screen.getByRole('button', { name: /Request Persistent Storage/i }));
+      const declinedNotice = await screen.findByTestId('persistent-storage-declined-notice');
+      expect(declinedNotice).toHaveTextContent(/Browser Storage Policy/i);
+      expect(
+        within(declinedNotice).getByRole('button', { name: /Retry Request/i }),
+      ).toBeInTheDocument();
+      expect(
+        within(declinedNotice).getByRole('button', { name: /Check Status Again/i }),
+      ).toBeInTheDocument();
+
+      // 2. Live status update when browser grants persistence on focus return
+      persistedState = true;
+      window.dispatchEvent(new Event('focus'));
+      await waitFor(() => {
+        expect(screen.getByTestId('persistent-storage-granted-notice')).toBeInTheDocument();
+      });
+
+      // 3. Backup export capability failure surfaces inline recovery notice with Retry Export
+      Object.defineProperty(URL, 'createObjectURL', {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      });
+      await user.click(screen.getByRole('button', { name: /Export JSON Backup/i }));
+      const exportErrorNotice = await screen.findByTestId('backup-export-error-notice');
+      expect(exportErrorNotice).toHaveTextContent(/Browser Capability/i);
+      expect(
+        within(exportErrorNotice).getByRole('button', { name: /Retry Export/i }),
+      ).toBeInTheDocument();
+      unmount();
+
+      // 4. Unsupported persistent storage shows calm Browser Capability notice without retry buttons
+      Object.defineProperty(navigator, 'storage', {
+        configurable: true,
+        value: undefined,
+      });
+      renderWithProviders(<DataManagementPage />);
+      await screen.findByTestId('persistent-storage-unsupported-notice');
+      expect(screen.queryByRole('button', { name: /Retry Request/i })).not.toBeInTheDocument();
+    } finally {
+      Object.defineProperty(navigator, 'storage', {
+        configurable: true,
+        value: originalStorage,
+      });
+      Object.defineProperty(URL, 'createObjectURL', {
+        configurable: true,
+        writable: true,
+        value: originalCreateObjectUrl,
+      });
+    }
+  });
 });

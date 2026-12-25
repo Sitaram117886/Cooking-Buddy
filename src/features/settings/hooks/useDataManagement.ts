@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDatabaseContext } from '@/app/providers/databaseContext';
 import {
   createMetadataRepository,
   initializeDatabase,
   RecordNotFoundError,
-  requestPersistentStorage,
   type BackupMetadataRecord,
   type RecentlyDeletedRecord,
   type SoftDeletableTableName,
@@ -25,7 +24,8 @@ import {
 import { notifySameTabMealPlannerChange } from '@/services/meal-planner';
 import { showErrorToast, showSuccessToast, showWarningToast } from '@/utils/toast';
 
-export type PersistentStorageStatus = 'persisted' | 'not_persisted' | 'unsupported' | 'checking';
+export type PersistentStorageStatus =
+  'persisted' | 'not_persisted' | 'declined' | 'unsupported' | 'failed' | 'checking';
 
 export interface RecentlyDeletedDisplayGroup {
   readonly groupId: string;
@@ -131,11 +131,15 @@ export function useDataManagement() {
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState<Error | null>(null);
   const [storageStatus, setStorageStatus] = useState<PersistentStorageStatus>('checking');
+  const [isRequestingStorage, setIsRequestingStorage] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const exportInFlightRef = useRef(false);
+  const pendingObjectUrlsRef = useRef<Set<string>>(new Set());
   const [backupHistory, setBackupHistory] = useState<readonly BackupMetadataRecord[]>([]);
   const [lastBackupAt, setLastBackupAt] = useState<string | null>(null);
   const [deletedRecords, setDeletedRecords] = useState<readonly RecentlyDeletedRecord[]>([]);
 
-  const checkStorageStatus = useCallback(async () => {
+  const checkStorageStatus = useCallback(async (preserveDeclined = false) => {
     if (
       typeof navigator === 'undefined' ||
       !navigator.storage ||
@@ -146,9 +150,15 @@ export function useDataManagement() {
     }
     try {
       const persisted = await navigator.storage.persisted();
-      setStorageStatus(persisted ? 'persisted' : 'not_persisted');
+      if (persisted) {
+        setStorageStatus('persisted');
+      } else if (!preserveDeclined) {
+        setStorageStatus('not_persisted');
+      } else {
+        setStorageStatus((current) => (current === 'declined' ? 'declined' : 'not_persisted'));
+      }
     } catch {
-      setStorageStatus('not_persisted');
+      setStorageStatus('failed');
     }
   }, []);
 
@@ -168,6 +178,7 @@ export function useDataManagement() {
 
   useEffect(() => {
     let active = true;
+    const pendingObjectUrls = pendingObjectUrlsRef.current;
     void (async () => {
       try {
         await Promise.all([loadAll(), checkStorageStatus()]);
@@ -184,9 +195,30 @@ export function useDataManagement() {
       });
     });
 
+    const handleLiveRecheck = () => {
+      if (document.visibilityState === 'visible') {
+        void checkStorageStatus(true);
+      }
+    };
+
+    const handleFocus = () => {
+      void checkStorageStatus(true);
+    };
+
+    window.addEventListener('focus', handleFocus);
+    document.addEventListener('visibilitychange', handleLiveRecheck);
+
     return () => {
       active = false;
       unsub();
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleLiveRecheck);
+      for (const objectUrl of pendingObjectUrls) {
+        if (typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(objectUrl);
+        }
+      }
+      pendingObjectUrls.clear();
     };
   }, [loadAll, checkStorageStatus, notifier]);
 
@@ -196,24 +228,83 @@ export function useDataManagement() {
   );
 
   const handleRequestPersistentStorage = useCallback(async () => {
-    const result = await requestPersistentStorage();
-    if (result === 'granted') {
-      setStorageStatus('persisted');
-      showSuccessToast('Persistent browser storage granted for this device');
-    } else if (result === 'unsupported') {
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.storage ||
+      typeof navigator.storage.persist !== 'function'
+    ) {
       setStorageStatus('unsupported');
       showWarningToast('This browser does not expose persistent storage requests.');
-    } else {
-      setStorageStatus('not_persisted');
-      showWarningToast(
-        'Browser did not grant persistent storage. Export periodic JSON backups to protect your data.',
-      );
+      return;
+    }
+
+    setIsRequestingStorage(true);
+    try {
+      const granted = await navigator.storage.persist();
+      if (granted) {
+        setStorageStatus('persisted');
+        showSuccessToast('Persistent browser storage granted for this device');
+      } else {
+        setStorageStatus('declined');
+        showWarningToast(
+          'Browser policy did not grant persistent storage. Export periodic JSON backups to protect your data.',
+        );
+      }
+    } catch {
+      setStorageStatus('failed');
+      showErrorToast('Could not check or request persistent storage in this browser.');
+    } finally {
+      setIsRequestingStorage(false);
+    }
+  }, []);
+
+  const handleRecheckStorageStatus = useCallback(async () => {
+    setStorageStatus('checking');
+    if (
+      typeof navigator === 'undefined' ||
+      !navigator.storage ||
+      typeof navigator.storage.persisted !== 'function'
+    ) {
+      setStorageStatus('unsupported');
+      return;
+    }
+    try {
+      const persisted = await navigator.storage.persisted();
+      if (persisted) {
+        setStorageStatus('persisted');
+        showSuccessToast('Persistent browser storage is now active on this device');
+      } else {
+        setStorageStatus('not_persisted');
+        showWarningToast('Browser storage is still using standard eviction policy.');
+      }
+    } catch {
+      setStorageStatus('failed');
+      showErrorToast('Could not read browser storage persistence status.');
     }
   }, []);
 
   const handleExportBackup = useCallback(
     async (catalogueVersion: string | null): Promise<BackupExportResult | null> => {
+      if (exportInFlightRef.current) {
+        return null;
+      }
+      exportInFlightRef.current = true;
+      setExportError(null);
+
+      let createdObjectUrl: string | null = null;
       try {
+        if (
+          typeof window !== 'undefined' &&
+          typeof document !== 'undefined' &&
+          (typeof Blob === 'undefined' || typeof URL.createObjectURL !== 'function')
+        ) {
+          const msg =
+            'File download is not supported in this browser environment. Try exporting from a standard desktop or mobile browser.';
+          setExportError(msg);
+          showErrorToast(msg);
+          return null;
+        }
+
         const exported = await exportPersonalDataBackup(database, {
           catalogueVersion,
           notifier,
@@ -223,21 +314,48 @@ export function useDataManagement() {
         if (typeof window !== 'undefined' && typeof document !== 'undefined') {
           const blob = new Blob([exported.jsonText], { type: 'application/json;charset=utf-8' });
           const url = URL.createObjectURL(blob);
+          createdObjectUrl = url;
+          pendingObjectUrlsRef.current.add(url);
+
           const anchor = document.createElement('a');
           anchor.href = url;
           anchor.download = exported.fileName;
           document.body.appendChild(anchor);
-          anchor.click();
-          anchor.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+          try {
+            anchor.click();
+          } finally {
+            anchor.remove();
+          }
+
+          window.setTimeout(() => {
+            if (pendingObjectUrlsRef.current.has(url)) {
+              pendingObjectUrlsRef.current.delete(url);
+              if (typeof URL.revokeObjectURL === 'function') {
+                URL.revokeObjectURL(url);
+              }
+            }
+          }, 1000);
+          createdObjectUrl = null;
         }
 
         showSuccessToast(`Backup exported (${exported.fileName})`);
         return exported;
       } catch (err) {
-        const msg = err instanceof Error ? err.message : 'Could not export backup.';
+        if (createdObjectUrl) {
+          pendingObjectUrlsRef.current.delete(createdObjectUrl);
+          if (typeof URL.revokeObjectURL === 'function') {
+            URL.revokeObjectURL(createdObjectUrl);
+          }
+        }
+        const msg =
+          err instanceof Error
+            ? err.message
+            : 'Could not export backup. Your local data was not modified.';
+        setExportError(msg);
         showErrorToast(msg);
         return null;
+      } finally {
+        exportInFlightRef.current = false;
       }
     },
     [database, notifier, loadAll],
@@ -261,7 +379,8 @@ export function useDataManagement() {
       } catch {
         return {
           ok: false,
-          error: 'Could not read the selected backup file.',
+          error:
+            'Could not read the selected backup file. The file may have moved or be temporarily unavailable — try selecting it again.',
           details: [],
         };
       }
@@ -407,12 +526,16 @@ export function useDataManagement() {
     isLoading,
     loadError,
     storageStatus,
+    isRequestingStorage,
+    exportError,
     backupHistory,
     lastBackupAt,
     deletedGroups,
     totalDeletedCount: deletedRecords.length,
     requestPersistentStorage: handleRequestPersistentStorage,
+    recheckStorageStatus: handleRecheckStorageStatus,
     exportBackup: handleExportBackup,
+    clearExportError: () => setExportError(null),
     inspectBackupFile,
     commitBackupImport,
     restoreDeletedGroup,

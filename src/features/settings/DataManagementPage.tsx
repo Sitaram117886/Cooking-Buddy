@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Download,
   HardDrive,
+  RefreshCw,
   RotateCcw,
   ShieldAlert,
   Trash2,
@@ -18,6 +19,7 @@ import type {
   BackupImportResult,
   BackupRestoreMode,
 } from '@/services/backup';
+import { CapabilityStatusNotice } from './components/CapabilityStatusNotice';
 import { SettingsSubpageLayout } from './components/SettingsSubpageLayout';
 import {
   TABLE_DISPLAY_LABELS,
@@ -170,9 +172,13 @@ export function DataManagementPage() {
       ? { tone: 'green' as const, label: 'Persistent storage granted' }
       : dataMgmt.storageStatus === 'not_persisted'
         ? { tone: 'neutral' as const, label: 'Standard browser storage' }
-        : dataMgmt.storageStatus === 'unsupported'
-          ? { tone: 'warning' as const, label: 'Not supported by browser' }
-          : { tone: 'neutral' as const, label: 'Checking…' };
+        : dataMgmt.storageStatus === 'declined'
+          ? { tone: 'warning' as const, label: 'Not granted by browser' }
+          : dataMgmt.storageStatus === 'failed'
+            ? { tone: 'danger' as const, label: 'Status check failed' }
+            : dataMgmt.storageStatus === 'unsupported'
+              ? { tone: 'neutral' as const, label: 'Not supported by browser' }
+              : { tone: 'neutral' as const, label: 'Checking…' };
 
   return (
     <SettingsSubpageLayout
@@ -201,10 +207,89 @@ export function DataManagementPage() {
             type="button"
             variant="secondary"
             size="sm"
+            isLoading={dataMgmt.isRequestingStorage}
             onClick={() => void dataMgmt.requestPersistentStorage()}
           >
             Request Persistent Storage
           </Button>
+        )}
+
+        {dataMgmt.storageStatus === 'persisted' && (
+          <CapabilityStatusNotice
+            tone="info"
+            categoryLabel="Browser Storage Policy"
+            title="Persistent storage is active on this device"
+            description="Your browser has agreed not to automatically clear Cooking Buddy's local data when disk space runs low. Clearing browser site data manually will still erase local records, so periodic JSON backups remain helpful."
+            testId="persistent-storage-granted-notice"
+          />
+        )}
+
+        {dataMgmt.storageStatus === 'declined' && (
+          <CapabilityStatusNotice
+            tone="warning"
+            categoryLabel="Browser Storage Policy"
+            title="Browser did not grant persistent storage"
+            description="Your browser controls persistent storage policy automatically (or via a browser prompt in Firefox) and Cooking Buddy cannot override that decision. Your data still saves locally in IndexedDB, though the browser may clear it if device storage runs very low."
+            steps={[
+              'Export periodic JSON backups below so your cookbook, meal plan, and settings stay safely backed up.',
+              'In browsers that use site-engagement rules (such as Chrome or Safari), bookmarking or installing Cooking Buddy — or allowing notifications — may help future requests succeed.',
+              'In Firefox, retry the request and allow the browser prompt when it appears.',
+            ]}
+            testId="persistent-storage-declined-notice"
+            actions={
+              <>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  isLoading={dataMgmt.isRequestingStorage}
+                  onClick={() => void dataMgmt.requestPersistentStorage()}
+                >
+                  Retry Request
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => void dataMgmt.recheckStorageStatus()}
+                  className="gap-1.5"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Check Status Again</span>
+                </Button>
+              </>
+            }
+          />
+        )}
+
+        {dataMgmt.storageStatus === 'unsupported' && (
+          <CapabilityStatusNotice
+            tone="info"
+            categoryLabel="Browser Capability"
+            title="Persistent storage requests are not supported in this browser"
+            description="This browser does not expose the StorageManager persistence API. Cooking Buddy still saves your data locally in IndexedDB; export periodic JSON backups below for extra peace of mind."
+            testId="persistent-storage-unsupported-notice"
+          />
+        )}
+
+        {dataMgmt.storageStatus === 'failed' && (
+          <CapabilityStatusNotice
+            tone="danger"
+            categoryLabel="Browser Capability"
+            title="Could not check or request persistent storage"
+            description="The browser returned an unexpected error while checking storage persistence. Your existing local data was not affected."
+            testId="persistent-storage-failed-notice"
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => void dataMgmt.recheckStorageStatus()}
+              >
+                Try Again
+              </Button>
+            }
+          />
         )}
       </Surface>
 
@@ -276,6 +361,27 @@ export function DataManagementPage() {
           <p className="text-xs text-[var(--color-text-muted)]">
             Last backup exported: {formatTimestamp(dataMgmt.lastBackupAt)}
           </p>
+        )}
+
+        {dataMgmt.exportError && (
+          <CapabilityStatusNotice
+            tone="danger"
+            categoryLabel="Browser Capability"
+            title="Backup export could not be completed"
+            description={dataMgmt.exportError}
+            testId="backup-export-error-notice"
+            actions={
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                isLoading={isExporting}
+                onClick={() => void handleExport()}
+              >
+                Retry Export
+              </Button>
+            }
+          />
         )}
 
         {importError && (

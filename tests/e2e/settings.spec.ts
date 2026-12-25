@@ -275,4 +275,114 @@ test.describe('Stage 9 — Settings Hub, Preferences, Allergies, Timers, Backup 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);
   });
+
+  test('Settings capability & permission recovery: blocked Notifications recovery + live sync, Web Audio suspended retry, and Persistent Storage declined retry', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.addInitScript(() => {
+      const win = globalThis as unknown as Record<string, unknown>;
+      let notifPerm: 'default' | 'granted' | 'denied' = 'denied';
+      win.__setMockNotifPermission = (next: 'default' | 'granted' | 'denied') => {
+        notifPerm = next;
+      };
+      Object.defineProperty(win, 'Notification', {
+        configurable: true,
+        writable: true,
+        value: {
+          get permission() {
+            return notifPerm;
+          },
+          requestPermission: async () => notifPerm,
+        },
+      });
+
+      class SuspendedAudioContext {
+        state = 'suspended';
+        resume() {
+          return Promise.reject(new Error('Autoplay policy'));
+        }
+        close() {
+          return Promise.resolve();
+        }
+      }
+      Object.defineProperty(win, 'AudioContext', {
+        configurable: true,
+        writable: true,
+        value: SuspendedAudioContext,
+      });
+
+      let persisted = false;
+      win.__setMockStoragePersisted = (next: boolean) => {
+        persisted = next;
+      };
+      Object.defineProperty(
+        (win as unknown as { navigator: Record<string, unknown> }).navigator,
+        'storage',
+        {
+          configurable: true,
+          value: {
+            persisted: async () => persisted,
+            persist: async () => persisted,
+          },
+        },
+      );
+    });
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+
+    // 1. Notifications blocked -> shows step-by-step recovery & Re-check Permission, then live syncs on focus
+    await page.goto('/settings/notifications');
+    const deniedNotice = page.getByTestId('notification-permission-denied-notice');
+    await expect(deniedNotice).toBeVisible();
+    await expect(deniedNotice).toContainText('Notifications are blocked in your browser');
+    await expect(deniedNotice.getByRole('button', { name: /Re-check Permission/i })).toBeVisible();
+
+    // Web Audio suspended -> distinct Browser Capability notice with retry (never mislabeled as permission)
+    await page.getByRole('button', { name: /Preview Sound/i }).click();
+    const audioNotice = page.getByTestId('web-audio-suspended-notice');
+    await expect(audioNotice).toBeVisible();
+    await expect(audioNotice).toContainText('Browser Capability');
+    await expect(audioNotice.getByRole('button', { name: /Try Preview Again/i })).toBeVisible();
+
+    // Simulate user allowing Notifications in browser settings and returning to tab -> live status update
+    await page.evaluate(() => {
+      const win = globalThis as unknown as {
+        __setMockNotifPermission: (p: string) => void;
+        dispatchEvent: (e: Event) => boolean;
+      };
+      win.__setMockNotifPermission('granted');
+      win.dispatchEvent(new Event('focus'));
+    });
+    await expect(page.getByTestId('notification-permission-granted-notice')).toBeVisible();
+    await expect(deniedNotice).toHaveCount(0);
+
+    // 2. Persistent Storage declined -> shows Browser Storage Policy guidance + Retry Request, then updates on focus
+    await page.goto('/settings/data');
+    await page.getByRole('button', { name: /Request Persistent Storage/i }).click();
+    const declinedNotice = page.getByTestId('persistent-storage-declined-notice');
+    await expect(declinedNotice).toBeVisible();
+    await expect(declinedNotice).toContainText('Browser Storage Policy');
+    await expect(declinedNotice.getByRole('button', { name: /Retry Request/i })).toBeVisible();
+
+    await page.evaluate(() => {
+      const win = globalThis as unknown as {
+        __setMockStoragePersisted: (v: boolean) => void;
+        dispatchEvent: (e: Event) => boolean;
+      };
+      win.__setMockStoragePersisted(true);
+      win.dispatchEvent(new Event('focus'));
+    });
+    await expect(page.getByTestId('persistent-storage-granted-notice')).toBeVisible();
+
+    await assertNoHorizontalOverflow(page);
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
 });
