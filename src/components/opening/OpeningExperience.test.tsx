@@ -43,10 +43,10 @@ function setDocumentLifecycleState(opts: {
   });
 }
 
-function renderOpening(initialEntry = '/') {
+function renderOpening(initialEntry = '/', onComplete?: () => void) {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <OpeningExperience />
+      <OpeningExperience onComplete={onComplete} />
     </MemoryRouter>,
   );
 }
@@ -323,5 +323,55 @@ describe('OpeningExperience (6-second activation-gated branded opening)', () => 
 
     fireEvent.error(screen.getByTestId('opening-logo'));
     expect(screen.queryByTestId('opening-logo')).not.toBeInTheDocument();
+  });
+
+  it('invokes onComplete strictly once across natural completion, Skip, Escape, reduced-motion, and deep-link paths', () => {
+    // 1. Natural 6-second completion
+    const onNatural = vi.fn();
+    const first = renderOpening('/', onNatural);
+    expect(onNatural).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(OPENING_TOTAL_DURATION_MS);
+    });
+    expect(onNatural).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    // 2. Skip button dismissal
+    resetOpeningDocumentStateForTest();
+    const onSkip = vi.fn();
+    const second = renderOpening('/', onSkip);
+    fireEvent.click(screen.getByTestId('opening-skip-button'));
+    expect(onSkip).not.toHaveBeenCalled();
+    act(() => {
+      vi.advanceTimersByTime(240);
+    });
+    expect(onSkip).toHaveBeenCalledTimes(1);
+    second.unmount();
+
+    // 3. Escape key dismissal
+    resetOpeningDocumentStateForTest();
+    const onEscape = vi.fn();
+    const third = renderOpening('/', onEscape);
+    fireEvent.keyDown(window, { key: 'Escape' });
+    act(() => {
+      vi.advanceTimersByTime(240);
+    });
+    expect(onEscape).toHaveBeenCalledTimes(1);
+    third.unmount();
+
+    // 4. Reduced-motion immediate bypass
+    resetOpeningDocumentStateForTest();
+    mockReducedMotion(true);
+    const onReduced = vi.fn();
+    const fourth = renderOpening('/', onReduced);
+    expect(onReduced).toHaveBeenCalledTimes(1);
+    fourth.unmount();
+
+    // 5. Deep-link immediate bypass
+    resetOpeningDocumentStateForTest();
+    mockReducedMotion(false);
+    const onDeep = vi.fn();
+    renderOpening('/recipes/cb-in-00001', onDeep);
+    expect(onDeep).toHaveBeenCalledTimes(1);
   });
 });

@@ -270,6 +270,7 @@ export function ExplorePage() {
                           assetId={collection.illustrationAssetId}
                           placeholderKey={collection.placeholderKey}
                           aspectRatio="16/9"
+                          disclosure="badge"
                         />
                       </div>
                       <div className="flex flex-1 flex-col justify-between gap-2 p-4">

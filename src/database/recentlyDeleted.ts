@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { clearWelcomeInfoSeen } from '@/utils/welcomeStorage';
 import { dbChangeNotifier, nextRevision, type CrossTabChangeNotifier } from './concurrency';
 import {
   createDefaultNotificationSettings,
@@ -1037,6 +1038,8 @@ export async function resetAllPersonalData(
         { key: BROWSER_NOTIFICATION_PERMISSION_METADATA_KEY, value: permission, updatedAt: now },
       ]);
     });
+
+    clearWelcomeInfoSeen();
 
     const notifiedTables = [
       'favourites',

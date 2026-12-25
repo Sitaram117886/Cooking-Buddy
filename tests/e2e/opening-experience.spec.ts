@@ -19,7 +19,26 @@ async function getLoadedImageWidth(locator: Locator): Promise<number> {
   });
 }
 
+async function seedWelcomeSeen(target: { addInitScript: (fn: () => void) => Promise<unknown> }) {
+  await target.addInitScript(() => {
+    try {
+      (
+        globalThis as unknown as {
+          localStorage: { setItem: (key: string, value: string) => void };
+        }
+      ).localStorage.setItem('cb_welcome_info_seen_v1', '1');
+    } catch {
+      // Ignore restricted contexts
+    }
+  });
+}
+
 test.describe('Cooking Buddy — 6-Second Activation-Gated Opening Experience', () => {
+  test.beforeEach(async ({ page }) => {
+    // Isolate Opening Experience assertions from the first-visit Homepage Welcome panel
+    await seedWelcomeSeen(page);
+  });
+
   test('Desktop (1440x900): plays full 6s sequence, replays on refresh at /, does NOT replay on internal SPA nav, and replays in new session', async ({
     browser,
     page,
@@ -214,6 +233,7 @@ test.describe('Cooking Buddy — 6-Second Activation-Gated Opening Experience', 
     browser,
   }) => {
     const ctx1 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await seedWelcomeSeen(ctx1);
     const page1 = await ctx1.newPage();
     await page1.goto('/');
     await expect(page1.getByTestId('opening-experience')).toBeVisible();
@@ -223,6 +243,7 @@ test.describe('Cooking Buddy — 6-Second Activation-Gated Opening Experience', 
     await ctx1.close();
 
     const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await seedWelcomeSeen(ctx2);
     const page2 = await ctx2.newPage();
     await page2.goto('/');
     await expect(page2.getByTestId('opening-experience')).toBeVisible();
@@ -244,6 +265,7 @@ test.describe('Cooking Buddy — 6-Second Activation-Gated Opening Experience', 
     browser,
   }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await seedWelcomeSeen(ctx);
     const p = await ctx.newPage();
 
     await p.goto('/search?q=paneer');

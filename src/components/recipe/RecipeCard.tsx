@@ -180,6 +180,8 @@ export function RecipeCard({
               recipeId={recipeId}
               placeholderKey={placeholderKey}
               aspectRatio="4/3"
+              disclosure="badge"
+              disclosureClassName="hidden sm:inline-flex"
               className="aspect-square rounded-[var(--radius-sm)] sm:aspect-[4/3] sm:rounded-[var(--radius-md)]"
             />
           </div>
@@ -263,6 +265,7 @@ export function RecipeCard({
             recipeId={recipeId}
             placeholderKey={placeholderKey}
             aspectRatio="4/3"
+            disclosure="badge"
           />
           {action && <div className="absolute top-5 right-5 z-10">{action}</div>}
         </div>

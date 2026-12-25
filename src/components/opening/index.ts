@@ -1,6 +1,7 @@
 export {
   OPENING_TOTAL_DURATION_MS,
   OpeningExperience,
+  type OpeningExperienceProps,
   type OpeningPhase,
 } from './OpeningExperience';
 export {

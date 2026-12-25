@@ -99,6 +99,8 @@ export function RecipeOverviewSection({
               aspectRatio="4/3"
               label={`${recipe.name} illustration`}
               sizes="(max-width: 1023px) 94vw, 480px"
+              disclosure="caption"
+              showMissingIllustrationMessage
               priority
             />
           </div>

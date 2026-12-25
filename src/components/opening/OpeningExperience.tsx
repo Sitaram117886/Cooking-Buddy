@@ -13,6 +13,15 @@ import {
 
 export type OpeningPhase = 'pending' | 'reel' | 'mascot' | 'logo' | 'reveal' | 'dismissing';
 
+export interface OpeningExperienceProps {
+  /**
+   * Invoked strictly once per lifecycle as soon as the Opening Experience is no longer active
+   * (natural 6s completion, Skip button, Escape key, wall-clock expiration, or immediate
+   * non-playback such as `prefers-reduced-motion` or deep-link entry).
+   */
+  readonly onComplete?: () => void;
+}
+
 export const OPENING_TOTAL_DURATION_MS = 6000;
 const OPENING_MASCOT_PHASE_MS = 1800;
 const OPENING_LOGO_PHASE_MS = 3100;
@@ -32,7 +41,7 @@ const OPENING_DISMISS_FADE_MS = 240;
  * - Skips completely when `prefers-reduced-motion: reduce` is enabled.
  * - Supports subtle bottom-right Skip button and Escape key dismissal.
  */
-export function OpeningExperience() {
+export function OpeningExperience({ onComplete }: OpeningExperienceProps = {}) {
   const { pathname } = useLocation();
   const [isVisible, setIsVisible] = useState<boolean>(() => evaluateOpeningEligibility(pathname));
   const [hasStarted, setHasStarted] = useState<boolean>(
@@ -47,6 +56,20 @@ export function OpeningExperience() {
   const startedAtRef = useRef<number>(0);
   const dismissingRef = useRef(false);
   const dismissTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hasNotifiedCompleteRef = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  }, [onComplete]);
+
+  const notifyCompleteOnce = useCallback(() => {
+    if (hasNotifiedCompleteRef.current) {
+      return;
+    }
+    hasNotifiedCompleteRef.current = true;
+    onCompleteRef.current?.();
+  }, []);
 
   const dismissNow = useCallback(() => {
     if (dismissingRef.current) {
@@ -62,12 +85,13 @@ export function OpeningExperience() {
     }, OPENING_DISMISS_FADE_MS);
   }, []);
 
-  // Mark non-eligible entries (deep links, reduced motion) handled once mounted so internal nav to `/` never replays
+  // Mark non-eligible entries handled and emit single-fire completion once overlay is no longer visible
   useEffect(() => {
     if (!isVisible) {
       markOpeningHandledInDocument();
+      notifyCompleteOnce();
     }
-  }, [isVisible]);
+  }, [isVisible, notifyCompleteOnce]);
 
   // Wait for genuine document activation & visibility before launching animations/timers
   useEffect(() => {

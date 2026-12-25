@@ -1,7 +1,13 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { getAllIllustrationAssets } from '@/services/illustrations';
-import { RecipeIllustration } from './RecipeIllustration';
+import {
+  AI_ILLUSTRATION_DISCLOSURE_LABEL,
+  MISSING_ILLUSTRATION_MESSAGE,
+  RECIPE_DETAILS_AI_DISCLOSURE_BODY,
+  RECIPE_DETAILS_AI_DISCLOSURE_PREFIX,
+  RecipeIllustration,
+} from './RecipeIllustration';
 
 describe('RecipeIllustration', () => {
   it('renders a local responsive WebP illustration for a recipe mapped to an approved asset', () => {
@@ -87,5 +93,76 @@ describe('RecipeIllustration', () => {
       expect(pendingContainer.querySelector('img')).toBeNull();
       expect(pendingContainer.querySelector('svg')).not.toBeNull();
     }
+  });
+
+  it('handles Recipe Details image states: loading -> loaded (expanded AI disclosure), missing (coming soon), and load error (plain fallback)', () => {
+    // State 1: Genuinely missing/pending illustration -> shows coming soon message, never AI disclosure
+    const pendingAsset = getAllIllustrationAssets().find((a) => !a.available);
+    expect(pendingAsset).toBeDefined();
+
+    const { unmount: unmountMissing } = render(
+      <RecipeIllustration
+        assetId={pendingAsset!.assetId}
+        placeholderKey="placeholder-indian"
+        aspectRatio="4/3"
+        disclosure="caption"
+        showMissingIllustrationMessage
+      />,
+    );
+    expect(screen.getByTestId('missing-illustration-message')).toHaveTextContent(
+      MISSING_ILLUSTRATION_MESSAGE,
+    );
+    expect(screen.queryByTestId('ai-illustration-disclosure')).not.toBeInTheDocument();
+    unmountMissing();
+
+    // State 2 -> State 3: Valid illustration starts loading (no coming soon, no premature caption),
+    // then shows expanded AI disclosure once loaded
+    const { unmount: unmountLoaded } = render(
+      <RecipeIllustration
+        recipeId="cb-in-00065"
+        placeholderKey="placeholder-indian"
+        aspectRatio="4/3"
+        label="Paneer gravy illustration"
+        disclosure="caption"
+        showMissingIllustrationMessage
+      />,
+    );
+    const heroImg = screen.getByRole('img', { name: 'Paneer gravy illustration' });
+    expect(screen.queryByTestId('missing-illustration-message')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ai-illustration-disclosure')).not.toBeInTheDocument();
+
+    fireEvent.load(heroImg);
+    const caption = screen.getByTestId('ai-illustration-disclosure');
+    expect(caption).toHaveAttribute('data-disclosure-mode', 'caption');
+    expect(caption).toHaveTextContent(
+      `${RECIPE_DETAILS_AI_DISCLOSURE_PREFIX} ${RECIPE_DETAILS_AI_DISCLOSURE_BODY}`,
+    );
+    expect(screen.queryByTestId('missing-illustration-message')).not.toBeInTheDocument();
+    unmountLoaded();
+
+    // State 4: Existing illustration fails to load -> plain fallback, NO coming soon, NO AI disclosure
+    const { container: errorContainer, unmount: unmountError } = render(
+      <RecipeIllustration
+        recipeId="cb-in-00396"
+        placeholderKey="placeholder-indian"
+        aspectRatio="4/3"
+        label="Dal illustration"
+        disclosure="caption"
+        showMissingIllustrationMessage
+      />,
+    );
+    const failingImg = screen.getByRole('img', { name: 'Dal illustration' });
+    fireEvent.error(failingImg);
+    expect(errorContainer.querySelector('img')).toBeNull();
+    expect(errorContainer.querySelector('svg')).not.toBeNull();
+    expect(screen.queryByTestId('missing-illustration-message')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ai-illustration-disclosure')).not.toBeInTheDocument();
+    unmountError();
+
+    // Card badge disclosure retains short "AI-generated illustration" wording untouched
+    render(<RecipeIllustration assetId="food-001" disclosure="badge" aspectRatio="4/3" />);
+    const badge = screen.getByTestId('ai-illustration-disclosure');
+    expect(badge).toHaveAttribute('data-disclosure-mode', 'badge');
+    expect(badge).toHaveTextContent(AI_ILLUSTRATION_DISCLOSURE_LABEL);
   });
 });

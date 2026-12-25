@@ -1,7 +1,8 @@
-import { Suspense } from 'react';
+import { Suspense, useCallback, useState } from 'react';
 import { Link, Outlet, ScrollRestoration, useMatch } from 'react-router';
 import { Home } from 'lucide-react';
 import { BrandLogo, LoadingFallback, OfflineBanner, SkipLink } from '@/components/common';
+import { HomepageInfoExperience } from '@/components/homepage-info';
 import {
   ActiveCookingSessionBar,
   DesktopTopNav,
@@ -24,9 +25,15 @@ const COOKING_STUDIO_OFFLINE_MESSAGE = "You're offline — your cooking session 
  * - Global offline banner and responsive bottom clearance
  */
 export function RootLayout() {
+  const isExploreRoute = Boolean(useMatch({ path: ROUTES.EXPLORE, end: true }));
   const isCookingStudio = Boolean(useMatch(ROUTES.COOKING_STUDIO));
   const activeCookingSession = useActiveCookingSession();
   const showActiveCookingBar = !isCookingStudio && activeCookingSession !== null;
+  const [openingCompleted, setOpeningCompleted] = useState(false);
+
+  const handleOpeningComplete = useCallback(() => {
+    setOpeningCompleted(true);
+  }, []);
 
   const mainBottomPadding = isCookingStudio
     ? 'flex-1 pb-24 sm:pb-8'
@@ -43,7 +50,13 @@ export function RootLayout() {
         data-backdrop-tone={isCookingStudio ? 'subdued' : 'default'}
         className="cb-culinary-backdrop"
       />
-      <OpeningExperience />
+      <OpeningExperience onComplete={handleOpeningComplete} />
+      {isExploreRoute && (
+        <HomepageInfoExperience
+          openingCompleted={openingCompleted}
+          hasActiveCookingBar={showActiveCookingBar}
+        />
+      )}
       <SkipLink />
 
       <header className="sticky top-0 z-[var(--z-nav)] border-b border-[var(--color-border-subtle)] bg-[var(--color-surface-elevated)]/95 backdrop-blur-sm">
