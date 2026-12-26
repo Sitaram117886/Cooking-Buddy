@@ -661,133 +661,169 @@
     "assetId": "food-048",
     "name": "Stuffed & Layered Paratha, Thepla & Thalipeeth",
     "altText": "Hand-drawn illustration of Stuffed & Layered Paratha, Thepla & Thalipeeth",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 22948,
+      "w768": 63636
+    }
   },
   {
     "assetId": "food-049",
     "name": "Soft Whole-Wheat Roti, Phulka & Millet Bhakri",
     "altText": "Hand-drawn illustration of Soft Whole-Wheat Roti, Phulka & Millet Bhakri",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15954,
+      "w768": 44310
+    }
   },
   {
     "assetId": "food-050",
     "name": "Garlic Naan, Stuffed Kulcha & Oven Flatbread",
     "altText": "Hand-drawn illustration of Garlic Naan, Stuffed Kulcha & Oven Flatbread",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 22206,
+      "w768": 63818
+    }
   },
   {
     "assetId": "food-051",
     "name": "Puffed Golden Puri, Bhatura & Kachori",
     "altText": "Hand-drawn illustration of Puffed Golden Puri, Bhatura & Kachori",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17260,
+      "w768": 50440
+    }
   },
   {
     "assetId": "food-052",
     "name": "Crispy Medu Vada, Dal Vadai & Aloo Bonda",
     "altText": "Hand-drawn illustration of Crispy Medu Vada, Dal Vadai & Aloo Bonda",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19428,
+      "w768": 54336
+    }
   },
   {
     "assetId": "food-053",
     "name": "Crispy Onion Pakora, Bhajji & Vegetable Fritters",
     "altText": "Hand-drawn illustration of Crispy Onion Pakora, Bhajji & Vegetable Fritters",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 22832,
+      "w768": 68180
+    }
   },
   {
     "assetId": "food-054",
     "name": "Golden Samosa & Flaky Savory Puffs",
     "altText": "Hand-drawn illustration of Golden Samosa & Flaky Savory Puffs",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 13924,
+      "w768": 36092
+    }
   },
   {
     "assetId": "food-055",
     "name": "Aloo Tikki, Vegetable Cutlets & Crispy Patties",
     "altText": "Hand-drawn illustration of Aloo Tikki, Vegetable Cutlets & Crispy Patties",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20056,
+      "w768": 58336
+    }
   },
   {
     "assetId": "food-056",
     "name": "Charred Tandoori Tikka, Kebabs & Falafel",
     "altText": "Hand-drawn illustration of Charred Tandoori Tikka, Kebabs & Falafel",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 26092,
+      "w768": 75494
+    }
   },
   {
     "assetId": "food-057",
     "name": "Street-Style Chaat, Bhel, Dahi Vada & Pav Bhaji",
     "altText": "Hand-drawn illustration of Street-Style Chaat, Bhel, Dahi Vada & Pav Bhaji",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17904,
+      "w768": 54590
+    }
   },
   {
     "assetId": "food-058",
     "name": "Chakli, Murukku & Crisp Savory Namkeen",
     "altText": "Hand-drawn illustration of Chakli, Murukku & Crisp Savory Namkeen",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 21136,
+      "w768": 63416
+    }
   },
   {
     "assetId": "food-059",
     "name": "Crispy Chips, Roasted Makhana & Spiced Nuts",
     "altText": "Hand-drawn illustration of Crispy Chips, Roasted Makhana & Spiced Nuts",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15116,
+      "w768": 42996
+    }
   },
   {
     "assetId": "food-060",

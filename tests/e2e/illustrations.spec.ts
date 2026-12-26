@@ -47,7 +47,18 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
     const exploreImgs = page.locator('img[data-illustration-asset]');
     await expect(exploreImgs.first()).toBeVisible();
     const exploreImgCount = await exploreImgs.count();
-    expect(exploreImgCount).toBeGreaterThanOrEqual(4);
+    expect(exploreImgCount).toBeGreaterThanOrEqual(5);
+
+    // Featured Collections: Snacks & Appetizers now renders newly integrated food-054 with AI badge
+    const snacksCollectionImg = page
+      .locator('#featured-collections img[data-illustration-asset="food-054"]')
+      .first();
+    await snacksCollectionImg.scrollIntoViewIfNeeded();
+    await expect(snacksCollectionImg).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(snacksCollectionImg)).toBeGreaterThan(0);
+    await expect(
+      page.locator('#featured-collections').getByTestId('ai-illustration-disclosure'),
+    ).toHaveCount(4);
 
     for (let i = 0; i < exploreImgCount; i += 1) {
       const img = exploreImgs.nth(i);
@@ -93,17 +104,40 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
     await expect(lemonRiceHero).toBeVisible();
     await expect.poll(async () => getLoadedImageWidth(lemonRiceHero)).toBeGreaterThan(0);
 
-    // 5. Mobile (390x844) — Newly integrated Kanda Poha (cb-in-01509 -> food-047) renders cleanly, and pending food-074 falls back to SVG
+    // 5. Mobile (390x844) — Batch 03 Kanda Poha (food-047) & Batch 04 assets (food-048, food-054, food-059) render with expanded AI disclosure, while pending food-074 falls back to SVG + coming-soon note
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/recipes/cb-in-01509');
     const pohaHero = page.locator('img[data-illustration-asset="food-047"]').first();
     await expect(pohaHero).toBeVisible();
     await expect.poll(async () => getLoadedImageWidth(pohaHero)).toBeGreaterThan(0);
 
+    await page.goto('/recipes/cb-in-00133');
+    const parathaHero = page.locator('img[data-illustration-asset="food-048"]').first();
+    await expect(parathaHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(parathaHero)).toBeGreaterThan(0);
+    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toContainText(
+      'About this image:',
+    );
+
+    await page.goto('/recipes/cb-in-00037');
+    const samosaHero = page.locator('img[data-illustration-asset="food-054"]').first();
+    await expect(samosaHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(samosaHero)).toBeGreaterThan(0);
+    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toContainText(
+      'About this image:',
+    );
+
+    await page.goto('/recipes/cb-in-00147');
+    const chipsHero = page.locator('img[data-illustration-asset="food-059"]').first();
+    await expect(chipsHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(chipsHero)).toBeGreaterThan(0);
+
     await page.goto('/recipes/cb-in-00226');
     await expect(page.getByRole('heading', { name: /Spaghetti Aglio Olio/i })).toBeVisible();
     const overviewSection = page.locator('#overview');
     await expect(overviewSection.locator('svg[role="img"]')).toBeVisible();
+    await expect(overviewSection.getByTestId('missing-illustration-message')).toBeVisible();
+    await expect(overviewSection.getByTestId('ai-illustration-disclosure')).toHaveCount(0);
 
     expect(externalImageRequests).toEqual([]);
     expect(failedImageResponses).toEqual([]);
