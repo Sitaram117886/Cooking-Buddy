@@ -1333,66 +1333,84 @@
     "assetId": "food-096",
     "name": "Scooped Ice Cream, Frozen Yogurt & Sorbet",
     "altText": "Hand-drawn illustration of Scooped Ice Cream, Frozen Yogurt & Sorbet",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 13932,
+      "w768": 38010
+    }
   },
   {
     "assetId": "food-097",
     "name": "Indian Stick Kulfi & Fruit Popsicles",
     "altText": "Hand-drawn illustration of Indian Stick Kulfi & Fruit Popsicles",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 14514,
+      "w768": 40716
+    }
   },
   {
     "assetId": "food-098",
     "name": "Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",
     "altText": "Hand-drawn illustration of Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15500,
+      "w768": 43674
+    }
   },
   {
     "assetId": "food-099",
     "name": "Creamy Lassi, Spiced Chaas & Fruit Smoothies",
     "altText": "Hand-drawn illustration of Creamy Lassi, Spiced Chaas & Fruit Smoothies",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 10074,
+      "w768": 28390
+    }
   },
   {
     "assetId": "food-100",
     "name": "Fresh Citrus Coolers, Juices & Indian Sharbats",
     "altText": "Hand-drawn illustration of Fresh Citrus Coolers, Juices & Indian Sharbats",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16676,
+      "w768": 44630
+    }
   },
   {
     "assetId": "food-101",
     "name": "Cappuccino Coffee",
     "altText": "Hand-drawn illustration of Cappuccino Coffee",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19300,
+      "w768": 51866
+    }
   }
 ]

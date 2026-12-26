@@ -96,13 +96,10 @@ describe('RecipeIllustration', () => {
   });
 
   it('handles Recipe Details image states: loading -> loaded (expanded AI disclosure), missing (coming soon), and load error (plain fallback)', () => {
-    // State 1: Genuinely missing/pending illustration -> shows coming soon message, never AI disclosure
-    const pendingAsset = getAllIllustrationAssets().find((a) => !a.available);
-    expect(pendingAsset).toBeDefined();
-
+    // State 1: Genuinely missing/unmapped illustration -> shows coming soon message, never AI disclosure
     const { unmount: unmountMissing } = render(
       <RecipeIllustration
-        assetId={pendingAsset!.assetId}
+        recipeId="cb-in-unknown-99999"
         placeholderKey="placeholder-indian"
         aspectRatio="4/3"
         disclosure="caption"

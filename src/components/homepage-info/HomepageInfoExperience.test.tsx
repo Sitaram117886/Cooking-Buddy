@@ -250,10 +250,10 @@ describe('HomepageInfoExperience, welcomeStorage, Reset All Data, and AI Illustr
     rerender(<RecipeIllustration assetId="food-002" aspectRatio="square" />);
     expect(screen.queryByTestId('ai-illustration-disclosure')).not.toBeInTheDocument();
 
-    // 5. Pending/unavailable asset omits AI label, and shows coming-soon note only when opted in
+    // 5. Missing/unmapped asset omits AI label, and shows coming-soon note only when opted in
     rerender(
       <RecipeIllustration
-        assetId="food-099"
+        assetId="food-999"
         disclosure="caption"
         showMissingIllustrationMessage
         aspectRatio="4/3"

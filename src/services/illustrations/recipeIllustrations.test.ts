@@ -57,7 +57,7 @@ describe('recipeIllustrations central resolver & catalogue mapping integrity', (
     const assets = getAllIllustrationAssets();
     const availableAssets = assets.filter((a) => a.available);
     expect(availableAssets.length).toBe(getAvailableIllustrationCount());
-    expect(availableAssets.length).toBeGreaterThanOrEqual(9);
+    expect(availableAssets.length).toBe(101);
 
     for (const asset of availableAssets) {
       const resolved = resolveIllustrationByAssetId(asset.assetId);

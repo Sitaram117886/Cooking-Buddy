@@ -150,7 +150,7 @@ cb-in-00419,Broccoli And Aloo Poriyal Recipe - South Indian Broccoli And Potato 
 cb-in-00424,Rosemary And Thyme Chicken Recipe,food-026,Indian Chicken Curry & Spiced Murgh Gravy,High,Classic Indian chicken curry or spiced murgh gravy,FALSE
 cb-in-00426,Mishti Doi Recipe - Traditional Bengali Sweet Yogurt,food-091,"Creamy Pudding, Mousse, Custard & Shrikhand",High,"Creamy pudding, mousse, custard, shrikhand or mishti doi bowl named directly",FALSE
 cb-in-00427,Whole Wheat Flour Murukku Recipe,food-058,"Chakli, Murukku & Crisp Savory Namkeen",High,"Spiral chakli, murukku, mathri or crunchy Indian namkeen named directly",FALSE
-cb-in-00429,Indian Beaten Coffee Recipe | Dalgona Coffee,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-00429,Indian Beaten Coffee Recipe | Dalgona Coffee,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-00432,Guilt Free Coconut Barfi Recipe,food-094,"Indian Barfi, Peda, Kalakand & Chikki",High,"Cut/shaped Indian fudge or brittle (barfi, peda, kalakand, sandesh or chikki)",FALSE
 cb-in-00434,Kerala Chicken Curry Recipe With Freshly Ground Spices,food-026,Indian Chicken Curry & Spiced Murgh Gravy,High,Classic Indian chicken curry or spiced murgh gravy,FALSE
 cb-in-00437,Broccoli Soup Recipe - For Babies/Toddlers above 7 months,food-073,Velvety Creamy Tomato & Blended Soups,High,Velvety blended or creamy soup named directly,FALSE
@@ -798,7 +798,7 @@ cb-in-02378,Tamil Nadu Style Pulses Broth Recipe - Fruit Lentil Surri,food-072,"
 cb-in-02382,Mangalorean Chana Gassi Recipe,food-013,"South Indian Coconut Stew, Avial & Kurma",High,"South Indian coconut stew, avial, kurma or creamy coconut curry",FALSE
 cb-in-02385,Eggless Spiced Carrot Olive Cake Recipe,food-087,"Spiced Fruit, Tea & Sponge Cakes",High,"Spiced, fruit, tea, sponge or cheesecake named directly",FALSE
 cb-in-02388,Stuffed Capsicum With Sweet Potato Recipe,food-025,Bharwa Stuffed & Pan-Roasted Vegetables,High,Bharwa stuffed vegetable or pan-roasted regional vegetable specialty,FALSE
-cb-in-02389,Kumbakonam Filter Coffee Recipe,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-02389,Kumbakonam Filter Coffee Recipe,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-02390,Assamese Fish Fried Rice Recipe,food-038,Asian & World Stir-Fried Rice Bowls,High,Asian wok-tossed or world seasoned fried rice bowl named directly,FALSE
 cb-in-02392,Chettinad Style Puliogare Gojju Recipe,food-035,"South Indian Lemon, Tamarind & Coconut Rice",High,"South Indian tempered rice (lemon, tamarind, coconut, tomato or herb sadam)",FALSE
 cb-in-02394,Grated Cucumber Raita Recipe,food-064,"Creamy Raita, Pachadi & Savory Yogurt Bowl",High,"Yogurt-based raita, pachadi or tambuli named directly",FALSE
@@ -819,7 +819,7 @@ cb-in-02430,Aubergine Layered Baked Corn Cheese Quinoa Pasta Recipe,food-075,"Cr
 cb-in-02431,Corn Okra Recipe,food-018,Bhindi Masala & Okra Stir-Fry,High,Bhindi masala or okra stir-fry named directly,FALSE
 cb-in-02432,Broccoli Cheese Mayo Sandwich Recipe,food-079,"Toasted Sandwiches, Paninis & Open Toasts",High,"Toasted sandwich, panini, bruschetta or open toast named directly",FALSE
 cb-in-02435,Broccoli Capsicum Pulao Recipe,food-033,Vegetable Pulao & Fragrant Spiced Rice,High,"Fragrant vegetable pulao, jeera rice or spiced pilaf bowl",FALSE
-cb-in-02437,Maple Roasted Cinnamon Spiced Latte Recipe,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-02437,Maple Roasted Cinnamon Spiced Latte Recipe,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-02438,Raw Mango Coconut Chutney Recipe,food-060,White Coconut & Peanut Chutney,High,"White/creamy coconut, peanut or lentil Indian chutney named directly",FALSE
 cb-in-02440,Makhana Aloo Tikki Recipe (Spiced Lotus Seed Patties Recipe),food-055,"Aloo Tikki, Vegetable Cutlets & Crispy Patties",High,"Pan-seared aloo tikki, vegetable cutlet or crispy patty named directly",FALSE
 cb-in-02442,Peanut Chutney Podi Recipe,food-063,South Indian Dry Spice Podi & Masala Mix,High,South Indian dry spice podi or roasted masala powder named directly,FALSE
@@ -1281,7 +1281,7 @@ cb-in-04080,Sweet And Tangy Mango Ice-cream Recipe,food-096,"Scooped Ice Cream, 
 cb-in-04082,Kanda Kairichi Chutney Recipe - Onion & Raw Mango Chutney,food-061,Vibrant Green Coriander-Mint Chutney,High,"Green herb, raw mango or leafy Indian chutney named directly",FALSE
 cb-in-04092,Sprouted Moong and Methi Cheela Recipe - A Healthy Breakfast,food-041,"Savory Uttapam, Besan Cheela & Pudla",High,"Savory Indian griddle pancake (uttapam, cheela or pudla) named directly",FALSE
 cb-in-04094,Lemon Parsley Quinoa Recipe,food-033,Vegetable Pulao & Fragrant Spiced Rice,High,"Fragrant vegetable pulao, jeera rice or spiced pilaf bowl",FALSE
-cb-in-04100,Coffee Recipe With Instant Coffee Powder,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-04100,Coffee Recipe With Instant Coffee Powder,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-04102,Manipuri Style Tan Ngang Recipe - Refined Flour/Maida Indian Puri Recipe,food-051,"Puffed Golden Puri, Bhatura & Kachori",High,"Puffed golden fried Indian flatbread (puri, bhatura, luchi or kachori)",FALSE
 cb-in-04108,Mini Onion Vada With Vengaya Sambar Recipe - Pan Fried Fritters in Tangy Lentil Curry,food-006,Sambar & South Indian Kuzhambu,High,"South Indian sambar, kuzhambu, pulusu or tangy tamarind stew",FALSE
 cb-in-04109,North Kanara Sweet And Sour Raw Mango Chutney Recipe,food-061,Vibrant Green Coriander-Mint Chutney,High,"Green herb, raw mango or leafy Indian chutney named directly",FALSE
@@ -1761,10 +1761,10 @@ cb-in-06411,Vegetable Quinoa Patty Recipe,food-055,"Aloo Tikki, Vegetable Cutlet
 cb-in-06412,Cekodok / Pick Up Banana Recipe (Vegan Fried Banana Balls),food-052,"Crispy Medu Vada, Dal Vadai & Aloo Bonda",High,"Crispy Indian medu vada, dal vadai or stuffed potato bonda named directly",FALSE
 cb-in-06429,Banana Chia Seeds Muesli Muffin Recipe,food-083,"Freshly Baked Muffins, Cupcakes & Scones",High,"Baked muffin, cupcake, scone or doughnut named directly",FALSE
 cb-in-06432,Kerala Style Chicken Stew Recipe,food-026,Indian Chicken Curry & Spiced Murgh Gravy,High,Classic Indian chicken curry or spiced murgh gravy,FALSE
-cb-in-06434,Mexican Hot Chocolate Recipe,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-06434,Mexican Hot Chocolate Recipe,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-06440,Goan Style Dhayanche Fov Recipe (Curd Poha Recipe),food-047,Kanda Poha & Sabudana Khichdi,High,Flattened rice poha or sabudana khichdi breakfast named directly,FALSE
 cb-in-06441,Wheat Ladoo With Jaggery Recipe,food-093,"Indian Ladoo, Modak & Sweet Energy Balls",High,"Round plated Indian ladoo, modak, kozhukattai or sweet truffle named directly",FALSE
-cb-in-06443,Turmeric Latte Recipe,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-06443,Turmeric Latte Recipe,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-06452,Garlic Spaghetti with Roasted Red Bell Pepper Sauce Recipe (Vegan),food-074,Spaghetti & Tomato Sauce Italian Pasta,High,Tomato-sauce or classic Italian pasta bowl named directly,FALSE
 cb-in-06453,Shukto Recipe - Bengali Mixed Vegetable in Mustard and Poppy Seed Gravy,food-014,Rich Mixed-Veg & Onion-Tomato Masala Gravy,High,"Rich mixed-vegetable, onion-tomato or spiced Indian masala gravy",FALSE
 cb-in-06475,"Sweet Corn, Methi & Tomato Rice Recipe",food-035,"South Indian Lemon, Tamarind & Coconut Rice",High,"South Indian tempered rice (lemon, tamarind, coconut, tomato or herb sadam)",FALSE
@@ -2098,7 +2098,7 @@ cb-in-08305,Traditional Whole Gobi Musallam Recipe,food-021,Aloo Gobi & Spiced C
 cb-in-08306,Broccoli Keema and Utapam Recipe,food-041,"Savory Uttapam, Besan Cheela & Pudla",High,"Savory Indian griddle pancake (uttapam, cheela or pudla) named directly",FALSE
 cb-in-08307,Aval Dosa | Poha Dosa Recipe (Savory Flattened Rice Crepe),food-039,Crispy Golden Dosa & Lentil Adai,High,"Crispy golden dosa, adai or pesarattu crepe named directly",FALSE
 cb-in-08312,Dhingri Matar Recipe (Mushrooms and Peas Spicy Curry),food-015,Spiced Mushroom & Peas Masala,High,"Spiced mushroom masala, curry or stir-fry named directly",FALSE
-cb-in-08319,Cabbage Pea Fry Recipe - Tamil Nadu Style Coffee and Beef Stir Fry,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-08319,Cabbage Pea Fry Recipe - Tamil Nadu Style Coffee and Beef Stir Fry,food-019,"Green Beans, Cabbage & Coconut Poriyal / Thoran",High,"Cabbage and pea stir-fry (poriyal / dry vegetable fry)",FALSE
 cb-in-08323,Mirchi Ka Kuta Recipe,food-062,"Spiced Red Tomato, Garlic & Onion Chutney",High,"Spiced red tomato, garlic, onion or chilli Indian chutney",FALSE
 cb-in-08333,Spiced Buttermilk With Coriander And Ginger Recipe,food-099,"Creamy Lassi, Spiced Chaas & Fruit Smoothies",High,"Creamy yogurt/milk cold drink (lassi, chaas, smoothie or milkshake) named directly",FALSE
 cb-in-08335,Walnut Cranberry No Bake Cheesecake Recipe With Strawberries,food-087,"Spiced Fruit, Tea & Sponge Cakes",High,"Spiced, fruit, tea, sponge or cheesecake named directly",FALSE
@@ -2121,7 +2121,7 @@ cb-in-08453,Goan Style Sangacho Ross Recipe-Drumstick Curry,food-024,"Crispy Kar
 cb-in-08481,Stuffed Ridge Gourd Recipe,food-023,"Spiced Pumpkin, Bottle Gourd & Squash Sabzi",High,"Spiced pumpkin, bottle gourd, ridge gourd or squash sabzi",FALSE
 cb-in-08487,Maharashtrian Ghavan Recipe - Rice Flour Crepes,food-039,Crispy Golden Dosa & Lentil Adai,High,"Crispy golden dosa, adai or pesarattu crepe named directly",FALSE
 cb-in-08491,No Onion No Garlic Aloo Makhana Sabzi Recipe,food-059,"Crispy Chips, Roasted Makhana & Spiced Nuts",High,"Crispy chips, roasted makhana, crackers or spiced nuts named directly",FALSE
-cb-in-08501,Coffee Banana Oats Smoothie Recipe,food-098,"Hot Beverages: Masala Chai, Filter Coffee & Spiced Milk",High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
+cb-in-08501,Coffee Banana Oats Smoothie Recipe,food-101,Cappuccino Coffee,High,"Hot beverage (chai, coffee, spiced milk or herbal infusion) named directly",FALSE
 cb-in-08507,Parsi Lagan Nu Custard Recipe,food-091,"Creamy Pudding, Mousse, Custard & Shrikhand",High,"Creamy pudding, mousse, custard, shrikhand or mishti doi bowl named directly",FALSE
 cb-in-08510,Broccoli Cheddar Frittata Recipe,food-032,"Masala Omelette, Egg Bhurji & Skillet Eggs",High,"Masala omelette, egg bhurji, frittata or skillet eggs",FALSE
 cb-in-08516,Bhaji Vada Recipe (Lentil And Vegetable Fritters),food-052,"Crispy Medu Vada, Dal Vadai & Aloo Bonda",High,"Crispy Indian medu vada, dal vadai or stuffed potato bonda named directly",FALSE

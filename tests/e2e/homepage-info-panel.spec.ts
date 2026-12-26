@@ -253,23 +253,14 @@ test.describe('Cooking Buddy — Homepage Information Parchment & AI-Illustratio
       0,
     );
 
-    // Recipe Details hero: recipe genuinely without an illustration (`food-099` pending) shows coming-soon message & zero AI disclosure
+    // Recipe Details hero: Batch 08 asset (`food-099` Lassi) now renders live illustration & expanded AI disclosure
     await page.goto('/recipes/cb-in-00026');
-    await expect(page.locator('#overview').getByTestId('missing-illustration-message')).toHaveText(
-      'Illustration coming soon. The recipe instructions are ready for you!',
+    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toHaveText(
+      'About this image: This image is an AI-generated illustration created to visually represent the recipe. The actual dish you prepare may look different in appearance, presentation, or ingredients.',
     );
-    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toHaveCount(
+    await expect(page.locator('#overview').getByTestId('missing-illustration-message')).toHaveCount(
       0,
     );
-
-    // Recipe Details hero: recipe genuinely without an illustration (`food-099` pending) shows coming-soon message & zero AI disclosure
-    await page.goto('/recipes/cb-in-00026');
-    await expect(
-      page.locator('#overview').getByTestId('missing-illustration-message'),
-    ).toHaveText('Illustration coming soon. The recipe instructions are ready for you!');
-    await expect(
-      page.locator('#overview').getByTestId('ai-illustration-disclosure'),
-    ).toHaveCount(0);
 
     // 2. Mobile 390x844: ⓘ trigger clears MobileBottomNav and opens cleanly
     await page.setViewportSize({ width: 390, height: 844 });

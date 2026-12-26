@@ -236,12 +236,27 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
       'About this image:',
     );
 
-    // Pending asset (food-096) falls back to SVG + coming-soon note with zero AI disclosure
-    await page.goto('/recipes/cb-in-00034');
-    const overviewSection = page.locator('#overview');
-    await expect(overviewSection.locator('svg[role="img"]')).toBeVisible();
-    await expect(overviewSection.getByTestId('missing-illustration-message')).toBeVisible();
-    await expect(overviewSection.getByTestId('ai-illustration-disclosure')).toHaveCount(0);
+    // Batch 08 final assets (101/101 complete): food-096 (Ice Cream), food-097 (Kulfi),
+    // food-098 (Masala Chai), food-099 (Lassi), food-100 (Citrus Coolers), food-101 (Cappuccino Coffee)
+    for (const [recipeId, assetId] of [
+      ['cb-in-00034', 'food-096'],
+      ['cb-in-00609', 'food-097'],
+      ['cb-in-03658', 'food-098'],
+      ['cb-in-00026', 'food-099'],
+      ['cb-in-00411', 'food-100'],
+      ['cb-in-00429', 'food-101'],
+    ] as const) {
+      await page.goto(`/recipes/${recipeId}`);
+      const hero = page.locator(`img[data-illustration-asset="${assetId}"]`).first();
+      await expect(hero).toBeVisible();
+      await expect.poll(async () => getLoadedImageWidth(hero)).toBeGreaterThan(0);
+      await expect(
+        page.locator('#overview').getByTestId('ai-illustration-disclosure'),
+      ).toContainText('About this image:');
+      await expect(
+        page.locator('#overview').getByTestId('missing-illustration-message'),
+      ).toHaveCount(0);
+    }
 
     expect(externalImageRequests).toEqual([]);
     expect(failedImageResponses).toEqual([]);

@@ -35,7 +35,7 @@ class TestIllustrationIntegrity(unittest.TestCase):
         self.assertEqual([a["assetId"] for a in assets], expected_ids)
 
         available = [a for a in assets if a["available"]]
-        self.assertGreaterEqual(len(available), 9)
+        self.assertEqual(len(available), 101)
         for asset in available:
             aid = asset["assetId"]
             w384 = PUBLIC_ILLUST_DIR / "384" / f"{aid}.webp"
