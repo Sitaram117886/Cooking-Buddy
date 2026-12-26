@@ -80,7 +80,7 @@ Executed purely on load (`activateSessionRecord`, `reloadReadOnlyFromDb`, and `S
 
 ## 4. Recipe Catalogue Compatibility (`catalogueVersion: "1.1.0"`)
 
-Verified directly across all `11` chunks in `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-recovery/recipe-data/recipes/`:
+Verified directly across all `11` chunks in `../Cooking-Buddy-stage-7-recovery/recipe-data/recipes/`:
 - **Total curated recipes:** `2,594`
 - **Multi-step recipes (`steps.length > 1`):** `2,575` (`99.27%`)
 - **Single-step recipes (`steps.length === 1`):** `19` (`0.73%`)

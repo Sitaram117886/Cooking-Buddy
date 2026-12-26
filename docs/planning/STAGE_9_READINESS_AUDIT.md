@@ -10,11 +10,11 @@
 
 ## 1. Baseline & Worktree Verification
 
-- `develop`: `f5da9f0` (clean integration worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-develop`)
+- `develop`: `f5da9f0` (clean integration worktree `../Cooking-Buddy-develop`)
 - `main`: `f49ba0a` (untouched)
-- `feature/stage-8-my-cookbook`: `0ad0fc4` (clean worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8`)
-- `feature/stage-7-cooking-studio`: `c18431e` (parked in `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` with `78` uncommitted entries, `0` staged — off-limits during Stage 9)
-- `feature/stage-9-meal-planner-settings`: branched cleanly from `develop` (`f5da9f0`) in `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9`.
+- `feature/stage-8-my-cookbook`: `0ad0fc4` (clean worktree `../Cooking-Buddy-stage-8`)
+- `feature/stage-7-cooking-studio`: `c18431e` (parked in `./ (Cooking-Buddy repository root)` with `78` uncommitted entries, `0` staged — off-limits during Stage 9)
+- `feature/stage-9-meal-planner-settings`: branched cleanly from `develop` (`f5da9f0`) in `../Cooking-Buddy-stage-9`.
 
 ## 2. Database & Repository Readiness
 

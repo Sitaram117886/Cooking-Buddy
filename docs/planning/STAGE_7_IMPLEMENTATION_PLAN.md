@@ -29,7 +29,7 @@ flowchart LR
 - Zero modification to `data/raw/IndianFoodDatasetCSV.csv` or existing `11` recipe chunks (`catalogueVersion: "1.1.0"`).
 - Zero voice-assisted timer code, microphone UI, or speech API usage (deferred to V2).
 - Zero AI attribution in source code, comments, UI, docs, or commit messages.
-- Original Stage 7 worktree (`/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy`) and `feature/stage-7-cooking-studio-recovery` (`a25526c`) remain untouched.
+- Original Stage 7 worktree (`Cooking-Buddy` repository root) and `feature/stage-7-cooking-studio-recovery` (`a25526c`) remain untouched.
 
 ---
 

@@ -3,8 +3,8 @@
 - **Document ID:** CB-S7-RA-001
 - **Date:** 12 December 2026
 - **Status:** Planning Baseline (Read-Only Audit — Implementation Not Authorized)
-- **Audited Worktree:** `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` (`feature/stage-7-cooking-studio`)
-- **Comparison Baseline:** `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-develop` (`develop` at `a95ef74`)
+- **Audited Worktree:** `./ (Cooking-Buddy repository root)` (`feature/stage-7-cooking-studio`)
+- **Comparison Baseline:** `../Cooking-Buddy-develop` (`develop` at `a95ef74`)
 
 ---
 
@@ -14,10 +14,10 @@ All four existing Git worktrees and protected refs were verified directly via re
 
 | Branch / Worktree | Path | HEAD | Working Tree | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `feature/stage-7-cooking-studio` | `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` | `c18431e` | `78` entries (`35` modified, `43` untracked), `0` staged | Preserved byte-for-byte (`-uall` SHA-256: `a39bc9c9ecc93654979c726da4c7ad31002d244dbcab81307939c3833402722f`) |
-| `develop` | `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-develop` | `a95ef74` | Clean (`0` entries) | Stages 1–6, 8 (`f5da9f0`), and 9 (`0694939`, log `a95ef74`) integrated |
-| `feature/stage-8-my-cookbook` | `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8` | `0ad0fc4` | Clean (`0` entries) | Preserved |
-| `feature/stage-9-meal-planner-settings` | `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9` | `4a4bcd2` | Clean (`0` entries) | Preserved |
+| `feature/stage-7-cooking-studio` | `./ (Cooking-Buddy repository root)` | `c18431e` | `78` entries (`35` modified, `43` untracked), `0` staged | Preserved byte-for-byte (`-uall` SHA-256: `a39bc9c9ecc93654979c726da4c7ad31002d244dbcab81307939c3833402722f`) |
+| `develop` | `../Cooking-Buddy-develop` | `a95ef74` | Clean (`0` entries) | Stages 1–6, 8 (`f5da9f0`), and 9 (`0694939`, log `a95ef74`) integrated |
+| `feature/stage-8-my-cookbook` | `../Cooking-Buddy-stage-8` | `0ad0fc4` | Clean (`0` entries) | Preserved |
+| `feature/stage-9-meal-planner-settings` | `../Cooking-Buddy-stage-9` | `4a4bcd2` | Clean (`0` entries) | Preserved |
 | `main` | — | `f49ba0a` | — | Untouched |
 
 ---
@@ -63,7 +63,7 @@ All four existing Git worktrees and protected refs were verified directly via re
 
 ## 3. Empirical Baseline Test Results (Read-Only Run)
 
-Executed on `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` without writing bytecode (`PYTHONDONTWRITEBYTECODE=1`) or mutating files:
+Executed on `./ (Cooking-Buddy repository root)` without writing bytecode (`PYTHONDONTWRITEBYTECODE=1`) or mutating files:
 - **Stage 7 Vitest suite (`10` files):** **`54 / 54` PASSED** (`1.53s`):
   - `taskDagEngine.test.ts` (`17/17`), `CookingStudioPage.test.tsx` (`8/8`), `timerEngine.test.ts` (`7/7`), `useCookingSession.test.ts` (`5/5`), `snapshotBuilder.test.ts` (`4/4`), `sessionLockManager.test.ts` (`4/4`), `cookingStudio.test.ts` (`3/3`), `useScreenWakeLock.test.ts` (`2/2`), `timerAudioService.test.ts` (`2/2`), `browserNotifications.test.ts` (`2/2`).
 - **Python recipe-processing suite:** **`32 / 32` PASSED** (`9.14s`), verifying `catalogueVersion: "1.1.0"`, lossless 15-field `recipe.source` preservation across all `2,594` recipes, `19` curated multi-task recipes, manifest checksums, and unchanged raw CSV SHA-256.
@@ -115,4 +115,4 @@ Approximately **80%+ of the backend/domain architecture is production-grade and 
 
 ## 7. Git Preservation Verification
 
-Following all read-only inspection and test runs, `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` remained 100% byte-for-byte identical: `78` uncommitted entries, `0` staged, SHA-256 `a39bc9c9ecc93654979c726da4c7ad31002d244dbcab81307939c3833402722f`.
+Following all read-only inspection and test runs, `./ (Cooking-Buddy repository root)` remained 100% byte-for-byte identical: `78` uncommitted entries, `0` staged, SHA-256 `a39bc9c9ecc93654979c726da4c7ad31002d244dbcab81307939c3833402722f`.

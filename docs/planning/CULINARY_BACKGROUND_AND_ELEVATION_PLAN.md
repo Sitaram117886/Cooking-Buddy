@@ -2,7 +2,7 @@
 ## Final Refined Audit, Visual Proofs (v2), Verified Contrast Math & Implementation Plan
 
 **Status:** Visual Refinement & Technical Verification Complete — **Implementation NOT yet authorized**
-**Repository:** `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy`
+**Repository:** `./ (Cooking-Buddy repository root)`
 **Active Branch:** `develop`
 **Verified Baseline Commit:** `2f69cc2076b14f563a6c9d607e95b5fa50aaff16` (`feat(ux): finalize mobile UX refinement unit 3`)
 **Protected `main` Commit:** `f49ba0adbb99341b55e1919d59902d61c41603d8`

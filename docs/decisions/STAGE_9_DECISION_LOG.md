@@ -13,8 +13,8 @@
 ## 1. Verified Baseline
 
 - **Git baseline:** `develop` at `f5da9f02e755337ab2dd1f634bf4582cf679c5cb` (`merge: integrate Stage 8 My Cookbook into develop`); `main` untouched at `f49ba0a`.
-- **Stage 9 isolated worktree:** `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9` on branch `feature/stage-9-meal-planner-settings`.
-- **Stage 7 isolation:** Original worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` (`feature/stage-7-cooking-studio`, `HEAD c18431e`, `78` uncommitted entries) remains strictly untouched.
+- **Stage 9 isolated worktree:** `../Cooking-Buddy-stage-9` on branch `feature/stage-9-meal-planner-settings`.
+- **Stage 7 isolation:** Original worktree `./ (Cooking-Buddy repository root)` (`feature/stage-7-cooking-studio`, `HEAD c18431e`, `78` uncommitted entries) remains strictly untouched.
 - **Database baseline:** `CookingBuddyDB` Dexie v1 (`DATABASE_SCHEMA_VERSION = 1`, 16 normalized tables); **zero Dexie schema migration on `CookingBuddyDB`**.
 - **Catalogue baseline:** `recipe-data/manifest.json` (`catalogueVersion: "1.0.0"`, `2,594` curated recipes; `data/raw/IndianFoodDatasetCSV.csv` SHA-256 `273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`).
 

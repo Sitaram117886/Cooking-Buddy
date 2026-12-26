@@ -18,7 +18,7 @@ This workspace prepares every required specification, mapping file, review regis
 | Curated recipe catalogue | `2,594` recipes across `11` chunks (`recipe-data/manifest.json` v`1.1.0`) |
 | Immutable CSV source | `data/raw/IndianFoodDatasetCSV.csv` (`6,871` source rows, `15` columns, CC0 1.0) |
 | Source CSV SHA-256 | `273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be` |
-| Pilot reference images | `10` verified JPEGs (`1152 × 864`, 4:3) copied from `/Users/sitaramraoannam/Documents/CookingBuddy_Image_Experiment_10/` into `reference/` |
+| Pilot reference images | `10` verified JPEGs (`1152 × 864`, 4:3) copied from `CookingBuddy_Image_Experiment_10/ (external local experiment folder)` into `reference/` |
 
 ### Copyright & Asset Provenance Policy
 

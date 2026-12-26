@@ -13,8 +13,8 @@
 ## 1. Verified Baseline
 
 - **Git baseline:** `develop` at `c18431e` (`merge: integrate Stage 6 Recipe Details into develop`), `main` untouched at `f49ba0a`.
-- **Stage 8 isolated worktree:** `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8` on branch `feature/stage-8-my-cookbook` (created cleanly from `develop` at `c18431e`).
-- **Stage 7 isolation:** Existing Stage 7 branch `feature/stage-7-cooking-studio` and all its uncommitted work in `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` remain completely untouched.
+- **Stage 8 isolated worktree:** `../Cooking-Buddy-stage-8` on branch `feature/stage-8-my-cookbook` (created cleanly from `develop` at `c18431e`).
+- **Stage 7 isolation:** Existing Stage 7 branch `feature/stage-7-cooking-studio` and all its uncommitted work in `./ (Cooking-Buddy repository root)` remain completely untouched.
 - **Database baseline:** `CookingBuddyDB` Dexie v1 (`DATABASE_SCHEMA_VERSION = 1`, 16 normalized tables); **zero Dexie schema migration required for Stage 8**.
 - **Catalogue baseline:** `recipe-data/manifest.json` (`catalogueVersion: "1.0.0"`, `2,594` curated Approved recipes with stable `recipeId`s, `data/raw/IndianFoodDatasetCSV.csv` byte-identical SHA-256 `273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be`).
 
@@ -76,8 +76,8 @@
 - **Status:** APPROVED — Option A
 - **Blueprint / Phase 2 refs:** Blueprint §16.1, §16.3; `IMPLEMENTATION_READINESS_PLAN.md` §7
 - **Decision:**
-  - Keep `feature/stage-7-cooking-studio` and all its uncommitted Stage 7 work untouched in `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy`.
-  - Execute Stage 8 inside a dedicated sibling Git worktree (`/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8`) on `feature/stage-8-my-cookbook` branched cleanly from verified `develop` (`c18431e`).
+  - Keep `feature/stage-7-cooking-studio` and all its uncommitted Stage 7 work untouched in `./ (Cooking-Buddy repository root)`.
+  - Execute Stage 8 inside a dedicated sibling Git worktree (`../Cooking-Buddy-stage-8`) on `feature/stage-8-my-cookbook` branched cleanly from verified `develop` (`c18431e`).
   - Keep Stage 8 independently testable and mergeable without modifying Cooking Studio or requiring Stage 7 to be merged first.
 
 ### S8-D7 — Favourite Sorting

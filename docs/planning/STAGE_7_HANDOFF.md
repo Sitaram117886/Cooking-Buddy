@@ -11,11 +11,11 @@
 
 | Worktree | Branch | HEAD | Working Tree | Preservation Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` | `feature/stage-7-cooking-studio` | `c18431e` | `78` uncommitted entries, `0` staged (`-uall` SHA-256: `a39bc9c9ecc93654979c726da4c7ad31002d244dbcab81307939c3833402722f`) | **Untouched** |
-| `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-recovery` | `feature/stage-7-cooking-studio-recovery` | `a25526c` | Clean (`0` dirty entries; `4` local commits: `82a8825`, `9bf4ef5`, `dcd73d4`, `a25526c`) | **Untouched (Rollback/Reference Point)** |
-| `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-develop` | `develop` | `a95ef74` | Clean (`0` dirty entries; Stages 1–6, 8, 9 integrated) | **Untouched** |
-| `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8` | `feature/stage-8-my-cookbook` | `0ad0fc4` | Clean (`0` dirty entries) | **Untouched** |
-| `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9` | `feature/stage-9-meal-planner-settings` | `4a4bcd2` | Clean (`0` dirty entries) | **Untouched** |
+| `./ (Cooking-Buddy repository root)` | `feature/stage-7-cooking-studio` | `c18431e` | `78` uncommitted entries, `0` staged (`-uall` SHA-256: `a39bc9c9ecc93654979c726da4c7ad31002d244dbcab81307939c3833402722f`) | **Untouched** |
+| `../Cooking-Buddy-stage-7-recovery` | `feature/stage-7-cooking-studio-recovery` | `a25526c` | Clean (`0` dirty entries; `4` local commits: `82a8825`, `9bf4ef5`, `dcd73d4`, `a25526c`) | **Untouched (Rollback/Reference Point)** |
+| `../Cooking-Buddy-develop` | `develop` | `a95ef74` | Clean (`0` dirty entries; Stages 1–6, 8, 9 integrated) | **Untouched** |
+| `../Cooking-Buddy-stage-8` | `feature/stage-8-my-cookbook` | `0ad0fc4` | Clean (`0` dirty entries) | **Untouched** |
+| `../Cooking-Buddy-stage-9` | `feature/stage-9-meal-planner-settings` | `4a4bcd2` | Clean (`0` dirty entries) | **Untouched** |
 | *(Protected ref)* | `main` | `f49ba0a` | Protected release baseline | **Untouched** |
 
 ---
@@ -42,11 +42,11 @@
 1. **`S7-REV-Q1`:** Visible per-instruction stopwatch UI and `stopwatchEligible` logic removed; silent session-level `activeDurationSeconds` retained for `cookingHistory`.
 2. **`S7-REV-Q2`:** `"Are you ready to finish cooking?"` (`Not Yet` / `Finish Cooking`) triggers strictly when all instructions are terminal AND at least one instruction is Completed (`allTerminal && completedCount >= 1`). All-skipped sessions stay active. Post-finalization Undo removed.
 3. **`S7-REV-Q3`:** Finishing or skipping an instruction never silently cancels its linked timer; timers stay independently manageable in `ActiveTimersPanel` until manually paused/cancelled/acknowledged or session `Finish Cooking`.
-4. **`S7-REV-Q4`:** Skip warning uses `"Are you sure you want to skip this step? This step might be needed for the recipe."`; implemented in isolated sibling worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-v2` (`feature/stage-7-cooking-studio-v2` from `a25526c`).
+4. **`S7-REV-Q4`:** Skip warning uses `"Are you sure you want to skip this step? This step might be needed for the recipe."`; implemented in isolated sibling worktree `../Cooking-Buddy-stage-7-v2` (`feature/stage-7-cooking-studio-v2` from `a25526c`).
 
 ---
 
 ## 4. Next Action (Blocked Until Manual Review & Merge Authorization)
 
-1. Product Owner performs manual UI inspection on `feature/stage-7-cooking-studio-v2` (`/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-v2`).
+1. Product Owner performs manual UI inspection on `feature/stage-7-cooking-studio-v2` (`../Cooking-Buddy-stage-7-v2`).
 2. Upon acceptance, Product Owner explicitly authorizes integration into `develop` (and any future cleanup of parked reference worktrees).

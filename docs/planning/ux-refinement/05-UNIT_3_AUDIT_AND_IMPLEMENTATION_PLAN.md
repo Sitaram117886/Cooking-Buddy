@@ -17,7 +17,7 @@
 
 | Check | Verified Value |
 |---|---|
-| Repository | `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` |
+| Repository | `./ (Cooking-Buddy repository root)` |
 | Active branch | `develop` |
 | `develop` HEAD | `8b1962880aee10fa6b1fdfe6beee3fe03bf6a4ac` |
 | Latest commit message | `feat(ux): finalize mobile and desktop UX refinements` (37 files, +2004 / -185) |

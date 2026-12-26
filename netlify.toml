@@ -1,0 +1,81 @@
+# Cooking Buddy V1.0 — Netlify Static SPA Deployment Configuration
+# Hosting target only: no live site is connected or deployed automatically.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  # Matches package.json engines.node (>=22.22.2) without introducing runtime env vars
+  NODE_VERSION = "22.22.2"
+
+# SPA client-side routing fallback (createBrowserRouter):
+# Existing static files in dist/ (/assets/*, /icons/*, /recipe-data/*, /robots.txt)
+# are served directly before this rule applies (force = false by default).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Global security headers (preserves Screen Wake Lock, Web Audio, and Browser Notifications)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Always revalidate the SPA entry HTML so visitors receive the latest deployment immediately
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Long-lived immutable caching for content-hashed Vite build outputs (JS, CSS, self-hosted fonts)
+[[headers]]
+  for = "/assets/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/*.woff2"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/assets/*.woff"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# Revalidated caching for unhashed static media assets (illustrations, branding, background)
+[[headers]]
+  for = "/assets/illustrations/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+[[headers]]
+  for = "/assets/branding/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+[[headers]]
+  for = "/assets/backgrounds/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+# Short revalidated caching for static JSON recipe catalogue (matches vite.config.ts)
+[[headers]]
+  for = "/recipe-data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=300, must-revalidate"

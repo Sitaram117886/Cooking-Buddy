@@ -98,13 +98,13 @@
 - **Objective:** Deliver the complete Explore and Search user experiences, responsive across mobile, tablet, and desktop, and verify all M3 exit criteria end to end.
 - **Blueprint & Decision References:** Blueprint §5.1, §5.2, §15.2, §15.5, §16 (M3); Decisions D04, D06, D07, S4-D1–S4-D6.
 - **Scope & Deliverables:**
-  1. **Explore Page ([ExplorePage.tsx](file:///Users/sitaramraoannam/Documents/Codes/Cooking-Buddy/src/features/explore/ExplorePage.tsx)):** Exact four Blueprint §5.1 sections in order:
+  1. **Explore Page ([ExplorePage.tsx](../../src/features/explore/ExplorePage.tsx)):** Exact four Blueprint §5.1 sections in order:
      - **Section 1 — Hero + Search:** Warm editorial hero surface (`Surface variant="hero"`), heading preserving `Cooking Buddy` identity, tagline, prominent `LiveSearchBox` (`variant="global"`), and clear secondary shortcut to *What Can I Cook?*.
      - **Section 2 — Browse by Cuisine:** Cards for **Indian** (`2,017`), **Continental** (`413`), and **Other** (`164`), prioritized by `preferredCuisines` when set (D04, never hiding any group), linking to `/search?cuisineGroup=...`.
      - **Section 3 — Featured Collections:** Vertical responsive grid (1 col mobile, 2 cols tablet, 3 cols desktop — **not a carousel**) displaying all 6 approved collections with SVG placeholder artwork, title, short factual description, and verified recipe count, linking to `/search?collection=...`.
      - **Section 4 — Quick & Easy Recipes:** Accessible tab/segment switcher for **Under 15 mins** (`63`), **15–30 mins** (`781`), and **30–45 mins** (`811`), displaying a curated slice of `RecipeCard`s (with favourite toggle, allergy badge, link to `/recipes/:recipeId`) plus a "See all in Search" link to `/search?time=...`.
      - Loading (`PageSkeleton`), retryable error (`ErrorState`), and in-session offline continuity (an already-loaded session can continue browsing/searching its in-memory cached discovery index while offline; no service worker/PWA or post-reload offline guarantee in V1.0).
-  2. **Search Results Page ([SearchPage.tsx](file:///Users/sitaramraoannam/Documents/Codes/Cooking-Buddy/src/features/search/SearchPage.tsx)):**
+  2. **Search Results Page ([SearchPage.tsx](../../src/features/search/SearchPage.tsx)):**
      - `PageHeader` with `LiveSearchBox` (`variant="global"`), result count summary (`Showing X of Y recipes`), sort control (`Most Relevant`, `Quickest to Cook`, `A–Z`), mobile "Filters" trigger opening `ResponsivePanel` (`BottomSheet`), desktop sidebar/bar `FilterControls`, explicit **"My preferences"** button (when configured), and `ActiveFilterChips` with `Clear All`.
      - Responsive `RecipeCard` grid with incremental pagination (**24 recipes per batch** + accessible **"Load more recipes"** button to guarantee smooth scrolling without scroll lag across `2,594` recipes).
      - Friendly **No-results `EmptyState`** offering real catalogue-backed recovery buttons (remove individual filter, clear all filters, or jump to suggested real cuisines/ingredients from the catalogue — never fabricated cards).

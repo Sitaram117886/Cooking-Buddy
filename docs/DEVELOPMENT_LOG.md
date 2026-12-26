@@ -226,7 +226,7 @@
 ## Stage 8 — My Cookbook (Milestone M7)
 
 - **Date:** 12 December 2026
-- **Branch & Worktree:** `feature/stage-8-my-cookbook` branched cleanly from `develop` (`c18431e`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-8` per `S8-D6` (leaving the primary Stage 7 worktree untouched).
+- **Branch & Worktree:** `feature/stage-8-my-cookbook` branched cleanly from `develop` (`c18431e`) in isolated sibling Git worktree `../Cooking-Buddy-stage-8` per `S8-D6` (leaving the primary Stage 7 worktree untouched).
 - **Decision Record:** `docs/decisions/STAGE_8_DECISION_LOG.md` (`S8-D1` through `S8-D7`)
 - **Implementation Plan:** `docs/planning/STAGE_8_IMPLEMENTATION_PLAN.md`
 - **Readiness Audit:** `docs/planning/STAGE_8_READINESS_AUDIT.md`
@@ -257,7 +257,7 @@
 ## Stage 9 — Meal Planner & Settings (Milestone M8)
 
 - **Date:** 12 December 2026
-- **Branch & Worktree:** `feature/stage-9-meal-planner-settings` branched cleanly from `develop` (`f5da9f0`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9` (leaving the parked Stage 7 worktree untouched).
+- **Branch & Worktree:** `feature/stage-9-meal-planner-settings` branched cleanly from `develop` (`f5da9f0`) in isolated sibling Git worktree `../Cooking-Buddy-stage-9` (leaving the parked Stage 7 worktree untouched).
 - **Decision Record:** `docs/decisions/STAGE_9_DECISION_LOG.md` (`S9-D1` through `S9-D5`, `S9-UI-1` through `S9-UI-3`)
 - **Readiness Audit:** `docs/planning/STAGE_9_READINESS_AUDIT.md`
 - **Implementation Plan:** `docs/planning/STAGE_9_IMPLEMENTATION_PLAN.md`
@@ -294,7 +294,7 @@
 ## Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Milestone M6)
 
 - **Date:** 13 December 2026
-- **Branch & Worktree:** `feature/stage-7-cooking-studio-v2` branched cleanly from `feature/stage-7-cooking-studio-recovery` (`a25526c`) in isolated sibling Git worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-v2` (preserving both `feature/stage-7-cooking-studio-recovery` @ `a25526c` and original `feature/stage-7-cooking-studio` @ `c18431e` completely untouched).
+- **Branch & Worktree:** `feature/stage-7-cooking-studio-v2` branched cleanly from `feature/stage-7-cooking-studio-recovery` (`a25526c`) in isolated sibling Git worktree `../Cooking-Buddy-stage-7-v2` (preserving both `feature/stage-7-cooking-studio-recovery` @ `a25526c` and original `feature/stage-7-cooking-studio` @ `c18431e` completely untouched).
 - **Decision Records:** `docs/decisions/STAGE_7_DECISION_LOG.md` (`S7-REV-D1`–`S7-REV-D9`, `S7-REV-Q1`–`S7-REV-Q4`, plus preserved historical `S7-D1`–`S7-D6` & `PHASE_2_DECISION_LOG.md` `D05`/`D10`/`D12`/`D13`/`D14`)
 - **Planning & Specification Docs:** `docs/planning/STAGE_7_UX_AND_BEHAVIOUR_SPECIFICATION.md`, `docs/planning/STAGE_7_ARCHITECTURE_AND_STATE_MODEL.md`, `docs/planning/STAGE_7_IMPLEMENTATION_PLAN.md`, `docs/planning/STAGE_7_MIGRATION_AND_COMPATIBILITY_ANALYSIS.md`, `docs/planning/STAGE_7_ACCEPTANCE_CRITERIA_AND_TEST_MATRIX.md`, `docs/planning/STAGE_7_HANDOFF.md` (with `STAGE_7_RECOVERY_AUDIT.md` preserved verbatim as historical evidence)
 - **Status:** Formally accepted, implemented, and integrated into `develop` (`f601520`; pre-Stage-10 UI/UX refinements committed on `develop` at `2d9e7b9`). **Milestone M6 (Cooking Experience — Stage 7) complete.**
@@ -395,3 +395,25 @@
 3. **Safari Private Browsing `Blob` Restriction:** WebKit's in-memory IndexedDB backing store rejects `Blob` writes in Private Browsing sessions. Cooking Buddy V1.0 catches this cleanly and guides users to a regular browser window or `Revert to Auto Collage`; normal persistent Safari/WebKit `Blob` persistence is verified passing.
 4. **Mobile Slow 4G Cold-Load Lighthouse Scores (`76–88` on catalogue routes):** Driven by cold first-visit client-side download of the local JSON catalogue + `209.6 kB` gzipped app shell under simulated `1.6 Mbps` 4G (no SSR/backend/PWA precaching in V1.0). All Desktop Lighthouse routes score `96–100` Performance and `100` across Accessibility, Best Practices, and SEO.
 5. **Coconut Allergen Policy (`D6`):** Retained per Product Owner confirmation — the `4` coconut canonical ingredients remain unmapped to `alg-tree-nuts`, with visible V1.0 disclosure in Allergy Information and Settings.
+
+---
+
+## Post-Stage-10 V1.0 Enhancements & Finalization (19–27 December 2026)
+
+- **Branch:** `develop` (commits `8267c0c` through `12a094d`)
+- **Status:** Implemented, verified, and committed locally on `develop`; `main` remains untouched at `f49ba0a` pending final A-to-Z pre-release audit and explicit deployment authorization.
+
+### Completed Work
+
+1. **Stage 10 Merge (`8267c0c`):** Merged `feature/stage-10-integration-release-prep` into `develop`.
+2. **Recipe Illustration Pipeline & Complete 101/101 Production (`758a4b1`, `3b9e380`, `4e61eef`, `85afc56`, `94ad459`, `1b9d944`, `0eaaab8`, `1ec1db5`, `12a094d`):**
+   - Built deterministic offline WebP pipeline (`scripts/recipe-processing/build_illustrations.py`), central resolver (`src/services/illustrations/recipeIllustrations.ts`), `RecipeIllustration` component, `101`-asset registry (`src/data/illustrationAssets.json`), and standalone `2,594`-recipe map (`src/data/recipeIllustrationMap.json`).
+   - Completed all 8 production batches (`food-001` through `food-101`, including `food-098` Masala Chai-only and `food-101` Cappuccino Coffee), reaching **101/101 approved assets** and **2,594/2,594 recipes (`100%`) illustrated** (`97.69%` High, `2.12%` Medium, `0.19%` Low across 5 accepted exceptions; `202` WebP derivatives totaling `6,775 KB`).
+3. **Shopping List V1.0 (`79db796`):** Promoted standalone local Shopping Lists to V1.0 with Dexie `v2` (`shoppingLists`, `shoppingListItems` — 18 tables), soft deletion + 6-second Undo + 30-day Recently Deleted recovery, JSON backup/restore integration, and approved Master Blueprint amendment.
+4. **My Recipes V1.0 (`4f1e0dc`):** Added personal user-created recipes inside My Cookbook with Dexie `v3` (`personalRecipes` — 19 tables), ingredient/step editor with Move Up/Move Down reordering, full Cooking Studio & History integration (preserving prior/deleted recipe names), soft-delete/undo/recovery, backup/restore support, and approved Master Blueprint amendment.
+5. **UX Refinements Units 2 & 3 (`8b19628`, `2f69cc2`):** Updated official tagline (`A Buddy to Help. A Chef to Discover.`), expandable homepage search, mobile Meal Planner tab alignment, mobile-compact Search toolbar/Cooking Studio controls/Category accordion, keyboard stability, and approved Master Blueprint amendments (`BA-UX-01`..`BA-UX-05`).
+6. **Culinary Background, Official Logo & Opening Experience (`c219ef9`, `4a70af0`, `697e92e`):** Added seamless `1440×1440` Level-3 culinary illustration wallpaper (`public/assets/backgrounds/culinary-pattern.webp`) with localized readability veils, official `BrandLogo` assets (`cooking-buddy-logo-hero.webp`, `cooking-buddy-logo-nav.webp`), and six-second fresh-session Opening Experience with standalone transparent mascot (`cooking-buddy-mascot-opening.webp`).
+7. **Homepage Welcome Experience & AI Illustration Disclosures (`9a95798`):** Added fixed `ⓘ` trigger, auto-opening first-visit two-page parchment Guide/About modal (`cb_welcome_info_seen_v1`), short AI-generated illustration card badges, and expanded Recipe Details captions / missing-illustration messaging.
+8. **Settings Browser Capability & Permission Recovery (`083d065`):** Added live status and recovery guidance across Notifications, Persistent Storage, Screen Wake Lock, Web Audio, and Backup/Restore.
+9. **Search & Discovery UX (`7d7e844`):** Suppressed browser-native autocomplete, added native Recent Searches (`cb_recent_searches_v1`, max 4 selected search recipes), per-history-entry Search Scroll & Chunk Restoration (`cb_search_scroll_state_v1`), and GPU-composited bidirectional Recipe Card Scroll Animations on Explore Quick & Easy and Search Results (`useScrollCardReveal`, StrictMode-safe).
+10. **Verification Baseline:** `npm run check` (`typecheck`, `lint`, `format:check`, `69/69` Vitest files / `307/307` tests, production `build`), `34/34` Python catalogue & illustration integrity tests, and Playwright Chromium & WebKit E2E suites passing.

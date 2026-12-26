@@ -47,7 +47,7 @@
 
 ## 4. Verified Pilot Reference Assets (`reference/`)
 
-The 10 illustrations from the completed controlled experiment (`/Users/sitaramraoannam/Documents/CookingBuddy_Image_Experiment_10/`) have been copied verbatim into `docs/illustration-production/reference/` and checksum-verified. The original experiment directory was **not** modified.
+The 10 illustrations from the completed controlled experiment (`CookingBuddy_Image_Experiment_10/ (external local experiment folder)`) have been copied verbatim into `docs/illustration-production/reference/` and checksum-verified. The original experiment directory was **not** modified.
 
 > **Usage Rule:** These 10 pilot files serve as **foreground hand-drawn style references ONLY**. Their flat ivory paper background is superseded by the approved natural heavily blurred kitchen background for all production generations (`food-001` through `food-100`).
 

@@ -1,0 +1,35 @@
+# Auto-detect text files and normalize line endings to LF across macOS, Linux, and Windows
+* text=auto eol=lf
+
+# Explicit text source, config, and documentation files
+*.ts text eol=lf
+*.tsx text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.json text eol=lf
+*.css text eol=lf
+*.html text eol=lf
+*.md text eol=lf
+*.py text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.svg text eol=lf
+*.txt text eol=lf
+
+# Preserve exact bytes of immutable raw dataset and existing CSV production files
+data/raw/*.csv binary
+*.csv -text
+
+# Binary media, font, and authoritative document assets (never alter line endings or diff as text)
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.webp binary
+*.gif binary
+*.ico binary
+*.docx binary
+*.pdf binary
+*.woff binary
+*.woff2 binary

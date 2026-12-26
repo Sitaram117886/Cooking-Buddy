@@ -42,6 +42,6 @@ Stage 9 preserves `CookingBuddyDB` v1 (zero schema migration) and zero new npm d
 
 ## 3. Git Execution Rules
 
-- Work exclusively on `feature/stage-9-meal-planner-settings` inside `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-9`.
+- Work exclusively on `feature/stage-9-meal-planner-settings` inside `../Cooking-Buddy-stage-9`.
 - Create clean, logical engineering commits on the Stage 9 feature branch only.
 - Do not merge into `develop`, do not modify `main`, do not push or tag, and do not touch the parked Stage 7 worktree.

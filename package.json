@@ -2,7 +2,7 @@
   "name": "cooking-buddy",
   "private": true,
   "version": "1.0.0",
-  "description": "Cooking Buddy — Your friendly companion in the kitchen (V1.0 local-first responsive web application)",
+  "description": "Local-first recipe discovery and cooking companion.",
   "type": "module",
   "engines": {
     "node": ">=22.22.2"

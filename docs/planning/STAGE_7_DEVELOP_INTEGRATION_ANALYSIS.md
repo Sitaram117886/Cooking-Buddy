@@ -75,13 +75,13 @@
 
 | Option | Safety | Preservation of Stage 7 | Conflict Risk | Verdict |
 | :--- | :--- | :--- | :--- | :--- |
-| **A. New Isolated Recovery Worktree from Latest `develop` (`a95ef74`) + Selective Verified Transfer** | **Highest** | Original `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` stays 100% untouched as an immutable backup until final acceptance | Minimal (`4` cleanly merged files) | **RECOMMENDED** |
+| **A. New Isolated Recovery Worktree from Latest `develop` (`a95ef74`) + Selective Verified Transfer** | **Highest** | Original `./ (Cooking-Buddy repository root)` stays 100% untouched as an immutable backup until final acceptance | Minimal (`4` cleanly merged files) | **RECOMMENDED** |
 | B. Rebase/merge inside original Stage 7 worktree | Low | Destroys untouched backup of 78 uncommitted files if anything goes wrong | Moderate | Reject |
 | C. Cherry-pick commits | N/A | Stage 7 has `0` commits beyond `c18431e` (all 78 entries are uncommitted) | N/A | Not applicable |
 
 ### Exact Recommended Recovery Procedure (Upon Explicit Implementation Authorization)
-1. Create a fresh sibling worktree `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy-stage-7-recovery` on a new branch `feature/stage-7-cooking-studio-recovery` branched cleanly from `develop` (`a95ef74`), cloning `node_modules` via APFS copy-on-write (`cp -cR`).
-2. Leave `/Users/sitaramraoannam/Documents/Codes/Cooking-Buddy` **100% untouched** throughout development as a byte-for-byte safety archive.
+1. Create a fresh sibling worktree `../Cooking-Buddy-stage-7-recovery` on a new branch `feature/stage-7-cooking-studio-recovery` branched cleanly from `develop` (`a95ef74`), cloning `node_modules` via APFS copy-on-write (`cp -cR`).
+2. Leave `./ (Cooking-Buddy repository root)` **100% untouched** throughout development as a byte-for-byte safety archive.
 3. Transfer the verified non-conflicting Stage 7 files (`31` modified + `42` untracked, **excluding** `docs/planning/STAGE_8_READINESS_AUDIT.md` and obsolete `SessionCompletionDialog.tsx`).
 4. Manually reconcile the `4` overlapping files (`src/database/index.ts`, `src/database/repositories/sessionNotesRepository.ts`, `tests/integration/database.test.ts`, `docs/DEVELOPMENT_LOG.md`) preserving 100% of Stages 8 & 9 functionality.
 5. Apply the `4` `catalogueVersion: "1.1.0"` compatibility updates in Stage 9 Settings/tests and wire `notifySameTabCookbookChange()` + live `notificationSettings` cross-tab sync.
