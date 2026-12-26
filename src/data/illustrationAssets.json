@@ -997,133 +997,169 @@
     "assetId": "food-072",
     "name": "Warm Clear Broth, Shorba & Lentil Soup",
     "altText": "Hand-drawn illustration of Warm Clear Broth, Shorba & Lentil Soup",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15692,
+      "w768": 44000
+    }
   },
   {
     "assetId": "food-073",
     "name": "Velvety Creamy Tomato & Blended Soups",
     "altText": "Hand-drawn illustration of Velvety Creamy Tomato & Blended Soups",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17064,
+      "w768": 47480
+    }
   },
   {
     "assetId": "food-074",
     "name": "Spaghetti & Tomato Sauce Italian Pasta",
     "altText": "Hand-drawn illustration of Spaghetti & Tomato Sauce Italian Pasta",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16634,
+      "w768": 46148
+    }
   },
   {
     "assetId": "food-075",
     "name": "Creamy Alfredo, Pesto & Baked Pasta / Lasagna",
     "altText": "Hand-drawn illustration of Creamy Alfredo, Pesto & Baked Pasta / Lasagna",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19102,
+      "w768": 53742
+    }
   },
   {
     "assetId": "food-076",
     "name": "Asian Stir-Fry Noodles & Ramen Bowls",
     "altText": "Hand-drawn illustration of Asian Stir-Fry Noodles & Ramen Bowls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18148,
+      "w768": 53470
+    }
   },
   {
     "assetId": "food-077",
     "name": "Indo-Chinese Manchurian & Chilli Wok Bowls",
     "altText": "Hand-drawn illustration of Indo-Chinese Manchurian & Chilli Wok Bowls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 21670,
+      "w768": 60350
+    }
   },
   {
     "assetId": "food-078",
     "name": "Steamed Momos, Dumplings & Spring Rolls",
     "altText": "Hand-drawn illustration of Steamed Momos, Dumplings & Spring Rolls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17756,
+      "w768": 50550
+    }
   },
   {
     "assetId": "food-079",
     "name": "Toasted Sandwiches, Paninis & Open Toasts",
     "altText": "Hand-drawn illustration of Toasted Sandwiches, Paninis & Open Toasts",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20356,
+      "w768": 59756
+    }
   },
   {
     "assetId": "food-080",
     "name": "Wraps, Kathi Rolls, Tacos & Quesadillas",
     "altText": "Hand-drawn illustration of Wraps, Kathi Rolls, Tacos & Quesadillas",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 14520,
+      "w768": 39608
+    }
   },
   {
     "assetId": "food-081",
     "name": "Artisan Wood-Fired Pizza, Calzone & Savory Tarts",
     "altText": "Hand-drawn illustration of Artisan Wood-Fired Pizza, Calzone & Savory Tarts",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17190,
+      "w768": 48972
+    }
   },
   {
     "assetId": "food-082",
     "name": "Fluffy Pancakes, Waffles & French Toast",
     "altText": "Hand-drawn illustration of Fluffy Pancakes, Waffles & French Toast",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16412,
+      "w768": 47508
+    }
   },
   {
     "assetId": "food-083",
     "name": "Freshly Baked Muffins, Cupcakes & Scones",
     "altText": "Hand-drawn illustration of Freshly Baked Muffins, Cupcakes & Scones",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16798,
+      "w768": 47316
+    }
   },
   {
     "assetId": "food-084",
