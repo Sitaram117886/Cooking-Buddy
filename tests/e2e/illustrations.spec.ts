@@ -49,7 +49,7 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
     const exploreImgCount = await exploreImgs.count();
     expect(exploreImgCount).toBeGreaterThanOrEqual(5);
 
-    // Featured Collections: Snacks & Appetizers (food-054) and Continental Table (food-074) render with AI badges (5 of 6 collections now illustrated)
+    // Featured Collections: all 6 of 6 collections now render local WebP illustrations with AI badges (food-054 Snacks, food-074 Continental Table, food-090 Desserts)
     const snacksCollectionImg = page
       .locator('#featured-collections img[data-illustration-asset="food-054"]')
       .first();
@@ -64,9 +64,16 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
     await expect(continentalCollectionImg).toBeVisible();
     await expect.poll(async () => getLoadedImageWidth(continentalCollectionImg)).toBeGreaterThan(0);
 
+    const dessertsCollectionImg = page
+      .locator('#featured-collections img[data-illustration-asset="food-090"]')
+      .first();
+    await dessertsCollectionImg.scrollIntoViewIfNeeded();
+    await expect(dessertsCollectionImg).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(dessertsCollectionImg)).toBeGreaterThan(0);
+
     await expect(
       page.locator('#featured-collections').getByTestId('ai-illustration-disclosure'),
-    ).toHaveCount(5);
+    ).toHaveCount(6);
 
     for (let i = 0; i < exploreImgCount; i += 1) {
       const img = exploreImgs.nth(i);
@@ -201,8 +208,36 @@ test.describe('Hand-Drawn Recipe Illustrations — Local Delivery, Consistency &
       'About this image:',
     );
 
-    // Pending asset (food-084) falls back to SVG + coming-soon note with zero AI disclosure
+    // Batch 07 assets: food-084 (Artisan Bread), food-090 (Indian Kheer), food-095 (Gulab Jamun)
     await page.goto('/recipes/cb-in-00087');
+    const breadHero = page.locator('img[data-illustration-asset="food-084"]').first();
+    await expect(breadHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(breadHero)).toBeGreaterThan(0);
+    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toContainText(
+      'About this image:',
+    );
+    await expect(page.locator('#overview').getByTestId('missing-illustration-message')).toHaveCount(
+      0,
+    );
+
+    await page.goto('/recipes/cb-in-00400');
+    const kheerHero = page.locator('img[data-illustration-asset="food-090"]').first();
+    await expect(kheerHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(kheerHero)).toBeGreaterThan(0);
+    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toContainText(
+      'About this image:',
+    );
+
+    await page.goto('/recipes/cb-in-00173');
+    const gulabJamunHero = page.locator('img[data-illustration-asset="food-095"]').first();
+    await expect(gulabJamunHero).toBeVisible();
+    await expect.poll(async () => getLoadedImageWidth(gulabJamunHero)).toBeGreaterThan(0);
+    await expect(page.locator('#overview').getByTestId('ai-illustration-disclosure')).toContainText(
+      'About this image:',
+    );
+
+    // Pending asset (food-096) falls back to SVG + coming-soon note with zero AI disclosure
+    await page.goto('/recipes/cb-in-00034');
     const overviewSection = page.locator('#overview');
     await expect(overviewSection.locator('svg[role="img"]')).toBeVisible();
     await expect(overviewSection.getByTestId('missing-illustration-message')).toBeVisible();

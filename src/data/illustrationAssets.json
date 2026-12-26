@@ -1165,133 +1165,169 @@
     "assetId": "food-084",
     "name": "Artisan Bread Loaves & Herbed Focaccia",
     "altText": "Hand-drawn illustration of Artisan Bread Loaves & Herbed Focaccia",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17754,
+      "w768": 54040
+    }
   },
   {
     "assetId": "food-085",
     "name": "Soft Dinner Buns, Pav & Sweet Braided Rolls",
     "altText": "Hand-drawn illustration of Soft Dinner Buns, Pav & Sweet Braided Rolls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17418,
+      "w768": 47614
+    }
   },
   {
     "assetId": "food-086",
     "name": "Rich Chocolate Cake & Fudgy Brownies",
     "altText": "Hand-drawn illustration of Rich Chocolate Cake & Fudgy Brownies",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16044,
+      "w768": 47390
+    }
   },
   {
     "assetId": "food-087",
     "name": "Spiced Fruit, Tea & Sponge Cakes",
     "altText": "Hand-drawn illustration of Spiced Fruit, Tea & Sponge Cakes",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16080,
+      "w768": 46308
+    }
   },
   {
     "assetId": "food-088",
     "name": "Sweet Fruit Pies, Tarts & Crumbles",
     "altText": "Hand-drawn illustration of Sweet Fruit Pies, Tarts & Crumbles",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 17800,
+      "w768": 52422
+    }
   },
   {
     "assetId": "food-089",
     "name": "Baked Cookies, Biscuits & Nankhatai",
     "altText": "Hand-drawn illustration of Baked Cookies, Biscuits & Nankhatai",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 19150,
+      "w768": 56620
+    }
   },
   {
     "assetId": "food-090",
     "name": "Indian Kheer, Payasam & Phirni",
     "altText": "Hand-drawn illustration of Indian Kheer, Payasam & Phirni",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16176,
+      "w768": 47168
+    }
   },
   {
     "assetId": "food-091",
     "name": "Creamy Pudding, Mousse, Custard & Shrikhand",
     "altText": "Hand-drawn illustration of Creamy Pudding, Mousse, Custard & Shrikhand",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 10994,
+      "w768": 28424
+    }
   },
   {
     "assetId": "food-092",
     "name": "Warm Indian Halwa, Sheera & Kesari",
     "altText": "Hand-drawn illustration of Warm Indian Halwa, Sheera & Kesari",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16538,
+      "w768": 44530
+    }
   },
   {
     "assetId": "food-093",
     "name": "Indian Ladoo, Modak & Sweet Energy Balls",
     "altText": "Hand-drawn illustration of Indian Ladoo, Modak & Sweet Energy Balls",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 15950,
+      "w768": 43982
+    }
   },
   {
     "assetId": "food-094",
     "name": "Indian Barfi, Peda, Kalakand & Chikki",
     "altText": "Hand-drawn illustration of Indian Barfi, Peda, Kalakand & Chikki",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18504,
+      "w768": 53410
+    }
   },
   {
     "assetId": "food-095",
     "name": "Syrup-Soaked & Festive Fried Mithai (Gulab Jamun, Malpua & Gujiya)",
     "altText": "Hand-drawn illustration of Syrup-Soaked & Festive Fried Mithai (Gulab Jamun, Malpua & Gujiya)",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 13624,
+      "w768": 38082
+    }
   },
   {
     "assetId": "food-096",
