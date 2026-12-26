@@ -829,133 +829,169 @@
     "assetId": "food-060",
     "name": "White Coconut & Peanut Chutney",
     "altText": "Hand-drawn illustration of White Coconut & Peanut Chutney",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16012,
+      "w768": 44036
+    }
   },
   {
     "assetId": "food-061",
     "name": "Vibrant Green Coriander-Mint Chutney",
     "altText": "Hand-drawn illustration of Vibrant Green Coriander-Mint Chutney",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18328,
+      "w768": 50874
+    }
   },
   {
     "assetId": "food-062",
     "name": "Spiced Red Tomato, Garlic & Onion Chutney",
     "altText": "Hand-drawn illustration of Spiced Red Tomato, Garlic & Onion Chutney",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16338,
+      "w768": 48250
+    }
   },
   {
     "assetId": "food-063",
     "name": "South Indian Dry Spice Podi & Masala Mix",
     "altText": "Hand-drawn illustration of South Indian Dry Spice Podi & Masala Mix",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 22066,
+      "w768": 65798
+    }
   },
   {
     "assetId": "food-064",
     "name": "Creamy Raita, Pachadi & Savory Yogurt Bowl",
     "altText": "Hand-drawn illustration of Creamy Raita, Pachadi & Savory Yogurt Bowl",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 18386,
+      "w768": 52890
+    }
   },
   {
     "assetId": "food-065",
     "name": "Indian Mango & Lime Pickle (Achaar)",
     "altText": "Hand-drawn illustration of Indian Mango & Lime Pickle (Achaar)",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 14228,
+      "w768": 41320
+    }
   },
   {
     "assetId": "food-066",
     "name": "Fruit Jam, Mango Launji & Sweet Preserves",
     "altText": "Hand-drawn illustration of Fruit Jam, Mango Launji & Sweet Preserves",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16078,
+      "w768": 46050
+    }
   },
   {
     "assetId": "food-067",
     "name": "Creamy Hummus & Middle Eastern Dips",
     "altText": "Hand-drawn illustration of Creamy Hummus & Middle Eastern Dips",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 14954,
+      "w768": 42858
+    }
   },
   {
     "assetId": "food-068",
     "name": "Fresh Chunky Salsa & Green Guacamole",
     "altText": "Hand-drawn illustration of Fresh Chunky Salsa & Green Guacamole",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20774,
+      "w768": 58734
+    }
   },
   {
     "assetId": "food-069",
     "name": "Basil Pesto, Marinara & World Savory Sauces",
     "altText": "Hand-drawn illustration of Basil Pesto, Marinara & World Savory Sauces",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 16340,
+      "w768": 48754
+    }
   },
   {
     "assetId": "food-070",
     "name": "Indian Kosambari, Kachumber & Sprout Salad",
     "altText": "Hand-drawn illustration of Indian Kosambari, Kachumber & Sprout Salad",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20770,
+      "w768": 62084
+    }
   },
   {
     "assetId": "food-071",
     "name": "Fresh Garden, Grain & Fruit Salads",
     "altText": "Hand-drawn illustration of Fresh Garden, Grain & Fruit Salads",
-    "available": false,
+    "available": true,
     "aspectRatio": "4/3",
     "width": 768,
     "height": 576,
     "format": "webp",
-    "bytes": null
+    "bytes": {
+      "w384": 20580,
+      "w768": 61982
+    }
   },
   {
     "assetId": "food-072",
