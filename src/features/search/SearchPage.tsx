@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate, useNavigationType, useSearchParams } from 'react-router';
 import { SearchX, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { EmptyState, ErrorState, PageHeader, RecipeCardSkeleton } from '@/components/common';
 import { FavouriteButton, RecipeCard, type RecipeDifficulty } from '@/components/recipe';
@@ -9,6 +9,7 @@ import { useCatalogue } from '@/hooks/useCatalogue';
 import { useDiscoveryContext } from '@/hooks/useDiscoveryContext';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useFavourites } from '@/hooks/useFavourites';
+import { useScrollCardReveal } from '@/hooks/useScrollCardReveal';
 import { evaluateCardAllergy } from '@/services/allergy';
 import {
   EMPTY_DISCOVERY_FILTERS,
@@ -17,6 +18,8 @@ import {
   type SortOption,
 } from '@/services/search';
 import type { CuisineGroup, QuickEasyBucket } from '@/types/catalogue';
+import { recordRecentSearch } from '@/utils/recentSearchesStorage';
+import { getSearchScrollSnapshot, saveSearchScrollSnapshot } from '@/utils/searchScrollStorage';
 import { ActiveFilterChips } from './components/ActiveFilterChips';
 import { FilterControls } from './components/FilterControls';
 import { GlobalSearchBox } from './components/GlobalSearchBox';
@@ -24,6 +27,17 @@ import { SortSelect } from './components/SortSelect';
 import { parseSearchFiltersFromParams, serializeSearchFiltersToParams } from './urlState';
 
 const PAGE_SIZE = 24;
+
+function safeScrollWindowTo(top: number): void {
+  if (typeof window === 'undefined' || typeof window.scrollTo !== 'function') {
+    return;
+  }
+  try {
+    window.scrollTo({ top: Math.max(0, Math.round(top)), behavior: 'auto' });
+  } catch {
+    // Ignore jsdom or environments without ScrollToOptions support
+  }
+}
 
 function toggleInArray<T>(list: readonly T[], value: T): T[] {
   return list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
@@ -36,6 +50,9 @@ function toggleInArray<T>(list: readonly T[], value: T): T[] {
  */
 export function SearchPage() {
   useDocumentTitle('Search Recipes');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const navigationType = useNavigationType();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const catalogue = useCatalogue();
@@ -52,14 +69,51 @@ export function SearchPage() {
     setQueryDraft(filters.query);
   }
 
-  // Reset pagination batch whenever filter state key changes
+  // Per-history-entry chunk & scroll restoration:
+  // Synchronously restore loaded chunk count on POP navigation so document height matches before
+  // React Router's <ScrollRestoration /> and our restoration pass execute.
   const filterKey = searchParams.toString();
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const [prevFilterKey, setPrevFilterKey] = useState(filterKey);
-  if (filterKey !== prevFilterKey) {
-    setPrevFilterKey(filterKey);
-    setVisibleCount(PAGE_SIZE);
+  const historyKey = location.key;
+  const stateSyncKey = `${historyKey}::${filterKey}`;
+
+  const [visibleCount, setVisibleCount] = useState<number>(() => {
+    if (navigationType === 'POP') {
+      const snap = getSearchScrollSnapshot(historyKey, filterKey);
+      if (snap) {
+        return Math.max(PAGE_SIZE, snap.visibleCount);
+      }
+    }
+    return PAGE_SIZE;
+  });
+  const [settledRestoreKey, setSettledRestoreKey] = useState<string>(() => {
+    if (navigationType === 'POP') {
+      const snap = getSearchScrollSnapshot(historyKey, filterKey);
+      if (snap && snap.scrollY > 0) {
+        return '';
+      }
+    }
+    return stateSyncKey;
+  });
+  const [prevStateSyncKey, setPrevStateSyncKey] = useState(stateSyncKey);
+  if (stateSyncKey !== prevStateSyncKey) {
+    setPrevStateSyncKey(stateSyncKey);
+    const snap = navigationType === 'POP' ? getSearchScrollSnapshot(historyKey, filterKey) : null;
+    setVisibleCount(snap ? Math.max(PAGE_SIZE, snap.visibleCount) : PAGE_SIZE);
+    setSettledRestoreKey(snap && snap.scrollY > 0 ? '' : stateSyncKey);
   }
+
+  const latestVisibleCountRef = useRef(visibleCount);
+  const latestScrollYRef = useRef(0);
+  const latestContextRef = useRef({ historyKey, filterKey });
+  const isRestoringRef = useRef(settledRestoreKey !== stateSyncKey);
+  const isNavigatingAwayRef = useRef(false);
+
+  useLayoutEffect(() => {
+    latestVisibleCountRef.current = visibleCount;
+    latestContextRef.current = { historyKey, filterKey };
+    isRestoringRef.current = settledRestoreKey !== stateSyncKey;
+    isNavigatingAwayRef.current = false;
+  }, [visibleCount, historyKey, filterKey, settledRestoreKey, stateSyncKey]);
 
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -85,6 +139,172 @@ export function SearchPage() {
     () => (searchResult ? searchResult.recipes.slice(0, visibleCount) : []),
     [searchResult, visibleCount],
   );
+
+  const persistCurrentSnapshot = useCallback(
+    (overrideScrollY?: number) => {
+      if (
+        isRestoringRef.current ||
+        latestContextRef.current.historyKey !== historyKey ||
+        latestContextRef.current.filterKey !== filterKey
+      ) {
+        return;
+      }
+      const scrollY =
+        overrideScrollY ??
+        (typeof window !== 'undefined' ? window.scrollY : latestScrollYRef.current);
+      latestScrollYRef.current = scrollY;
+      saveSearchScrollSnapshot(historyKey, {
+        filterKey,
+        visibleCount: latestVisibleCountRef.current,
+        scrollY,
+      });
+    },
+    [historyKey, filterKey],
+  );
+
+  // Scroll to top cleanly when starting a fresh PUSH search/filter change while already mounted
+  const prevScrolledFilterKeyRef = useRef(filterKey);
+  useLayoutEffect(() => {
+    if (prevScrolledFilterKeyRef.current !== filterKey) {
+      prevScrolledFilterKeyRef.current = filterKey;
+      if (navigationType !== 'POP') {
+        safeScrollWindowTo(0);
+        latestScrollYRef.current = 0;
+      }
+    }
+  }, [filterKey, navigationType]);
+
+  // Restore exact scroll position once catalogue results & restored chunks are rendered on POP
+  useLayoutEffect(() => {
+    if (settledRestoreKey === stateSyncKey) {
+      return;
+    }
+    if (catalogue.status !== 'ready' || !searchResult) {
+      return;
+    }
+
+    const snap = navigationType === 'POP' ? getSearchScrollSnapshot(historyKey, filterKey) : null;
+    if (!snap || snap.scrollY <= 0) {
+      isRestoringRef.current = false;
+      const rafId = window.requestAnimationFrame(() => {
+        setSettledRestoreKey(stateSyncKey);
+      });
+      return () => {
+        window.cancelAnimationFrame(rafId);
+      };
+    }
+
+    const targetY = snap.scrollY;
+    let cancelled = false;
+    let userInteracted = false;
+    let rafId1: number | null = null;
+    let rafId2: number | null = null;
+
+    const markUserInteracted = () => {
+      userInteracted = true;
+    };
+
+    safeScrollWindowTo(targetY);
+    latestScrollYRef.current = targetY;
+
+    window.addEventListener('wheel', markUserInteracted, { passive: true, once: true });
+    window.addEventListener('touchstart', markUserInteracted, { passive: true, once: true });
+
+    rafId1 = window.requestAnimationFrame(() => {
+      rafId1 = null;
+      if (cancelled) return;
+      if (!userInteracted && Math.abs(window.scrollY - targetY) > 2) {
+        safeScrollWindowTo(targetY);
+      }
+      rafId2 = window.requestAnimationFrame(() => {
+        rafId2 = null;
+        if (cancelled) return;
+        if (!userInteracted && Math.abs(window.scrollY - targetY) > 2) {
+          safeScrollWindowTo(targetY);
+        }
+        latestScrollYRef.current = window.scrollY;
+        isRestoringRef.current = false;
+        setSettledRestoreKey(stateSyncKey);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (rafId1 !== null) {
+        window.cancelAnimationFrame(rafId1);
+      }
+      if (rafId2 !== null) {
+        window.cancelAnimationFrame(rafId2);
+      }
+      window.removeEventListener('wheel', markUserInteracted);
+      window.removeEventListener('touchstart', markUserInteracted);
+    };
+  }, [
+    settledRestoreKey,
+    stateSyncKey,
+    catalogue.status,
+    searchResult,
+    navigationType,
+    historyKey,
+    filterKey,
+  ]);
+
+  // Keep per-history-entry snapshot updated when chunks increase, on scroll, and before unmount
+  useEffect(() => {
+    if (settledRestoreKey !== stateSyncKey) {
+      return;
+    }
+    persistCurrentSnapshot();
+  }, [visibleCount, settledRestoreKey, stateSyncKey, persistCurrentSnapshot]);
+
+  useLayoutEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+
+    let rafId: number | null = null;
+    const handleScroll = () => {
+      if (isRestoringRef.current || isNavigatingAwayRef.current) {
+        return;
+      }
+      latestScrollYRef.current = window.scrollY;
+      if (rafId !== null) {
+        return;
+      }
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (!isNavigatingAwayRef.current) {
+          persistCurrentSnapshot(window.scrollY);
+        }
+      });
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+      }
+      if (
+        !isRestoringRef.current &&
+        !isNavigatingAwayRef.current &&
+        latestContextRef.current.historyKey === historyKey &&
+        latestContextRef.current.filterKey === filterKey
+      ) {
+        saveSearchScrollSnapshot(historyKey, {
+          filterKey,
+          visibleCount: latestVisibleCountRef.current,
+          scrollY: latestScrollYRef.current,
+        });
+      }
+    };
+  }, [historyKey, filterKey, persistCurrentSnapshot]);
+
+  const searchReveal = useScrollCardReveal({
+    scopeKey: `search-${stateSyncKey}`,
+    enabled: catalogue.status === 'ready',
+    ready: settledRestoreKey === stateSyncKey,
+  });
 
   const activeFilterCount =
     filters.cuisineGroups.length +
@@ -212,6 +432,9 @@ export function SearchPage() {
                     ? cur.cuisines
                     : [...cur.cuisines, c.cuisineDisplay],
                 }))
+              }
+              onSelectRecentRecipe={(entry) =>
+                void navigate(buildRecipeDetailsPath(entry.recipeId))
               }
             />
           </div>
@@ -385,31 +608,52 @@ export function SearchPage() {
                         {visibleRecipes.map((recipe) => {
                           const allergy = evaluateCardAllergy(recipe, allergies, allergenNameMap);
                           return (
-                            <RecipeCard
+                            <div
                               key={recipe.recipeId}
-                              recipeId={recipe.recipeId}
-                              name={recipe.name}
-                              cuisineDisplay={recipe.cuisineDisplay}
-                              totalTimeMins={recipe.totalTimeMins}
-                              difficulty={recipe.difficulty}
-                              placeholderKey={recipe.placeholderKey}
-                              to={buildRecipeDetailsPath(recipe.recipeId)}
-                              allergyIndicator={allergy.status}
-                              allergyLabel={allergy.label}
-                              metaNote={recipe.isDietLikeCourse ? undefined : recipe.courseDisplay}
-                              mobileCompactGrid
-                              action={
-                                <FavouriteButton
-                                  recipeName={recipe.name}
-                                  isFavourite={isFavourite(recipe.recipeId)}
-                                  isPending={isPending(recipe.recipeId)}
-                                  compactOnMobile
-                                  onToggle={() =>
-                                    void toggleFavourite(recipe.recipeId, recipe.name)
+                              ref={searchReveal.registerCard}
+                              className="cb-scroll-slot h-full"
+                            >
+                              <div className="cb-scroll-card h-full">
+                                <RecipeCard
+                                  recipeId={recipe.recipeId}
+                                  name={recipe.name}
+                                  cuisineDisplay={recipe.cuisineDisplay}
+                                  totalTimeMins={recipe.totalTimeMins}
+                                  difficulty={recipe.difficulty}
+                                  placeholderKey={recipe.placeholderKey}
+                                  to={buildRecipeDetailsPath(recipe.recipeId)}
+                                  onSelect={() => {
+                                    persistCurrentSnapshot();
+                                    isNavigatingAwayRef.current = true;
+                                    if (filters.query.trim().length > 0) {
+                                      recordRecentSearch({
+                                        recipeId: recipe.recipeId,
+                                        name: recipe.name,
+                                        cuisineDisplay: recipe.cuisineDisplay,
+                                        totalTimeMins: recipe.totalTimeMins,
+                                      });
+                                    }
+                                  }}
+                                  allergyIndicator={allergy.status}
+                                  allergyLabel={allergy.label}
+                                  metaNote={
+                                    recipe.isDietLikeCourse ? undefined : recipe.courseDisplay
+                                  }
+                                  mobileCompactGrid
+                                  action={
+                                    <FavouriteButton
+                                      recipeName={recipe.name}
+                                      isFavourite={isFavourite(recipe.recipeId)}
+                                      isPending={isPending(recipe.recipeId)}
+                                      compactOnMobile
+                                      onToggle={() =>
+                                        void toggleFavourite(recipe.recipeId, recipe.name)
+                                      }
+                                    />
                                   }
                                 />
-                              }
-                            />
+                              </div>
+                            </div>
                           );
                         })}
                       </div>

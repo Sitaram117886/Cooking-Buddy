@@ -197,6 +197,9 @@ export function FilterControls({
         <input
           ref={cuisineSearchRef}
           type="search"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
           aria-label="Filter specific cuisines"
           placeholder="Filter cuisines…"
           value={cuisineFilterText}

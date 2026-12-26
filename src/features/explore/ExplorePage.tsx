@@ -12,6 +12,7 @@ import { useCatalogue } from '@/hooks/useCatalogue';
 import { useDiscoveryContext } from '@/hooks/useDiscoveryContext';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useFavourites } from '@/hooks/useFavourites';
+import { useScrollCardReveal } from '@/hooks/useScrollCardReveal';
 import { evaluateCardAllergy } from '@/services/allergy';
 import {
   QUICK_EASY_EXPLORE_BUCKETS,
@@ -43,6 +44,10 @@ export function ExplorePage() {
   const [isHeroSearchFocused, setIsHeroSearchFocused] = useState(false);
   const [activeQuickBucket, setActiveQuickBucket] = useState<QuickEasyExploreBucket>('under_15');
   const isHeroSearchExpanded = isHeroSearchFocused || heroQuery.length > 0;
+  const quickEasyReveal = useScrollCardReveal({
+    scopeKey: `explore-quick-${activeQuickBucket}`,
+    enabled: catalogue.status === 'ready',
+  });
 
   const allergenNameMap = useMemo(() => {
     if (!catalogue.bundle) return undefined;
@@ -124,6 +129,9 @@ export function ExplorePage() {
                 }
                 onSelectCuisine={(c) =>
                   void navigate(buildSearchUrl({ cuisines: [c.cuisineDisplay] }))
+                }
+                onSelectRecentRecipe={(entry) =>
+                  void navigate(buildRecipeDetailsPath(entry.recipeId))
                 }
               />
             </div>
@@ -362,31 +370,41 @@ export function ExplorePage() {
                 ))}
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div
+                data-testid="explore-quick-easy-grid"
+                className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              >
                 {quickEasyRecipes.map((recipe) => {
                   const allergy = evaluateCardAllergy(recipe, allergies, allergenNameMap);
                   return (
-                    <RecipeCard
+                    <div
                       key={recipe.recipeId}
-                      recipeId={recipe.recipeId}
-                      name={recipe.name}
-                      cuisineDisplay={recipe.cuisineDisplay}
-                      totalTimeMins={recipe.totalTimeMins}
-                      difficulty={recipe.difficulty}
-                      placeholderKey={recipe.placeholderKey}
-                      to={buildRecipeDetailsPath(recipe.recipeId)}
-                      allergyIndicator={allergy.status}
-                      allergyLabel={allergy.label}
-                      metaNote={recipe.isDietLikeCourse ? undefined : recipe.courseDisplay}
-                      action={
-                        <FavouriteButton
-                          recipeName={recipe.name}
-                          isFavourite={isFavourite(recipe.recipeId)}
-                          isPending={isPending(recipe.recipeId)}
-                          onToggle={() => void toggleFavourite(recipe.recipeId, recipe.name)}
+                      ref={quickEasyReveal.registerCard}
+                      className="cb-scroll-slot h-full"
+                    >
+                      <div className="cb-scroll-card h-full">
+                        <RecipeCard
+                          recipeId={recipe.recipeId}
+                          name={recipe.name}
+                          cuisineDisplay={recipe.cuisineDisplay}
+                          totalTimeMins={recipe.totalTimeMins}
+                          difficulty={recipe.difficulty}
+                          placeholderKey={recipe.placeholderKey}
+                          to={buildRecipeDetailsPath(recipe.recipeId)}
+                          allergyIndicator={allergy.status}
+                          allergyLabel={allergy.label}
+                          metaNote={recipe.isDietLikeCourse ? undefined : recipe.courseDisplay}
+                          action={
+                            <FavouriteButton
+                              recipeName={recipe.name}
+                              isFavourite={isFavourite(recipe.recipeId)}
+                              isPending={isPending(recipe.recipeId)}
+                              onToggle={() => void toggleFavourite(recipe.recipeId, recipe.name)}
+                            />
+                          }
                         />
-                      }
-                    />
+                      </div>
+                    </div>
                   );
                 })}
               </div>

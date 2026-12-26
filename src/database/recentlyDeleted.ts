@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { clearRecentSearches } from '@/utils/recentSearchesStorage';
+import { clearSearchScrollSnapshots } from '@/utils/searchScrollStorage';
 import { clearWelcomeInfoSeen } from '@/utils/welcomeStorage';
 import { dbChangeNotifier, nextRevision, type CrossTabChangeNotifier } from './concurrency';
 import {
@@ -1040,6 +1042,8 @@ export async function resetAllPersonalData(
     });
 
     clearWelcomeInfoSeen();
+    clearRecentSearches();
+    clearSearchScrollSnapshots();
 
     const notifiedTables = [
       'favourites',

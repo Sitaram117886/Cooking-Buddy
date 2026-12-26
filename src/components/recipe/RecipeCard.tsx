@@ -101,7 +101,11 @@ export function RecipeCard({
   );
 
   const titleElement = to ? (
-    <Link to={to} className={cn('block no-underline', stretchedTriggerClasses)}>
+    <Link
+      to={to}
+      onClick={() => onSelect?.(recipeId)}
+      className={cn('block no-underline', stretchedTriggerClasses)}
+    >
       {clampedName}
     </Link>
   ) : onSelect ? (

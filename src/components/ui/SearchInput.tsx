@@ -85,7 +85,13 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   const isCombobox = ariaExpanded !== undefined || ariaAutocomplete !== undefined;
 
   return (
-    <form ref={formRef} role="search" onSubmit={handleSubmit} className={cn('w-full', className)}>
+    <form
+      ref={formRef}
+      role="search"
+      autoComplete="off"
+      onSubmit={handleSubmit}
+      className={cn('w-full', className)}
+    >
       <label
         htmlFor={inputId}
         className={cn(
@@ -118,6 +124,9 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
           ref={ref}
           id={inputId}
           type="search"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="none"
           role={isCombobox ? 'combobox' : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}

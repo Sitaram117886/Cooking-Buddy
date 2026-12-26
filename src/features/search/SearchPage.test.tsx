@@ -19,6 +19,8 @@ import {
   type CookingBuddyDatabase,
 } from '@/database';
 import { resetCatalogueLoaderCache } from '@/services/catalogue';
+import { clearRecentSearches, getRecentSearches } from '@/utils/recentSearchesStorage';
+import { clearSearchScrollSnapshots } from '@/utils/searchScrollStorage';
 import { SearchPage } from './SearchPage';
 
 function mockRealCatalogueFetch() {
@@ -47,6 +49,8 @@ describe('SearchPage (Blueprint §5.2; Decisions D04, D06, D07, S4-D4..S4-D6)', 
   afterEach(async () => {
     vi.restoreAllMocks();
     resetCatalogueLoaderCache();
+    clearRecentSearches();
+    clearSearchScrollSnapshots();
     for (const d of dbs.splice(0)) {
       d.close();
       await d.delete();
@@ -186,10 +190,42 @@ describe('SearchPage (Blueprint §5.2; Decisions D04, D06, D07, S4-D4..S4-D6)', 
     expect(screen.getByText(/Showing 1 of 1 recipe/i)).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Recipe Details Route' })).not.toBeInTheDocument();
 
-    // Only explicit click on the recipe card opens /recipes/:recipeId
+    // Only explicit click on the recipe card opens /recipes/:recipeId AND records Recent Search because query is active
+    expect(getRecentSearches()).toEqual([]);
     await user.click(screen.getByRole('link', { name: 'Pain Viennois | Vienna Bread Recipe' }));
     expect(
       await screen.findByRole('heading', { name: 'Recipe Details Route' }),
     ).toBeInTheDocument();
+    expect(getRecentSearches()).toEqual([
+      expect.objectContaining({
+        recipeId: 'cb-in-00087',
+        name: 'Pain Viennois | Vienna Bread Recipe',
+      }),
+    ]);
+  });
+
+  it('does NOT save a recipe to Recent Searches when browsing /search with an empty query', async () => {
+    mockRealCatalogueFetch();
+    const user = userEvent.setup();
+
+    render(
+      <MemoryRouter initialEntries={['/search']}>
+        <Routes>
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/recipes/:recipeId" element={<h1>Recipe Details Route</h1>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/Showing 24 of 2,594 recipes/i)).toBeInTheDocument();
+    const firstResultLink = within(screen.getByTestId('search-results-grid')).getAllByRole(
+      'link',
+    )[0]!;
+    await user.click(firstResultLink);
+
+    expect(
+      await screen.findByRole('heading', { name: 'Recipe Details Route' }),
+    ).toBeInTheDocument();
+    expect(getRecentSearches()).toEqual([]);
   });
 });

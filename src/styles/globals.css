@@ -471,7 +471,55 @@
   animation: cb-studio-panel-enter 220ms var(--motion-ease-organic) both;
 }
 
+/* Recipe Card Scroll Animations (Explore Quick & Easy + Search Results — GPU composited)
+ * Outer `.cb-scroll-slot` stays untransformed so IntersectionObserver always measures true
+ * geometric layout bounds with zero dead-zones; inner `.cb-scroll-card` animates GPU transform/opacity. */
+.cb-scroll-slot {
+  position: relative;
+}
+
+.cb-scroll-slot > .cb-scroll-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-property: opacity, transform;
+  transition-duration: 380ms;
+  transition-timing-function: var(--motion-ease-organic);
+  transition-delay: var(--cb-reveal-delay, 0ms);
+}
+
+.cb-scroll-slot[data-reveal='hidden-below'] > .cb-scroll-card {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.965);
+  transition-duration: 280ms;
+}
+
+.cb-scroll-slot[data-reveal='hidden-above'] > .cb-scroll-card {
+  opacity: 0;
+  transform: translate3d(0, -16px, 0) scale(0.975);
+  transition-duration: 280ms;
+}
+
+.cb-scroll-slot[data-reveal-instant='true'] > .cb-scroll-card {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Keyboard accessibility safeguard: never leave a focused card invisible */
+.cb-scroll-slot:focus-within > .cb-scroll-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 0ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .cb-scroll-slot > .cb-scroll-card,
+  .cb-scroll-slot[data-reveal='hidden-below'] > .cb-scroll-card,
+  .cb-scroll-slot[data-reveal='hidden-above'] > .cb-scroll-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   .cb-task-expired-glow {
     animation: none !important;
     border-color: var(--cb-timer-expired-blue) !important;
