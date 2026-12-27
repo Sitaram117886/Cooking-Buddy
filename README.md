@@ -1,191 +1,238 @@
+<div align="center">
+
+<img src="public/assets/branding/cooking-buddy-logo-hero.webp" alt="Cooking Buddy" width="240" />
+
 # Cooking Buddy
 
 **A Buddy to Help. A Chef to Discover.**
 
-Cooking Buddy is a local-first, Indian-first, responsive web application that helps home cooks discover recipes, match ingredients they already have, plan meals, manage shopping lists, store personal recipes, and cook step-by-step with practical, distraction-free guidance. Alongside its deep Indian culinary foundation, Cooking Buddy also supports Continental and global recipes.
+Cooking Buddy V1.0 is live and publicly accessible at **[cooking-buddy-app.netlify.app](https://cooking-buddy-app.netlify.app/)**.
 
-> **Deployment Status:** Cooking Buddy V1.0 is currently in pre-release preparation on `develop` and is **not yet publicly deployed**.
+[Live Website](https://cooking-buddy-app.netlify.app/) | [GitHub Repository](https://github.com/Sitaram117886/Cooking-Buddy)
 
----
+</div>
 
-## Core V1.0 Features
+## Why Cooking Buddy Exists
 
-- **Explore Homepage (`/`):** Branded editorial entry with expandable search, Today's Meal Plan snapshot, Browse by Cuisine (Indian, Continental, Other), six rule-based Featured Collections, Quick & Easy time buckets (`Under 15`, `15–30`, `30–45 mins`), a fresh-session six-second Opening Experience, and an on-demand two-page Homepage Guide & About parchment panel (`ⓘ`).
-- **Search & Discovery (`/search`):** Instant local search across all **2,594 curated recipes** by dish name, ingredient, Hindi/English alias, or regional cuisine; multi-facet filters (Cuisine Group, Cuisine, Cooking Time, Difficulty, Course, Collection) with `OR` within categories and `AND` across categories; optional explicit **My Preferences** application; native **Recent Searches** (up to 4 selected recipes); Browser Back/Forward chunk & exact scroll restoration; and smooth directional recipe-card scroll animations.
-- **What Can I Cook? (`/what-can-i-cook`):** Local ingredient-matching engine backed by `266` canonical ingredients across `14` browsable categories and `1,096` normalized aliases, separating Ready-to-Cook and Almost-There matches with missing-ingredient counts.
-- **Recipe Details (`/recipes/:recipeId`):** Full recipe overview, scalable servings and metric/US unit conversion on curated recipes, allergy conflict and incomplete-info banners, Hindi/English toggle on translated recipes, personal notes and ratings, and CC0 source provenance + AI-generated illustration disclosure.
-- **Cooking Studio (`/recipes/:recipeId/cook`):** Instruction-driven guided cooking mode with sequential/parallel task steps, multiple concurrent countdown timers with audio alerts and expiry cues, Screen Wake Lock support, session ratings/notes, full reload recovery, and a persistent **Active Cooking Session Bar** when navigating to other routes mid-cook.
-- **Weekly Meal Planner (`/meal-planner`):** Local Monday–Sunday planner supporting Breakfast, Lunch, Dinner, and Snacks with curated recipes or custom meal text entries.
-- **My Cookbook (`/cookbook`):** Favourites, custom Collections (with auto 2×2 illustration collages or optional local custom cover images), **My Recipes** (create, edit, reorder ingredients/steps, soft-delete, and cook personal recipes directly in Cooking Studio), and Cooking History.
-- **Shopping List (`/shopping-list`):** Standalone local shopping lists with optional descriptions, optional free-text quantities (up to 60 characters), check-off states, soft deletion with 6-second Undo toast, and 30-day Recently Deleted recovery.
-- **Settings & Local Data Management (`/settings`):** Cooking Preferences, Allergies & Disliked Ingredients, Timer Notification Settings, browser capability & permission status/recovery panels (Notifications, Persistent Storage, Screen Wake Lock, Web Audio, Backup/Restore), JSON Backup Export & Import (supporting V1/V2/V3 payloads), 30-day Recently Deleted recovery, and Reset All Data.
+Most everyday meals start the same way: you open the kitchen shelves, look at the vegetables, lentils, and spices you actually have on hand, and try to decide what to make. Searching across scattered recipe websites usually leads to dishes missing key ingredients, inconsistent measurements, or cluttered pages that are difficult to follow once your hands are busy cooking.
 
----
+Cooking Buddy brings that everyday kitchen workflow into one calm, practical workspace. It helps you discover Indian and global recipes, see which dishes match the ingredients already in your kitchen, adjust servings and plan meals for the week, and follow each instruction at your own pace with active cooking timers. Everything runs locally in your browser with no account required.
 
-## Project Status
+## Product Screenshots
 
-- **Application version:** `1.0.0` (V1.0 pre-release on `develop`)
-- **Catalogue version:** `1.1.0` (`2,594` quality-qualified recipes curated from `IndianFoodDatasetCSV.csv`, CC0 1.0)
-- **Illustration library:** `101 / 101` hand-drawn illustrations complete (`2,594 / 2,594` recipes = `100%` illustrated; `97.69%` High confidence, `99.81%` High + Medium confidence)
-- **Local database schema:** `CookingBuddyDB` (Dexie / IndexedDB `v3`, `19` normalized tables)
-- **Hosting target:** Netlify static SPA (configuration & deployment pending final A-to-Z pre-release audit and explicit release authorization)
+### Desktop Experience
 
----
+<div align="center">
+  <img src="docs/screenshots/desktop-homepage.png" alt="Cooking Buddy desktop homepage with search, Today's Meal Plan, and Browse by Cuisine" width="880" />
+  <br />
+  <sub><strong>Homepage and Discovery:</strong> Search bar, quick entry to What Can I Cook?, Today's Meal Plan snapshot, and Browse by Cuisine.</sub>
+</div>
+
+<br />
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/desktop-search.png" alt="Cooking Buddy desktop recipe search with filters and illustrated recipe cards" width="100%" />
+      <br />
+      <sub><strong>Recipe Search and Filters:</strong> Instant local search across 2,594 recipes with cuisine, time, and difficulty filters.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/desktop-what-can-i-cook.jpg" alt="Cooking Buddy What Can I Cook ingredient discovery in Quick Mode and Detailed Mode" width="100%" />
+      <br />
+      <sub><strong>What Can I Cook?:</strong> Browse 266 ingredients across 14 categories with Quick Mode and Detailed Mode matching.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/desktop-recipe-details.jpg" alt="Cooking Buddy recipe details showing Dalgona Coffee, servings adjuster, rating, and Start Cooking" width="100%" />
+      <br />
+      <sub><strong>Recipe Details:</strong> Yield scaling, private ratings, cookbook actions, AI-illustration disclosure, and Start Cooking handoff.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/desktop-cooking-studio.jpg" alt="Cooking Buddy Cooking Studio with step-by-step progress bar, instruction ladder, and active timer" width="100%" />
+      <br />
+      <sub><strong>Cooking Studio:</strong> Step-by-step instruction ladder, Chef-Hat progress bar, and concurrent step-linked countdown timers.</sub>
+    </td>
+  </tr>
+</table>
+
+### Mobile Experience
+
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/mobile-homepage.jpg" alt="Cooking Buddy mobile homepage with search, Today's Meal Plan, and floating bottom navigation" width="260" />
+      <br />
+      <sub><strong>Mobile Homepage:</strong> Search-first layout, Today's Meal Plan, Welcome Guide button, and floating glass-pill bottom navigation.</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="docs/screenshots/mobile-search.jpg" alt="Cooking Buddy mobile recipe search with compact two-column recipe cards" width="260" />
+      <br />
+      <sub><strong>Mobile Recipe Search:</strong> Compact toolbar controls and two-column recipe cards built for comfortable browsing on small screens.</sub>
+    </td>
+  </tr>
+</table>
+
+## Core Features
+
+### Recipe Discovery and Search
+
+- **Explore Homepage:** Branded editorial landing page with expandable search, Today's Meal Plan snapshot, Browse by Cuisine (Indian, Continental, Other), six rule-based Featured Collections, Quick and Easy time buckets, a fresh-session six-second Opening Experience, and an on-demand Guide and About panel.
+- **Instant Local Search:** Search all 2,594 curated recipes locally by dish name, ingredient, Hindi or English alias, or regional cuisine. Includes multi-facet filtering, an optional explicit My Preferences filter, Recent Searches for your last four opened recipes, and Browser Back/Forward chunk and scroll restoration.
+
+### Ingredient-Based Discovery (What Can I Cook?)
+
+- **Flexible Ingredient Input:** Search or browse 266 canonical ingredients across 14 categories and 1,096 normalized aliases without assuming salt, oil, or spices are on hand unless selected.
+- **Availability, Missing Items, and Substitutions:** Match ingredients in Quick Mode or Detailed Mode to separate Ready-to-Cook recipes from Almost-There suggestions, surfacing available, missing, approved substituted, and quantity-shortage states.
+
+### Recipe Details and Smart Scaling
+
+- **Servings and Scaling:** Displays original yields, lets you adjust servings from 1 to 100, and scales ingredient quantities mathematically while retaining original authored amounts and general guidance for nonlinear seasonings such as salt, spices, chillies, and leaveners.
+- **Units, Allergies, and Personal Notes:** Converts displayed units across Metric, Imperial, and Indian conventions where reliable conversions exist, keeps Allergy Information strictly separate from Disliked Ingredients, toggles between English translation and original Hindi source instructions where available, and supports private notes and personal ratings.
+
+### Cooking Studio
+
+- **Focused Step-by-Step Guidance:** Single-instruction workspace paired with a numbered instruction ladder, Finish, Skip, and Undo actions, and completion safeguards that confirm before finishing a step with a running timer or finishing the final step while earlier steps remain incomplete.
+- **Concurrent Timers and Recovery:** Run multiple independent step-linked countdown timers with audio and visual alerts, snooze controls, Screen Wake Lock support, on-demand Ingredients, Instructions, and Notes drawers, full reload recovery, and a persistent Active Cooking Session Bar when navigating away mid-cook.
+
+### Meal Planner, Personal Cookbook, and Shopping Lists
+
+- **Weekly Meal Planner:** Plan Breakfast, Lunch, Evening Snacks, and Dinner across Monday through Sunday with independent serving counts per recipe and reusable custom meals.
+- **My Cookbook:** Manage Favourites, custom Collections (with automatic 2x2 illustration collages or optional local custom cover images), Cooking History, and **My Recipes** to create, edit, and cook personal recipes directly in Cooking Studio.
+- **Shopping List:** Create standalone local shopping lists with optional descriptions, optional free-text quantities, check-off states, quick Undo on deletion, and 30-day recovery.
+
+### Local-First Settings and Data Control
+
+- **Preferences and Alerts:** Configure preferred cuisines, default Meal Planner servings, measurement system, difficulty and cooking-time preferences, allergies, disliked ingredients, and timer alert settings.
+- **Capability Recovery and Backup:** View live browser capability and permission status (Notifications, Persistent Storage, Screen Wake Lock, Web Audio, and Backup/Restore), export and import full JSON backups, recover items from 30-day Recently Deleted, or reset everything with two-step Reset All Data.
 
 ## Technology Stack
 
-- **Frontend:** React `19`, TypeScript `5.9`, Vite `8`, Tailwind CSS `v4`, React Router `v7` (`createBrowserRouter` client-side data router)
-- **Typography & Icons:** Self-hosted `@fontsource/playfair-display` and `@fontsource/inter`, `lucide-react`
-- **Local Persistence & Validation:** `dexie` `v4` (IndexedDB), `zod` `v4`, `sonner` (toasts)
-- **Testing & Quality:** Vitest `5`, React Testing Library, `fake-indexeddb`, Playwright (`Chromium` & `WebKit`), `@axe-core/playwright`, ESLint `9` (`jsx-a11y`, `react-hooks`), Prettier `3`
-- **Offline Data & Asset Pipeline:** Python `3` standard library (`scripts/recipe-processing/`) and `cwebp` (offline build-time only; never executed at runtime)
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React 19, TypeScript 5.9, Vite 8, Tailwind CSS v4, React Router v7 |
+| Typography and Icons | Self-hosted `@fontsource/playfair-display`, `@fontsource/inter`, `lucide-react` |
+| Local Persistence and Validation | Dexie v4 (IndexedDB), Zod v4, Sonner |
+| Testing and Quality | Vitest 5, React Testing Library, `fake-indexeddb`, Playwright (Chromium and WebKit), `@axe-core/playwright`, ESLint 9, Prettier 3 |
+| Offline Data and Asset Pipeline | Python 3 standard library (`scripts/recipe-processing/`) and `cwebp` (build-time only) |
 
----
+## Architecture and Local-First Storage
 
-## Project Structure
+Cooking Buddy runs as a self-contained static single-page application. There is no backend server, no user account system, no cloud synchronization, and no runtime AI, LLM, or ML service.
 
-```text
-Cooking-Buddy/
-├── data/
-│   └── raw/                          # Immutable source dataset (IndianFoodDatasetCSV.csv + provenance JSON)
-├── docs/
-│   ├── blueprint/                    # Authoritative V1.0 Master Blueprint (.docx)
-│   ├── decisions/                    # Approved Phase 2 & stage decision logs
-│   ├── design-assets/                # Archived master artwork (logo, mascot, culinary wallpaper)
-│   ├── illustration-production/      # 101-asset catalogue, mapping CSV, prompts, tracker & masters
-│   ├── planning/                     # Approved implementation & UX refinement plans
-│   ├── reports/                      # Stage 2 & Stage 10 audit/verification reports
-│   └── DEVELOPMENT_LOG.md            # Chronological engineering log
-├── public/
-│   ├── assets/
-│   │   ├── backgrounds/              # Seamless culinary wallpaper (culinary-pattern.webp)
-│   │   ├── branding/                 # Official Cooking Buddy logo & opening mascot WebPs
-│   │   └── illustrations/{384,768}/  # 101 dual-resolution local recipe WebPs (202 files)
-│   ├── icons/                        # Local SVG favicon
-│   └── robots.txt
-├── recipe-data/                      # Pre-built static JSON catalogue (copied into dist/recipe-data/ on build)
-│   ├── allergens/                    # Allergen definitions & ingredient allergen mappings
-│   ├── ingredients/                  # 266 canonical ingredients & 1,096 normalized aliases
-│   ├── metadata/                     # Cuisines, courses, and diet provenance
-│   ├── recipes/                      # 11 deterministic recipe chunks (recipes-001.json..011.json)
-│   ├── tasks/                        # Curated cooking-task structures
-│   ├── manifest.json                 # Catalogue version & SHA-256 integrity manifest
-│   ├── matching-index.json           # Pre-built ingredient matching index
-│   └── search-index.json             # Pre-built local search index
-├── scripts/
-│   └── recipe-processing/            # Deterministic Python data/asset build scripts + 34 integrity tests
-├── src/
-│   ├── app/                          # AppProviders, RootLayout, React Router config, Error/404 pages
-│   ├── components/                   # Shared UI primitives, navigation, recipe cards, opening, welcome panel
-│   ├── constants/                    # App metadata, routes, storage keys
-│   ├── data/                         # Generated 101-asset registry & 2,594-recipe illustration map
-│   ├── database/                     # Dexie v3 CookingBuddyDB, Zod schemas, repositories, backup/reset
-│   ├── features/                     # Explore, Search, What Can I Cook, Recipe Details, Cooking Studio,
-│   │                                 # Meal Planner, My Cookbook (+ My Recipes), Shopping List, Settings
-│   ├── hooks/                        # Catalogue, cooking session, favourites, scroll reveal, Wake Lock, etc.
-│   ├── services/                     # Pure domain engines (search, matching, allergy, backup, timers, etc.)
-│   ├── styles/                       # Two-tier design tokens (tokens.css) & global styles (globals.css)
-│   ├── types/                        # Shared TypeScript domain contracts
-│   └── utils/                        # Local/session storage helpers, classnames, toast utilities
-└── tests/
-    ├── e2e/                          # Playwright end-to-end, accessibility & performance suites
-    ├── fixtures/                     # Shared deterministic test fixtures
-    ├── integration/                  # Database, router & design-token integration tests
-    └── setup.ts                      # Vitest jsdom + fake-indexeddb setup
-```
+- **IndexedDB (`CookingBuddyDB`, Dexie v3, 19 tables):** Stores favourites, collections, collection memberships, personal notes, personal ratings, cooking sessions, cooking history, session notes, meal plan entries, custom meals, preferences, allergy preferences, notification settings, recently deleted records, backup metadata, database metadata, shopping lists, shopping list items, and personal recipes locally in the browser.
+- **Web Storage (lightweight UI state):** Uses `localStorage` for the first-visit welcome panel flag (`cb_welcome_info_seen_v1`) and recent searches (`cb_recent_searches_v1`), and `sessionStorage` for search scroll restoration (`cb_search_scroll_state_v1`) and test bypass flags (`cb_opening_skip_v1`).
+- **Pre-Built Static Catalogue:** Search and matching indexes, reference mappings, and 11 recipe chunks (`v1.1.0`) are built offline, verified by SHA-256 checksums in `recipe-data/manifest.json`, and bundled into `dist/recipe-data/`.
 
----
+### Repository Overview
 
-## Local Development, Testing, and Build
+| Directory | Responsibility |
+| --- | --- |
+| `src/` | Application code: routes, shared UI, Dexie v3 database layer, hooks, pure domain engines, and feature modules |
+| `public/` | Static assets served directly, including 101 dual-resolution WebP recipe illustrations (`384` and `768`), branding WebPs, culinary background pattern, and favicon |
+| `recipe-data/` | Pre-built static JSON catalogue (`2,594` recipes across 11 chunks), search and matching indexes, reference files, and integrity manifest |
+| `data/raw/` | Immutable source dataset (`IndianFoodDatasetCSV.csv`) and provenance metadata |
+| `scripts/recipe-processing/` | Deterministic offline Python data and asset pipeline scripts plus 34 integrity tests |
+| `tests/` | Playwright E2E, accessibility, and performance suites (`tests/e2e/`), integration tests, and shared deterministic fixtures |
+| `docs/` | Authoritative V1.0 Master Blueprint, decision logs, implementation plans, screenshots, illustration records, audit reports, and `DEVELOPMENT_LOG.md` |
+
+## Getting Started
 
 ### Prerequisites
 
-- **Node.js:** `>=22.22.2` (verified on Node.js `v24.19.0` and npm `11.17.0`)
-- **Python 3:** Required only if running offline catalogue/illustration verification or regeneration scripts (`scripts/recipe-processing/`); `cwebp` is required only if re-encoding WebP illustration derivatives.
-- **Environment variables:** **None required.** Cooking Buddy runs 100% locally with zero API keys, external backends, or `.env` configuration.
+- **Node.js:** `>=22.22.2` (verified on Node.js `v24.19.0` and npm `11.17.0`).
+- **Python 3 and `cwebp`:** Required only if running offline catalogue or illustration verification and regeneration scripts.
+- **Environment variables:** None required. Cooking Buddy uses zero API keys or `.env` files.
 
-### Commands
+### Installation and Local Development
 
 ```bash
-# 1. Install dependencies
+# Install dependencies
 npm install
 
-# 2. Start local Vite development server (http://localhost:5173)
+# Start the local Vite development server (http://localhost:5173)
 npm run dev
+```
 
-# 3. Run full quality gate (typecheck, lint, formatting, unit/integration tests, production build)
+## Testing and Production Build
+
+### Quality Gate and Build
+
+```bash
+# Run the complete quality gate (typecheck, lint, formatting, unit/integration tests, and build)
 npm run check
 
-# 4. Individual development & verification commands
-npm run typecheck         # TypeScript project build check (tsc -b --noEmit)
-npm run lint              # ESLint 9 with jsx-a11y and react-hooks
-npm run format:check      # Prettier formatting verification
-npm run test              # Vitest unit & integration suite (69 files / 307 tests)
-npm run build             # Type-check + Vite production build into dist/ (copies recipe-data/)
-npm run preview           # Preview the self-contained production build locally
+# Individual checks and local production preview
+npm run typecheck
+npm run lint
+npm run format:check
+npm run build
+npm run preview
+```
 
-# 5. Playwright end-to-end suites (Chromium & WebKit)
+### Automated Test Suites
+
+```bash
+# Vitest unit and integration suite (70 test files / 315 tests)
+npm run test
+
+# Playwright end-to-end suites (Chromium and WebKit)
 npx playwright install chromium webkit
 npm run test:e2e:chromium
 npx playwright test --project=chromium --project=webkit
 
-# 6. Python offline catalogue & illustration integrity tests (34 tests)
+# Python offline catalogue and illustration integrity tests (34 tests)
 python3 -m unittest discover -s scripts/recipe-processing/tests -p "test_*.py" -v
 ```
 
----
+## Dataset and Attribution
 
-## Local-First Architecture & Data Storage
+### Recipe Dataset
 
-Cooking Buddy has **no backend server, no user accounts, no cloud synchronization, and no runtime AI/LLM/ML services**.
+The curated catalogue (`2,594` quality-qualified recipes in `recipe-data/`, curated from `6,871` raw rows) is derived from `IndianFoodDatasetCSV.csv`, distributed under the **CC0 1.0 Universal (Public Domain Dedication)** licence. Original source fields are preserved verbatim and attributed in-app.
 
-- **IndexedDB (`CookingBuddyDB`, Dexie `v3`, 19 tables):** Stores all personal data locally in the user's browser — `favourites`, `collections`, `collectionRecipes`, `personalNotes`, `personalRatings`, `cookingSessions`, `cookingHistory`, `sessionNotes`, `mealPlanEntries`, `customMeals`, `preferences`, `allergyPreferences`, `notificationSettings`, `recentlyDeleted`, `backupMetadata`, `databaseMetadata`, `shoppingLists`, `shoppingListItems`, and `personalRecipes`.
-- **Browser Web Storage (lightweight UI state only):**
-  - `localStorage`: `cb_welcome_info_seen_v1` (first-visit welcome panel flag), `cb_recent_searches_v1` (up to 4 recently opened search recipes).
-  - `sessionStorage`: `cb_search_scroll_state_v1` (per-history-entry search chunk & scroll restoration, capped at 20 entries), `cb_opening_skip_v1` (optional test bypass flag).
-- **Data Control & Recovery:** Settings provides JSON Backup Export & Import, 30-day Recently Deleted restoration, and **Reset All Data** (which clears all 19 IndexedDB tables plus `cb_welcome_info_seen_v1`, `cb_recent_searches_v1`, and `cb_search_scroll_state_v1`).
+### AI-Generated Recipe Illustrations
 
----
+All 101 editorial food illustrations (`food-001` through `food-101`, covering 100% of the 2,594 recipes as local dual-resolution WebP assets) were pre-generated offline using AI-assisted illustration tools and manually reviewed prior to inclusion. No runtime AI image generation or external image hotlinking occurs.
 
-## Current V1.0 Limitations
+Illustrations visually represent each recipe; the actual dish you prepare may differ in appearance, presentation, or ingredients. In-app disclosures appear on standard recipe cards, Featured Collections, Recipe Details, and the Homepage About panel.
 
-- **Single-browser local storage:** Personal data lives strictly in the local browser profile; there is no user account system or automatic cross-device cloud sync in V1.0 (use Settings → Backup & Restore JSON export/import to move data manually).
-- **Personal recipes (`My Recipes`):** Free-text ingredient quantities do not auto-scale when servings change (communicated inline in the UI), personal recipe image uploads are out of scope for V1.0, and personal recipes remain separate from Collections, Favourites, Meal Planner, and recipe-wide Notes/Ratings (Cooking Studio session history, notes, and ratings remain supported).
-- **Dietary filtering disabled (`D07`):** Because the source dataset's `Diet` labels do not guarantee strict dietary compliance, automated dietary filtering is intentionally disabled in V1.0.
-- **Allergen safety & coconut disclosure (`D6`):** Curated allergen indicators cannot guarantee complete allergen safety (`canGuaranteeAllergySafety: false`). The four canonical coconut ingredients remain unmapped to tree nuts, with visible disclosure in Settings and Allergy views.
-- **Safari Private Browsing:** WebKit's in-memory Private Browsing IndexedDB store blocks `Blob` writes for custom collection cover images; Cooking Buddy detects this gracefully and offers fallback to auto collages.
+## V1.0 Scope and Limitations
 
----
+- **Single-browser local storage:** Personal data lives strictly in the local browser profile with no account login or automatic cross-device cloud sync. Use Settings -> Data Management JSON Backup Export and Import to move data manually.
+- **Personal recipes (`My Recipes`):** Free-text ingredient quantities do not scale automatically when servings change (communicated inline), personal recipe image uploads are out of scope for V1.0, and personal recipes remain separate from Collections, Favourites, Meal Planner, and recipe-wide Notes or Ratings.
+- **Dietary filtering disabled:** Because raw dataset diet labels do not guarantee strict dietary compliance, automated dietary filtering is intentionally disabled in V1.0.
+- **Allergen safety and coconut disclosure:** Allergen indicators are based on listed ingredients only and cannot guarantee allergy safety (`canGuaranteeAllergySafety: false`). Coconut ingredients remain unmapped to tree nuts, with visible disclosures in Allergy views and Settings.
+- **Safari Private Browsing:** WebKit's in-memory Private Browsing IndexedDB store blocks `Blob` writes for custom collection covers; Cooking Buddy detects this gracefully and falls back to automatic collages.
 
-## Dataset & Illustration Attribution
+## Deployment
 
-- **Recipe Dataset:** Curated from `IndianFoodDatasetCSV.csv` (`6,871` raw rows → `2,594` quality-qualified recipes in `recipe-data/`), distributed under **CC0 1.0 Universal (Public Domain Dedication)**. Original source fields are preserved verbatim in `recipe.source`, and attribution is retained in-app per Master Blueprint §6.1.
-- **Recipe Illustrations:** All `101` hand-drawn editorial food illustrations (`food-001` through `food-101`, encoded as local dual-resolution WebPs in `public/assets/illustrations/`) were pre-generated offline using AI-assisted illustration tooling and manually reviewed before inclusion. **Zero runtime AI generation or external image hotlinking occurs.** Standard recipe cards, Featured Collections, and Recipe Details display explicit AI-generated illustration disclosures.
+Cooking Buddy compiles into a self-contained static bundle in `dist/` (including `dist/recipe-data/` copied automatically by `vite.config.ts`) and is deployed using [`netlify.toml`](netlify.toml).
 
----
+| Setting | Value |
+| --- | --- |
+| Live Website | [https://cooking-buddy-app.netlify.app/](https://cooking-buddy-app.netlify.app/) |
+| Hosting Provider | Netlify |
+| Production Branch | `develop` |
+| Build Command | `npm run build` |
+| Publish Directory | `dist` |
+| Node.js Version | `22.22.2` (pinned in `netlify.toml`) |
+| Environment Variables | None required |
 
-## Deployment Prerequisites (Netlify Static SPA)
+Client-side routing fallback (`/* -> /index.html`, HTTP `200`) and cache/security headers are configured in [`netlify.toml`](netlify.toml) so direct links and refreshes across routes resolve cleanly.
 
-Cooking Buddy compiles into a fully self-contained static bundle in `dist/` (including `dist/recipe-data/` copied automatically by `vite.config.ts`). Static hosting settings are prepared in [`netlify.toml`](netlify.toml) (the application is **not yet publicly deployed**):
+## Specification and Project Documentation
 
-- **Build command:** `npm run build`
-- **Publish directory:** `dist`
-- **Node.js version:** `22.22.2` (pinned in `netlify.toml`, matching `package.json` `engines.node >=22.22.2`)
-- **Environment variables:** None required (`0` runtime secrets or API keys)
-- **SPA client-side routing fallback:** `/* -> /index.html` (`200`) configured in `netlify.toml` so deep links and page refreshes on routes such as `/search`, `/recipes/:recipeId`, or `/cookbook` resolve cleanly while static assets (`/assets/*`, `/recipe-data/*`, `/icons/*`) are served directly.
+This README is an orientation document and does not replace the authoritative V1.0 product specification:
 
----
+- [`docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx`](docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx) — Single source of truth for approved V1.0 scope, architecture, and constraints.
 
-## Authoritative Specification & Documentation
+Supporting project records in `docs/`:
 
-The single source of truth for approved V1.0 scope, behaviour, architecture, and constraints is:
-
-- [`docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx`](docs/blueprint/Cooking_Buddy_Master_Blueprint_v1.0.docx)
-
-Supporting project records (must not override the authoritative blueprint):
-
-- `docs/decisions/` — Approved Phase 2, stage, Shopping List, and My Recipes decision logs
-- `docs/planning/` — Approved implementation readiness, stage, feature, background, and UX refinement plans
-- `docs/illustration-production/` — 101-asset catalogue, recipe mapping CSV, prompts, QC rules, and generation tracker
-- `docs/reports/` — Stage 2 dataset validation reports and Stage 10 release-readiness, accessibility, cross-browser, and performance/security reports
-- `docs/DEVELOPMENT_LOG.md` — Chronological engineering log of completed milestones
+- `docs/decisions/` — Approved Phase 2, stage, Shopping List, and My Recipes decision logs.
+- `docs/planning/` — Approved implementation readiness, stage, background, and UX refinement plans.
+- `docs/screenshots/` — Product screenshots used in this README.
+- `docs/illustration-production/` — 101-subject illustration catalogue, recipe mapping CSV, prompts, QC rules, and generation tracker.
+- `docs/reports/` — Dataset validation reports and Stage 10 release-readiness, accessibility, cross-browser, and performance reports.
+- `docs/DEVELOPMENT_LOG.md` — Chronological engineering log of completed milestones.
