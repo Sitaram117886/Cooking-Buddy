@@ -4,9 +4,13 @@
 # Dependencies
 node_modules/
 
-# Build output
+# Build & TypeScript incremental outputs
 dist/
 build/
+*.tsbuildinfo
+
+# Deployment tool caches
+.netlify/
 
 # Environment variables and secrets
 .env
@@ -26,3 +30,18 @@ pnpm-debug.log*
 # Temporary files
 *.tmp
 *.temp
+
+# Test and coverage output
+coverage/
+playwright-report/
+test-results/
+
+# Python bytecode & test caches
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Regenerable Stage 2 intermediate pipeline outputs
+data/intermediate/
+

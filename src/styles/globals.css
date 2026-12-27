@@ -1,0 +1,545 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme {
+  /* Blueprint §4.1 responsive desktop threshold (1440px) */
+  --breakpoint-desktop: 90rem;
+
+  /* Typography */
+  --font-serif: var(--font-heading);
+  --font-sans: var(--font-body);
+
+  /* Semantic colour aliases for Tailwind utilities */
+  --color-canvas: var(--color-canvas);
+  --color-surface: var(--color-surface-elevated);
+  --color-ink: var(--color-text-primary);
+  --color-ink-secondary: var(--color-text-secondary);
+  --color-ink-muted: var(--color-text-muted);
+  --color-terracotta: var(--color-accent-primary);
+  --color-terracotta-hover: var(--color-accent-primary-hover);
+  --color-sage: var(--color-accent-secondary);
+  --color-danger: var(--color-status-danger);
+  --color-warning: var(--color-status-warning);
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    font-family: var(--font-body);
+    color: var(--color-text-primary);
+    background-color: var(--color-canvas);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--bg-canvas-gradient);
+    color: var(--color-text-primary);
+    line-height: 1.6;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    color: var(--color-text-primary);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes cb-skeleton-pulse {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.52;
+  }
+}
+
+.cb-skeleton {
+  background: linear-gradient(90deg, var(--cb-beige-200) 0%, var(--cb-neutral-200) 100%);
+  animation: cb-skeleton-pulse 1.6s ease-in-out infinite;
+}
+
+.cb-safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Layer 1: Continuous seamless culinary illustration wallpaper (Level 3 — Richer Visibility) */
+.cb-culinary-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/assets/backgrounds/culinary-pattern.webp');
+  background-repeat: repeat;
+  background-position: top center;
+  background-size: var(--cb-bg-pattern-size) var(--cb-bg-pattern-size);
+  opacity: var(--cb-bg-pattern-opacity);
+}
+
+@media (min-width: 640px) {
+  .cb-culinary-backdrop {
+    --cb-bg-pattern-opacity: 0.16;
+    --cb-bg-pattern-size: 960px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cb-culinary-backdrop {
+    --cb-bg-pattern-opacity: 0.22;
+    --cb-bg-pattern-size: 1320px;
+  }
+}
+
+.cb-culinary-backdrop[data-backdrop-tone='subdued'] {
+  opacity: var(--cb-bg-pattern-subdued-opacity);
+}
+
+/* Soft borderless cream veils protecting open typography while letting Level 3 art frame edges */
+.cb-hero-veil {
+  background: radial-gradient(
+    ellipse 78% 72% at 50% 44%,
+    rgba(253, 249, 243, 0.88) 0%,
+    rgba(253, 249, 243, 0.52) 56%,
+    rgba(253, 249, 243, 0) 100%
+  );
+}
+
+.cb-page-header-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(253, 249, 243, 0.78) 0%,
+    rgba(253, 249, 243, 0.48) 72%,
+    rgba(253, 249, 243, 0) 100%
+  );
+}
+
+/* Localized warm-ivory feather veil for the four Explore section headings */
+.cb-section-heading-veil,
+.cb-section-action-veil {
+  position: relative;
+  z-index: 0;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.cb-section-heading-veil::before,
+.cb-section-action-veil::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: var(--radius-xl);
+  background: rgba(251, 246, 238, 0.9);
+  filter: blur(10px);
+}
+
+.cb-section-heading-veil::before {
+  inset: -0.35rem -0.75rem;
+}
+
+.cb-section-action-veil::before {
+  inset: -0.15rem -0.65rem;
+}
+
+@media (min-width: 640px) {
+  .cb-section-heading-veil::before {
+    inset: -0.45rem -1.15rem;
+  }
+
+  .cb-section-action-veil::before {
+    inset: -0.2rem -0.85rem;
+  }
+}
+
+@media (prefers-contrast: more), (forced-colors: active) {
+  .cb-culinary-backdrop,
+  .cb-opening-backdrop {
+    opacity: 0;
+    display: none;
+  }
+
+  .cb-section-heading-veil::before,
+  .cb-section-action-veil::before {
+    display: none;
+  }
+}
+
+/* ============================================================================
+ * Opening Experience (6-second activation-gated branded intro — GPU composited)
+ * ============================================================================ */
+.cb-opening-overlay {
+  --cb-reel-item-w: 58px;
+  --cb-reel-gap: 5px;
+  will-change: opacity;
+}
+
+.cb-opening-overlay--running {
+  animation: cb-opening-overlay-fade 6000ms linear forwards;
+}
+
+@media (min-width: 375px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 72px;
+    --cb-reel-gap: 8px;
+  }
+}
+
+@media (min-width: 640px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 132px;
+    --cb-reel-gap: 14px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 186px;
+    --cb-reel-gap: 20px;
+  }
+}
+
+@media (min-width: 1280px) {
+  .cb-opening-overlay {
+    --cb-reel-item-w: 216px;
+    --cb-reel-gap: 24px;
+  }
+}
+
+.cb-opening-overlay--dismissing {
+  animation: cb-opening-dismiss 240ms var(--motion-ease-organic) forwards;
+}
+
+.cb-opening-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image: url('/assets/backgrounds/culinary-pattern.webp');
+  background-repeat: repeat;
+  background-position: center;
+  background-size: 880px 880px;
+  opacity: 0.18;
+}
+
+@media (min-width: 640px) {
+  .cb-opening-backdrop {
+    background-size: 1120px 1120px;
+    opacity: 0.22;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cb-opening-backdrop {
+    background-size: 1560px 1560px;
+    opacity: 0.28;
+  }
+}
+
+.cb-opening-reel-stage {
+  max-width: calc(5 * var(--cb-reel-item-w) + 4 * var(--cb-reel-gap) + 28px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 5%, #000 95%, transparent 100%);
+  animation: cb-opening-reel-exit 6000ms linear forwards;
+  will-change: opacity, transform;
+}
+
+.cb-opening-reel-track {
+  gap: var(--cb-reel-gap);
+  animation: cb-opening-reel-spin 1680ms cubic-bezier(0.1, 0.86, 0.2, 1) forwards;
+  will-change: transform;
+}
+
+.cb-opening-reel-card {
+  width: var(--cb-reel-item-w);
+}
+
+.cb-opening-center-halo {
+  position: relative;
+}
+
+.cb-opening-center-halo::before {
+  content: '';
+  position: absolute;
+  inset: -48px -72px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    rgba(253, 249, 243, 0.92) 0%,
+    rgba(253, 249, 243, 0.56) 52%,
+    rgba(253, 249, 243, 0) 100%
+  );
+  opacity: 0;
+  animation: cb-opening-halo-sequence 6000ms linear forwards;
+  will-change: opacity;
+}
+
+@keyframes cb-opening-halo-sequence {
+  0%,
+  31% {
+    opacity: 0;
+  }
+  39%,
+  77% {
+    opacity: 1;
+  }
+  96%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.cb-opening-mascot {
+  opacity: 0;
+  animation: cb-opening-mascot-sequence 6000ms linear forwards;
+  will-change: opacity, transform;
+}
+
+.cb-opening-logo {
+  opacity: 0;
+  animation: cb-opening-logo-sequence 6000ms linear forwards;
+  will-change: opacity, transform;
+}
+
+@keyframes cb-opening-reel-spin {
+  0% {
+    transform: translate3d(
+      calc(-1 * (1 * (var(--cb-reel-item-w) + var(--cb-reel-gap)) + var(--cb-reel-item-w) / 2)),
+      0,
+      0
+    );
+  }
+  100% {
+    transform: translate3d(
+      calc(-1 * (8 * (var(--cb-reel-item-w) + var(--cb-reel-gap)) + var(--cb-reel-item-w) / 2)),
+      0,
+      0
+    );
+  }
+}
+
+/* Phase 1 (0–1.8s): Jackpot reel lands cleanly at 1.68s, holds briefly, then fades 1.8–2.19s */
+@keyframes cb-opening-reel-exit {
+  0%,
+  30% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  36.5%,
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+/* Phase 2 (1.8–3.1s): Mascot rises smoothly -> comfortable hold -> T-A aligned drift dissolve (3.1–3.78s) */
+@keyframes cb-opening-mascot-sequence {
+  0%,
+  33% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.86);
+  }
+  41% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  51.7% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  63%,
+  100% {
+    opacity: 0;
+    transform: translate3d(8%, -10%, 0) scale(0.82);
+  }
+}
+
+/* Phase 3 (3.1–4.5s): Complete official logo aligned bloom -> comfortable hold -> Phase 4 gentle dissolve (4.5–6.0s) */
+@keyframes cb-opening-logo-sequence {
+  0%,
+  54% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.93);
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  76% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  97%,
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.985);
+  }
+}
+
+@keyframes cb-opening-overlay-fade {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  98%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes cb-opening-dismiss {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Warm-ivory glassmorphism surface (UX-D7 search bars & UX-D8 mobile floating glass-pill nav) */
+.cb-glass-surface {
+  background-color: var(--cb-glass-bg);
+  border-color: var(--cb-glass-border);
+  box-shadow: var(--cb-glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+
+.cb-glass-nav {
+  background-color: var(--cb-glass-bg-strong);
+  border-color: var(--cb-glass-border);
+  box-shadow: var(--cb-glass-nav-shadow);
+  -webkit-backdrop-filter: blur(16px) saturate(145%);
+  backdrop-filter: blur(16px) saturate(145%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .cb-glass-surface,
+  .cb-glass-nav {
+    background-color: var(--color-surface-elevated);
+  }
+}
+
+/* Cooking Studio: Per-task Neon-Blue Timer Expiry Glow (0.5s brighten / 0.5s soften) */
+@keyframes cb-neon-blue-pulse {
+  0%,
+  100% {
+    border-color: var(--cb-timer-expired-blue);
+    box-shadow:
+      0 0 0 2px rgba(14, 165, 233, 0.35),
+      0 0 10px rgba(56, 189, 248, 0.32);
+  }
+  50% {
+    border-color: var(--cb-timer-expired-blue-bright);
+    box-shadow:
+      0 0 0 3px rgba(56, 189, 248, 0.68),
+      0 0 22px rgba(14, 165, 233, 0.72);
+  }
+}
+
+.cb-task-expired-glow {
+  border-color: var(--cb-timer-expired-blue) !important;
+  background-color: var(--cb-timer-expired-bg);
+  animation: cb-neon-blue-pulse 1s ease-in-out infinite;
+}
+
+/* Cooking Studio: Subtle smooth task promotion / demotion transition */
+@keyframes cb-studio-panel-enter {
+  from {
+    opacity: 0.78;
+    transform: translateY(6px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.cb-studio-panel-enter {
+  animation: cb-studio-panel-enter 220ms var(--motion-ease-organic) both;
+}
+
+/* Recipe Card Scroll Animations (Explore Quick & Easy + Search Results — GPU composited)
+ * Outer `.cb-scroll-slot` stays untransformed so IntersectionObserver always measures true
+ * geometric layout bounds with zero dead-zones; inner `.cb-scroll-card` animates GPU transform/opacity. */
+.cb-scroll-slot {
+  position: relative;
+}
+
+.cb-scroll-slot > .cb-scroll-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-property: opacity, transform;
+  transition-duration: 380ms;
+  transition-timing-function: var(--motion-ease-organic);
+  transition-delay: var(--cb-reveal-delay, 0ms);
+}
+
+.cb-scroll-slot[data-reveal='hidden-below'] > .cb-scroll-card {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0) scale(0.965);
+  transition-duration: 280ms;
+}
+
+.cb-scroll-slot[data-reveal='hidden-above'] > .cb-scroll-card {
+  opacity: 0;
+  transform: translate3d(0, -16px, 0) scale(0.975);
+  transition-duration: 280ms;
+}
+
+.cb-scroll-slot[data-reveal-instant='true'] > .cb-scroll-card {
+  transition-duration: 0ms !important;
+  transition-delay: 0ms !important;
+}
+
+/* Keyboard accessibility safeguard: never leave a keyboard-focused card invisible.
+ * Scoped to `:focus-visible` (not `:focus-within`) so mouse/touch pointerdown does not
+ * jump a revealing card upward before mouseup and drop button clicks (AUD-01). */
+.cb-scroll-slot:has(:focus-visible) > .cb-scroll-card {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-delay: 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cb-scroll-slot > .cb-scroll-card,
+  .cb-scroll-slot[data-reveal='hidden-below'] > .cb-scroll-card,
+  .cb-scroll-slot[data-reveal='hidden-above'] > .cb-scroll-card {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .cb-task-expired-glow {
+    animation: none !important;
+    border-color: var(--cb-timer-expired-blue) !important;
+    box-shadow:
+      0 0 0 3px rgba(14, 165, 233, 0.65),
+      0 0 8px rgba(14, 165, 233, 0.35);
+  }
+
+  .cb-studio-panel-enter {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

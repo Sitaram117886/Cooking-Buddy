@@ -1,0 +1,210 @@
+{
+  "schemaVersion": "1.0.0",
+  "catalogueVersion": "1.1.0",
+  "catalogueContentSha256": "0ea55963b8755377458b974ac8622fe180fb3ea0d2958fae9b31cd666f36f599",
+  "provenance": {
+    "sourceFile": "data/raw/IndianFoodDatasetCSV.csv",
+    "sourceCsvSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceCsvByteSize": 24151935,
+    "licence": "CC0 1.0 Universal (Public Domain Dedication)",
+    "attributionNote": "Reported as CC0 1.0 public domain; attribution retained as good practice per Master Blueprint Section 6.1."
+  },
+  "curationPolicy": {
+    "sourceStatusRequired": "Approved",
+    "ingredientMappingThreshold": "100_percent_mapped_zero_ambiguous",
+    "preservesImmutable15FieldSourceLayer": true,
+    "excludesNeedsReview": true,
+    "excludesRejected": true,
+    "excludesZeroMapped": true,
+    "forcedTargetPadding": false,
+    "preservesHindiTranslatedWhenQualified": true,
+    "preservesDietLikeCourseWhenQualified": true,
+    "keepsCourseAndDietSeparate": true,
+    "optionalIngredientRule": "explicit_optional_or_explicit_garnish_only",
+    "stepSplittingRule": "deterministic_lossless_sentence_segmentation_with_curated_multi_task_pilot",
+    "durationExtractionRule": "deferred_on_segmented_prose_user_set_timers_only"
+  },
+  "counts": {
+    "sourceTotal": 6871,
+    "approvedPoolTotal": 5705,
+    "needsReviewExcluded": 511,
+    "rejectedExcluded": 655,
+    "approvedExcludedZeroMapped": 5,
+    "approvedExcludedPartialOrAmbiguous": 3106,
+    "selectedCatalogueTotal": 2594,
+    "curatedMultiTaskTotal": 19,
+    "actionOnlyRecipeTotal": 50,
+    "chunkCount": 11,
+    "chunkSize": 250
+  },
+  "guardrails": {
+    "dietaryFilteringEnabled": false,
+    "canGuaranteeAllergySafety": false,
+    "assumesStaplesAvailable": false,
+    "supportsPublicRatings": false,
+    "includesNutritionSection": false,
+    "includesEquipmentFields": false
+  },
+  "searchIndex": {
+    "path": "search-index.json",
+    "recipeCount": 2594,
+    "sha256": "d8df764b52205de3e22a13d586015b2ba0a73b8649f3de5d2265ed8b117d7a0f",
+    "byteSize": 1667093
+  },
+  "matchingIndex": {
+    "path": "matching-index.json",
+    "recipeCount": 2594,
+    "ingredientRowCount": 28924,
+    "sha256": "6856e4ee83845dd4e6c01317c0f91271344485ea1fca7aed97708a62e764a317",
+    "byteSize": 1908789
+  },
+  "curatedTasks": {
+    "path": "tasks/curated_tasks.json",
+    "recipeCount": 19,
+    "sha256": "f2e86d3e5f3b9926bfb6b112d095425092d2f404bd0b65c1dcfbaf009b5e6efe",
+    "byteSize": 47892
+  },
+  "chunks": [
+    {
+      "chunkId": "recipes-001",
+      "path": "recipes/recipes-001.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-00001",
+      "lastRecipeId": "cb-in-00681",
+      "sha256": "47327f5847f308f88d72ff5bcfd51b42c98b98ce696b44dfccea16a382825436",
+      "byteSize": 3891010
+    },
+    {
+      "chunkId": "recipes-002",
+      "path": "recipes/recipes-002.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-00694",
+      "lastRecipeId": "cb-in-01506",
+      "sha256": "99f9a2b675cc157efb0069ce5246d77c68cf4163ae1c9fecddda5754fc759f18",
+      "byteSize": 3786620
+    },
+    {
+      "chunkId": "recipes-003",
+      "path": "recipes/recipes-003.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-01508",
+      "lastRecipeId": "cb-in-02243",
+      "sha256": "f97210d6267c0441d6a1eb5dcacf0bd7d282d3e0600fd49e6e47be85b4b2aa2d",
+      "byteSize": 3852996
+    },
+    {
+      "chunkId": "recipes-004",
+      "path": "recipes/recipes-004.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-02245",
+      "lastRecipeId": "cb-in-03036",
+      "sha256": "70874328c5e858f33d24d76d132a4a04b7f0363ed3d52291c5e48e84cffb8512",
+      "byteSize": 3876598
+    },
+    {
+      "chunkId": "recipes-005",
+      "path": "recipes/recipes-005.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-03040",
+      "lastRecipeId": "cb-in-03975",
+      "sha256": "7b0581aec86777636c3b1630facacbd12c340d4053349d05d278e63dedf6aa98",
+      "byteSize": 3860773
+    },
+    {
+      "chunkId": "recipes-006",
+      "path": "recipes/recipes-006.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-03977",
+      "lastRecipeId": "cb-in-05169",
+      "sha256": "4ab76eec06847c01beec4b47bf6f77aecf1ebd235056560ed461503a36cf8004",
+      "byteSize": 3873832
+    },
+    {
+      "chunkId": "recipes-007",
+      "path": "recipes/recipes-007.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-05170",
+      "lastRecipeId": "cb-in-06346",
+      "sha256": "c757e7aade4cc85dbb63c321bb93536d755b9c9fff2de83fabcf52b0a071da63",
+      "byteSize": 3980813
+    },
+    {
+      "chunkId": "recipes-008",
+      "path": "recipes/recipes-008.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-06355",
+      "lastRecipeId": "cb-in-07748",
+      "sha256": "5e2a4433d1e8c04caa434415363996d18b7b47aad01ab3fb6680beddd9fd9744",
+      "byteSize": 3725181
+    },
+    {
+      "chunkId": "recipes-009",
+      "path": "recipes/recipes-009.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-07754",
+      "lastRecipeId": "cb-in-09459",
+      "sha256": "374b198e76cefb18bba28b62e4d1a6003248624573cb8bbd62da1dc3fefff163",
+      "byteSize": 3702541
+    },
+    {
+      "chunkId": "recipes-010",
+      "path": "recipes/recipes-010.json",
+      "recipeCount": 250,
+      "firstRecipeId": "cb-in-09467",
+      "lastRecipeId": "cb-in-12021",
+      "sha256": "65b9359f46eb9e8fed24726e0fbf7f7d653b8e9b719720c902da80ac76f8d90f",
+      "byteSize": 3914250
+    },
+    {
+      "chunkId": "recipes-011",
+      "path": "recipes/recipes-011.json",
+      "recipeCount": 94,
+      "firstRecipeId": "cb-in-12036",
+      "lastRecipeId": "cb-in-14165",
+      "sha256": "03e7de4edd00e375d7f499c2752487556a8928b8a6a6bd54eb2fbbd513031e30",
+      "byteSize": 1382410
+    }
+  ],
+  "referenceData": {
+    "ingredientDictionary": {
+      "path": "ingredients/dictionary.json",
+      "sha256": "f469af90db720a3a4ce16446b0f111df83f428d8ad120b33900b22fed262799e",
+      "byteSize": 189121
+    },
+    "ingredientNormalization": {
+      "path": "ingredients/normalization_mappings.json",
+      "sha256": "35b942ab9a34b4144b6c2f7b2ee00dc43de394d98d2f9b69fa00bc08e0cae09e",
+      "byteSize": 253478
+    },
+    "ingredientSubstitutions": {
+      "path": "ingredients/substitutions.json",
+      "sha256": "d612a7ffa4d5a86630fa967701f654283b3acfb3ca0904e3783a0289e9ac67b1",
+      "byteSize": 766
+    },
+    "allergens": {
+      "path": "allergens/allergens.json",
+      "sha256": "013aae458f5c350ce1fc3529a6b9caed0622f82f65fba0161cd0c4daec13c7e4",
+      "byteSize": 5609
+    },
+    "ingredientAllergenMappings": {
+      "path": "allergens/ingredient_allergen_mappings.json",
+      "sha256": "b068ca8de3828d565bb5c2dca121e4cb0148b0184f63ee9874de5e87b325d451",
+      "byteSize": 18141
+    },
+    "cuisines": {
+      "path": "metadata/cuisines.json",
+      "sha256": "417f03d48cacef03af787de42426a4fe9edce8399ce6b9fd9c52a2348a97edc6",
+      "byteSize": 23660
+    },
+    "courses": {
+      "path": "metadata/courses.json",
+      "sha256": "aacfb31550b03dac0175a7de573f97d23a024bb291381a8bd800295a1bdc57c3",
+      "byteSize": 4176
+    },
+    "dietProvenance": {
+      "path": "metadata/diet_provenance.json",
+      "sha256": "47a08d81de1502eaa4c8034bee6b471055506f12e347a1c220d165417d00ae6a",
+      "byteSize": 1675
+    }
+  }
+}

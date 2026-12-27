@@ -1,0 +1,63 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "dietaryFilteringEnabled": false,
+  "unverifiedSourceMetadata": true,
+  "policy": "Per Phase 2 Decision D07, V1.0 dietary filters are disabled. Raw Diet labels are preserved strictly as unverified source metadata and must never be presented as medical, nutritional, or allergy guarantees.",
+  "rawDietLabels": [
+    {
+      "rawLabel": "Vegetarian",
+      "sourceRowCount": 4712,
+      "approvedPoolRowCount": 3895
+    },
+    {
+      "rawLabel": "High Protein Vegetarian",
+      "sourceRowCount": 705,
+      "approvedPoolRowCount": 521
+    },
+    {
+      "rawLabel": "Non Vegeterian",
+      "sourceRowCount": 427,
+      "approvedPoolRowCount": 400
+    },
+    {
+      "rawLabel": "Eggetarian",
+      "sourceRowCount": 344,
+      "approvedPoolRowCount": 305
+    },
+    {
+      "rawLabel": "Diabetic Friendly",
+      "sourceRowCount": 260,
+      "approvedPoolRowCount": 212
+    },
+    {
+      "rawLabel": "High Protein Non Vegetarian",
+      "sourceRowCount": 225,
+      "approvedPoolRowCount": 211
+    },
+    {
+      "rawLabel": "No Onion No Garlic (Sattvic)",
+      "sourceRowCount": 73,
+      "approvedPoolRowCount": 55
+    },
+    {
+      "rawLabel": "Vegan",
+      "sourceRowCount": 61,
+      "approvedPoolRowCount": 49
+    },
+    {
+      "rawLabel": "Gluten Free",
+      "sourceRowCount": 50,
+      "approvedPoolRowCount": 43
+    },
+    {
+      "rawLabel": "Sugar Free Diet",
+      "sourceRowCount": 14,
+      "approvedPoolRowCount": 14
+    }
+  ]
+}

@@ -1,0 +1,7611 @@
+{
+  "schemaVersion": "1.0.0",
+  "provenance": {
+    "sourceFilename": "IndianFoodDatasetCSV.csv",
+    "sourceSha256": "273f8d45f41aca9af0396dda07af137c68c7387a1506992904144b944c4346be",
+    "sourceByteSize": 24151935
+  },
+  "assumesStaplesAvailable": false,
+  "categories": [
+    {
+      "categoryId": "cat-vegetables",
+      "displayName": "Vegetables",
+      "description": "Fresh vegetables, roots, gourds, and leafy greens."
+    },
+    {
+      "categoryId": "cat-fruits",
+      "displayName": "Fruits",
+      "description": "Fresh and dried fruits and citrus."
+    },
+    {
+      "categoryId": "cat-dairy",
+      "displayName": "Dairy",
+      "description": "Milk, curd, paneer, ghee, butter, cream, and cheeses."
+    },
+    {
+      "categoryId": "cat-grains",
+      "displayName": "Grains & Flours",
+      "description": "Rice, wheat, millets, oats, flours, breads, and pasta."
+    },
+    {
+      "categoryId": "cat-legumes-pulses",
+      "displayName": "Legumes & Pulses",
+      "description": "Dals, lentils, chickpeas, beans, and soy pulses."
+    },
+    {
+      "categoryId": "cat-spices",
+      "displayName": "Spices & Masalas",
+      "description": "Whole spices, ground spices, salts, and spice blends."
+    },
+    {
+      "categoryId": "cat-herbs-aromatics",
+      "displayName": "Herbs & Aromatics",
+      "description": "Fresh herbs, dried culinary herbs, and aromatics."
+    },
+    {
+      "categoryId": "cat-oils",
+      "displayName": "Oils & Fats",
+      "description": "Cooking oils and plant-based fats."
+    },
+    {
+      "categoryId": "cat-nuts-seeds",
+      "displayName": "Nuts & Seeds",
+      "description": "Peanuts, tree nuts, and culinary seeds."
+    },
+    {
+      "categoryId": "cat-meat-seafood",
+      "displayName": "Meat, Poultry, Eggs & Seafood",
+      "description": "Eggs, poultry, meat, fish, and shellfish."
+    },
+    {
+      "categoryId": "cat-baking",
+      "displayName": "Baking Ingredients",
+      "description": "Leavening agents, cocoa, chocolate, extracts, and baking staples."
+    },
+    {
+      "categoryId": "cat-condiments-sauces",
+      "displayName": "Condiments & Sauces",
+      "description": "Vinegars, sauces, pastes, chutneys, and stocks."
+    },
+    {
+      "categoryId": "cat-sweeteners",
+      "displayName": "Sweeteners",
+      "description": "Sugars, jaggery, honey, and syrups."
+    },
+    {
+      "categoryId": "cat-liquids",
+      "displayName": "Water & Beverages",
+      "description": "Water, coconut milk, tea, coffee, and liquid bases."
+    }
+  ],
+  "ingredients": [
+    {
+      "ingredientId": "ing-active-dry-yeast",
+      "canonicalName": "Active Dry Yeast",
+      "normalizedName": "active dry yeast",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dry yeast",
+          "normalized": "dry yeast",
+          "language": "en"
+        },
+        {
+          "alias": "instant yeast",
+          "normalized": "instant yeast",
+          "language": "en"
+        },
+        {
+          "alias": "yeast",
+          "normalized": "yeast",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 99
+    },
+    {
+      "ingredientId": "ing-all-purpose-flour",
+      "canonicalName": "All Purpose Flour",
+      "normalizedName": "all purpose flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "plain flour",
+          "normalized": "plain flour",
+          "language": "en"
+        },
+        {
+          "alias": "refined flour",
+          "normalized": "refined flour",
+          "language": "en"
+        },
+        {
+          "alias": "vivatta maida",
+          "normalized": "vivatta maida",
+          "language": "en"
+        },
+        {
+          "alias": "maida",
+          "normalized": "maida",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-whole-wheat-flour",
+        "ing-gram-flour",
+        "ing-rice-flour",
+        "ing-corn-flour"
+      ],
+      "approvedPoolMentions": 577
+    },
+    {
+      "ingredientId": "ing-almond",
+      "canonicalName": "Almonds",
+      "normalizedName": "almonds",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "almond",
+          "normalized": "almond",
+          "language": "en"
+        },
+        {
+          "alias": "slivered almonds",
+          "normalized": "slivered almonds",
+          "language": "en"
+        },
+        {
+          "alias": "blanched almonds",
+          "normalized": "blanched almonds",
+          "language": "en"
+        },
+        {
+          "alias": "badam",
+          "normalized": "badam",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-peanut",
+        "ing-almond-meal"
+      ],
+      "approvedPoolMentions": 268
+    },
+    {
+      "ingredientId": "ing-almond-meal",
+      "canonicalName": "Almond Meal",
+      "normalizedName": "almond meal",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "almond flour",
+          "normalized": "almond flour",
+          "language": "en"
+        },
+        {
+          "alias": "ground almonds",
+          "normalized": "ground almonds",
+          "language": "en"
+        },
+        {
+          "alias": "badam flour",
+          "normalized": "badam flour",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-almond",
+        "ing-peanut"
+      ],
+      "approvedPoolMentions": 29
+    },
+    {
+      "ingredientId": "ing-amaranth-leaves",
+      "canonicalName": "Amaranth Leaves",
+      "normalizedName": "amaranth leaves",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "green amaranth leaves",
+          "normalized": "green amaranth leaves",
+          "language": "en"
+        },
+        {
+          "alias": "chaulai",
+          "normalized": "chaulai",
+          "language": "hi"
+        },
+        {
+          "alias": "thotakura",
+          "normalized": "thotakura",
+          "language": "regional"
+        },
+        {
+          "alias": "arai keerai",
+          "normalized": "arai keerai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-spinach"
+      ],
+      "approvedPoolMentions": 17
+    },
+    {
+      "ingredientId": "ing-amchur",
+      "canonicalName": "Dry Mango Powder",
+      "normalizedName": "dry mango powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "amchur powder",
+          "normalized": "amchur powder",
+          "language": "en"
+        },
+        {
+          "alias": "amchur",
+          "normalized": "amchur",
+          "language": "hi"
+        },
+        {
+          "alias": "aamchur",
+          "normalized": "aamchur",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mango"
+      ],
+      "approvedPoolMentions": 205
+    },
+    {
+      "ingredientId": "ing-amla",
+      "canonicalName": "Indian Gooseberry",
+      "normalizedName": "indian gooseberry",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "amla",
+          "normalized": "amla",
+          "language": "hi"
+        },
+        {
+          "alias": "nellikai",
+          "normalized": "nellikai",
+          "language": "regional"
+        },
+        {
+          "alias": "usirikaya",
+          "normalized": "usirikaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 14
+    },
+    {
+      "ingredientId": "ing-anardana-powder",
+      "canonicalName": "Anardana Powder",
+      "normalizedName": "anardana powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dried pomegranate powder",
+          "normalized": "dried pomegranate powder",
+          "language": "en"
+        },
+        {
+          "alias": "anardana",
+          "normalized": "anardana",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-pomegranate"
+      ],
+      "approvedPoolMentions": 41
+    },
+    {
+      "ingredientId": "ing-apple",
+      "canonicalName": "Apple",
+      "normalizedName": "apple",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "apples",
+          "normalized": "apples",
+          "language": "en"
+        },
+        {
+          "alias": "seb",
+          "normalized": "seb",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 84
+    },
+    {
+      "ingredientId": "ing-asafoetida",
+      "canonicalName": "Asafoetida",
+      "normalizedName": "asafoetida",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ssp asafoetida",
+          "normalized": "ssp asafoetida",
+          "language": "en"
+        },
+        {
+          "alias": "pinch asafoetida",
+          "normalized": "pinch asafoetida",
+          "language": "en"
+        },
+        {
+          "alias": "hing",
+          "normalized": "hing",
+          "language": "hi"
+        },
+        {
+          "alias": "heeng",
+          "normalized": "heeng",
+          "language": "hi"
+        },
+        {
+          "alias": "perungayam",
+          "normalized": "perungayam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 888
+    },
+    {
+      "ingredientId": "ing-avocado",
+      "canonicalName": "Avocado",
+      "normalizedName": "avocado",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "avocados",
+          "normalized": "avocados",
+          "language": "en"
+        },
+        {
+          "alias": "ripe avocado",
+          "normalized": "ripe avocado",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 45
+    },
+    {
+      "ingredientId": "ing-baby-corn",
+      "canonicalName": "Baby Corn",
+      "normalizedName": "baby corn",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "baby corns",
+          "normalized": "baby corns",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sweet-corn"
+      ],
+      "approvedPoolMentions": 45
+    },
+    {
+      "ingredientId": "ing-bajra-flour",
+      "canonicalName": "Bajra Flour",
+      "normalizedName": "bajra flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "pearl millet flour",
+          "normalized": "pearl millet flour",
+          "language": "en"
+        },
+        {
+          "alias": "bajre ka atta",
+          "normalized": "bajre ka atta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 31
+    },
+    {
+      "ingredientId": "ing-baking-powder",
+      "canonicalName": "Baking Powder",
+      "normalizedName": "baking powder",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [
+        "ing-baking-soda"
+      ],
+      "approvedPoolMentions": 268
+    },
+    {
+      "ingredientId": "ing-baking-soda",
+      "canonicalName": "Baking Soda",
+      "normalizedName": "baking soda",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cooking soda",
+          "normalized": "cooking soda",
+          "language": "en"
+        },
+        {
+          "alias": "bicarbonate of soda",
+          "normalized": "bicarbonate of soda",
+          "language": "en"
+        },
+        {
+          "alias": "sodium bicarbonate",
+          "normalized": "sodium bicarbonate",
+          "language": "en"
+        },
+        {
+          "alias": "meetha soda",
+          "normalized": "meetha soda",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-baking-powder",
+        "ing-fruit-salt"
+      ],
+      "approvedPoolMentions": 180
+    },
+    {
+      "ingredientId": "ing-banana-ripe",
+      "canonicalName": "Ripe Banana",
+      "normalizedName": "ripe banana",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ripe bananas",
+          "normalized": "ripe bananas",
+          "language": "en"
+        },
+        {
+          "alias": "banana",
+          "normalized": "banana",
+          "language": "en"
+        },
+        {
+          "alias": "bananas",
+          "normalized": "bananas",
+          "language": "en"
+        },
+        {
+          "alias": "kela",
+          "normalized": "kela",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-raw-banana"
+      ],
+      "approvedPoolMentions": 109
+    },
+    {
+      "ingredientId": "ing-barnyard-millet",
+      "canonicalName": "Barnyard Millet",
+      "normalizedName": "barnyard millet",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sama",
+          "normalized": "sama",
+          "language": "hi"
+        },
+        {
+          "alias": "samak",
+          "normalized": "samak",
+          "language": "hi"
+        },
+        {
+          "alias": "sanwa",
+          "normalized": "sanwa",
+          "language": "hi"
+        },
+        {
+          "alias": "kuthiraivali",
+          "normalized": "kuthiraivali",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-foxtail-millet"
+      ],
+      "approvedPoolMentions": 16
+    },
+    {
+      "ingredientId": "ing-basil-leaves",
+      "canonicalName": "Basil Leaves",
+      "normalizedName": "basil leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh basil",
+          "normalized": "fresh basil",
+          "language": "en"
+        },
+        {
+          "alias": "sweet basil",
+          "normalized": "sweet basil",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 168
+    },
+    {
+      "ingredientId": "ing-basmati-rice",
+      "canonicalName": "Basmati Rice",
+      "normalizedName": "basmati rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "long grain basmati rice",
+          "normalized": "long grain basmati rice",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-rice",
+        "ing-brown-rice",
+        "ing-idli-rice"
+      ],
+      "approvedPoolMentions": 123
+    },
+    {
+      "ingredientId": "ing-bay-leaf",
+      "canonicalName": "Bay Leaf",
+      "normalizedName": "bay leaf",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "bay leaves",
+          "normalized": "bay leaves",
+          "language": "en"
+        },
+        {
+          "alias": "tej patta",
+          "normalized": "tej patta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 433
+    },
+    {
+      "ingredientId": "ing-beetroot",
+      "canonicalName": "Beetroot",
+      "normalizedName": "beetroot",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "beet",
+          "normalized": "beet",
+          "language": "en"
+        },
+        {
+          "alias": "beets",
+          "normalized": "beets",
+          "language": "en"
+        },
+        {
+          "alias": "beetroots",
+          "normalized": "beetroots",
+          "language": "en"
+        },
+        {
+          "alias": "chukandar",
+          "normalized": "chukandar",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 89
+    },
+    {
+      "ingredientId": "ing-bitter-gourd",
+      "canonicalName": "Bitter Gourd",
+      "normalizedName": "bitter gourd",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "bitter melon",
+          "normalized": "bitter melon",
+          "language": "en"
+        },
+        {
+          "alias": "karela",
+          "normalized": "karela",
+          "language": "hi"
+        },
+        {
+          "alias": "pavakkai",
+          "normalized": "pavakkai",
+          "language": "regional"
+        },
+        {
+          "alias": "kakarakaya",
+          "normalized": "kakarakaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-bottle-gourd",
+        "ing-ridge-gourd"
+      ],
+      "approvedPoolMentions": 38
+    },
+    {
+      "ingredientId": "ing-black-eyed-beans",
+      "canonicalName": "Black Eyed Beans",
+      "normalizedName": "black eyed beans",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "black eyed peas",
+          "normalized": "black eyed peas",
+          "language": "en"
+        },
+        {
+          "alias": "cowpeas",
+          "normalized": "cowpeas",
+          "language": "en"
+        },
+        {
+          "alias": "lobia",
+          "normalized": "lobia",
+          "language": "hi"
+        },
+        {
+          "alias": "karamani",
+          "normalized": "karamani",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 33
+    },
+    {
+      "ingredientId": "ing-black-pepper-powder",
+      "canonicalName": "Black Pepper Powder",
+      "normalizedName": "black pepper powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground black pepper",
+          "normalized": "ground black pepper",
+          "language": "en"
+        },
+        {
+          "alias": "black pepper",
+          "normalized": "black pepper",
+          "language": "en"
+        },
+        {
+          "alias": "kali mirch powder",
+          "normalized": "kali mirch powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-black-peppercorns",
+        "ing-white-pepper-powder"
+      ],
+      "approvedPoolMentions": 805
+    },
+    {
+      "ingredientId": "ing-black-peppercorns",
+      "canonicalName": "Whole Black Peppercorns",
+      "normalizedName": "whole black peppercorns",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "black peppercorns",
+          "normalized": "black peppercorns",
+          "language": "en"
+        },
+        {
+          "alias": "black pepper corns",
+          "normalized": "black pepper corns",
+          "language": "en"
+        },
+        {
+          "alias": "whole black pepper corns",
+          "normalized": "whole black pepper corns",
+          "language": "en"
+        },
+        {
+          "alias": "kali mirch",
+          "normalized": "kali mirch",
+          "language": "hi"
+        },
+        {
+          "alias": "sabut kali mirch",
+          "normalized": "sabut kali mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-black-pepper-powder"
+      ],
+      "approvedPoolMentions": 513
+    },
+    {
+      "ingredientId": "ing-black-salt",
+      "canonicalName": "Black Salt",
+      "normalizedName": "black salt",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kala namak",
+          "normalized": "kala namak",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-salt",
+        "ing-rock-salt"
+      ],
+      "approvedPoolMentions": 70
+    },
+    {
+      "ingredientId": "ing-boondi",
+      "canonicalName": "Boondi",
+      "normalizedName": "boondi",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "salted boondi",
+          "normalized": "salted boondi",
+          "language": "en"
+        },
+        {
+          "alias": "khara boondi",
+          "normalized": "khara boondi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sev",
+        "ing-gram-flour"
+      ],
+      "approvedPoolMentions": 17
+    },
+    {
+      "ingredientId": "ing-bottle-gourd",
+      "canonicalName": "Bottle Gourd",
+      "normalizedName": "bottle gourd",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "calabash",
+          "normalized": "calabash",
+          "language": "en"
+        },
+        {
+          "alias": "lauki",
+          "normalized": "lauki",
+          "language": "hi"
+        },
+        {
+          "alias": "ghiya",
+          "normalized": "ghiya",
+          "language": "hi"
+        },
+        {
+          "alias": "doodhi",
+          "normalized": "doodhi",
+          "language": "hi"
+        },
+        {
+          "alias": "sorakkai",
+          "normalized": "sorakkai",
+          "language": "regional"
+        },
+        {
+          "alias": "sorakaya",
+          "normalized": "sorakaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-bitter-gourd",
+        "ing-ridge-gourd"
+      ],
+      "approvedPoolMentions": 59
+    },
+    {
+      "ingredientId": "ing-bread-wheat",
+      "canonicalName": "Whole Wheat Bread",
+      "normalizedName": "whole wheat bread",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "wheat brown bread",
+          "normalized": "wheat brown bread",
+          "language": "en"
+        },
+        {
+          "alias": "brown bread",
+          "normalized": "brown bread",
+          "language": "en"
+        },
+        {
+          "alias": "whole wheat bread slices",
+          "normalized": "whole wheat bread slices",
+          "language": "en"
+        },
+        {
+          "alias": "bread slices",
+          "normalized": "bread slices",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-breadcrumbs"
+      ],
+      "approvedPoolMentions": 117
+    },
+    {
+      "ingredientId": "ing-breadcrumbs",
+      "canonicalName": "Bread Crumbs",
+      "normalizedName": "bread crumbs",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole wheat bread crumbs",
+          "normalized": "whole wheat bread crumbs",
+          "language": "en"
+        },
+        {
+          "alias": "breadcrumbs",
+          "normalized": "breadcrumbs",
+          "language": "en"
+        },
+        {
+          "alias": "panko breadcrumbs",
+          "normalized": "panko breadcrumbs",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-bread-wheat"
+      ],
+      "approvedPoolMentions": 104
+    },
+    {
+      "ingredientId": "ing-broccoli",
+      "canonicalName": "Broccoli",
+      "normalizedName": "broccoli",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "broccoli florets",
+          "normalized": "broccoli florets",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cauliflower"
+      ],
+      "approvedPoolMentions": 120
+    },
+    {
+      "ingredientId": "ing-broken-wheat",
+      "canonicalName": "Broken Wheat",
+      "normalizedName": "broken wheat",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cracked wheat",
+          "normalized": "cracked wheat",
+          "language": "en"
+        },
+        {
+          "alias": "bulgur wheat",
+          "normalized": "bulgur wheat",
+          "language": "en"
+        },
+        {
+          "alias": "dalia",
+          "normalized": "dalia",
+          "language": "hi"
+        },
+        {
+          "alias": "daliya",
+          "normalized": "daliya",
+          "language": "hi"
+        },
+        {
+          "alias": "lapsi",
+          "normalized": "lapsi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-whole-wheat-flour"
+      ],
+      "approvedPoolMentions": 28
+    },
+    {
+      "ingredientId": "ing-brown-rice",
+      "canonicalName": "Brown Rice",
+      "normalizedName": "brown rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [
+        "ing-rice",
+        "ing-basmati-rice"
+      ],
+      "approvedPoolMentions": 27
+    },
+    {
+      "ingredientId": "ing-brown-sugar",
+      "canonicalName": "Brown Sugar",
+      "normalizedName": "brown sugar",
+      "categoryId": "cat-sweeteners",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "demerara sugar",
+          "normalized": "demerara sugar",
+          "language": "en"
+        },
+        {
+          "alias": "dark brown sugar",
+          "normalized": "dark brown sugar",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sugar",
+        "ing-jaggery"
+      ],
+      "approvedPoolMentions": 143
+    },
+    {
+      "ingredientId": "ing-buckwheat-flour",
+      "canonicalName": "Buckwheat Flour",
+      "normalizedName": "buckwheat flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kuttu ka atta",
+          "normalized": "kuttu ka atta",
+          "language": "hi"
+        },
+        {
+          "alias": "kuttu atta",
+          "normalized": "kuttu atta",
+          "language": "hi"
+        },
+        {
+          "alias": "kuttu flour",
+          "normalized": "kuttu flour",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-whole-wheat-flour",
+        "ing-all-purpose-flour"
+      ],
+      "approvedPoolMentions": 15
+    },
+    {
+      "ingredientId": "ing-burger-buns",
+      "canonicalName": "Burger Buns",
+      "normalizedName": "burger buns",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "burger bun",
+          "normalized": "burger bun",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-bread-wheat"
+      ],
+      "approvedPoolMentions": 15
+    },
+    {
+      "ingredientId": "ing-butter",
+      "canonicalName": "Butter",
+      "normalizedName": "butter",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "unsalted butter",
+          "normalized": "unsalted butter",
+          "language": "en"
+        },
+        {
+          "alias": "salted butter",
+          "normalized": "salted butter",
+          "language": "en"
+        },
+        {
+          "alias": "makkhan",
+          "normalized": "makkhan",
+          "language": "hi"
+        },
+        {
+          "alias": "makhan",
+          "normalized": "makhan",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-ghee",
+        "ing-peanut-butter"
+      ],
+      "approvedPoolMentions": 763
+    },
+    {
+      "ingredientId": "ing-buttermilk",
+      "canonicalName": "Buttermilk",
+      "normalizedName": "buttermilk",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chaas",
+          "normalized": "chaas",
+          "language": "hi"
+        },
+        {
+          "alias": "chhaas",
+          "normalized": "chhaas",
+          "language": "hi"
+        },
+        {
+          "alias": "mattha",
+          "normalized": "mattha",
+          "language": "hi"
+        },
+        {
+          "alias": "mor",
+          "normalized": "mor",
+          "language": "regional"
+        },
+        {
+          "alias": "majjiga",
+          "normalized": "majjiga",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-milk",
+        "ing-curd"
+      ],
+      "approvedPoolMentions": 44
+    },
+    {
+      "ingredientId": "ing-cabbage",
+      "canonicalName": "Cabbage",
+      "normalizedName": "cabbage",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "green cabbage",
+          "normalized": "green cabbage",
+          "language": "en"
+        },
+        {
+          "alias": "shredded cabbage",
+          "normalized": "shredded cabbage",
+          "language": "en"
+        },
+        {
+          "alias": "patta gobi",
+          "normalized": "patta gobi",
+          "language": "hi"
+        },
+        {
+          "alias": "bandh gobi",
+          "normalized": "bandh gobi",
+          "language": "hi"
+        },
+        {
+          "alias": "muttaikose",
+          "normalized": "muttaikose",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cauliflower"
+      ],
+      "approvedPoolMentions": 128
+    },
+    {
+      "ingredientId": "ing-capsicum-green",
+      "canonicalName": "Green Capsicum",
+      "normalizedName": "green capsicum",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "capsicum",
+          "normalized": "capsicum",
+          "language": "en"
+        },
+        {
+          "alias": "green bell pepper",
+          "normalized": "green bell pepper",
+          "language": "en"
+        },
+        {
+          "alias": "green bell peppers",
+          "normalized": "green bell peppers",
+          "language": "en"
+        },
+        {
+          "alias": "bell pepper",
+          "normalized": "bell pepper",
+          "language": "en"
+        },
+        {
+          "alias": "shimla mirch",
+          "normalized": "shimla mirch",
+          "language": "hi"
+        },
+        {
+          "alias": "hara shimla mirch",
+          "normalized": "hara shimla mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-capsicum-red",
+        "ing-capsicum-yellow",
+        "ing-green-chilli"
+      ],
+      "approvedPoolMentions": 349
+    },
+    {
+      "ingredientId": "ing-capsicum-red",
+      "canonicalName": "Red Capsicum",
+      "normalizedName": "red capsicum",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "red bell pepper",
+          "normalized": "red bell pepper",
+          "language": "en"
+        },
+        {
+          "alias": "red bell peppers",
+          "normalized": "red bell peppers",
+          "language": "en"
+        },
+        {
+          "alias": "lal shimla mirch",
+          "normalized": "lal shimla mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-capsicum-green",
+        "ing-capsicum-yellow"
+      ],
+      "approvedPoolMentions": 221
+    },
+    {
+      "ingredientId": "ing-capsicum-yellow",
+      "canonicalName": "Yellow Capsicum",
+      "normalizedName": "yellow capsicum",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "yellow bell pepper",
+          "normalized": "yellow bell pepper",
+          "language": "en"
+        },
+        {
+          "alias": "yellow bell peppers",
+          "normalized": "yellow bell peppers",
+          "language": "en"
+        },
+        {
+          "alias": "peela shimla mirch",
+          "normalized": "peela shimla mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-capsicum-green",
+        "ing-capsicum-red"
+      ],
+      "approvedPoolMentions": 82
+    },
+    {
+      "ingredientId": "ing-cardamom-black",
+      "canonicalName": "Black Cardamom",
+      "normalizedName": "black cardamom",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "black cardamom pods",
+          "normalized": "black cardamom pods",
+          "language": "en"
+        },
+        {
+          "alias": "badi elaichi",
+          "normalized": "badi elaichi",
+          "language": "hi"
+        },
+        {
+          "alias": "moti elaichi",
+          "normalized": "moti elaichi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cardamom-green",
+        "ing-cardamom-powder"
+      ],
+      "approvedPoolMentions": 99
+    },
+    {
+      "ingredientId": "ing-cardamom-green",
+      "canonicalName": "Green Cardamom",
+      "normalizedName": "green cardamom",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cardamom pods/seeds",
+          "normalized": "cardamom pods/seeds",
+          "language": "en"
+        },
+        {
+          "alias": "cardamom pods",
+          "normalized": "cardamom pods",
+          "language": "en"
+        },
+        {
+          "alias": "green cardamom pods",
+          "normalized": "green cardamom pods",
+          "language": "en"
+        },
+        {
+          "alias": "elaichi",
+          "normalized": "elaichi",
+          "language": "hi"
+        },
+        {
+          "alias": "choti elaichi",
+          "normalized": "choti elaichi",
+          "language": "hi"
+        },
+        {
+          "alias": "elakkai",
+          "normalized": "elakkai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cardamom-black",
+        "ing-cardamom-powder"
+      ],
+      "approvedPoolMentions": 435
+    },
+    {
+      "ingredientId": "ing-cardamom-powder",
+      "canonicalName": "Cardamom Powder",
+      "normalizedName": "cardamom powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground cardamom",
+          "normalized": "ground cardamom",
+          "language": "en"
+        },
+        {
+          "alias": "elaichi powder",
+          "normalized": "elaichi powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cardamom-green",
+        "ing-cardamom-black"
+      ],
+      "approvedPoolMentions": 311
+    },
+    {
+      "ingredientId": "ing-carom-seeds",
+      "canonicalName": "Carom Seeds",
+      "normalizedName": "carom seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ajwain",
+          "normalized": "ajwain",
+          "language": "hi"
+        },
+        {
+          "alias": "ajvain",
+          "normalized": "ajvain",
+          "language": "hi"
+        },
+        {
+          "alias": "omam",
+          "normalized": "omam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 239
+    },
+    {
+      "ingredientId": "ing-carrot",
+      "canonicalName": "Carrot",
+      "normalizedName": "carrot",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "carrots",
+          "normalized": "carrots",
+          "language": "en"
+        },
+        {
+          "alias": "gajar",
+          "normalized": "gajar",
+          "language": "hi"
+        },
+        {
+          "alias": "gajjar",
+          "normalized": "gajjar",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 554
+    },
+    {
+      "ingredientId": "ing-cashew",
+      "canonicalName": "Cashew Nuts",
+      "normalizedName": "cashew nuts",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cashews",
+          "normalized": "cashews",
+          "language": "en"
+        },
+        {
+          "alias": "cashew",
+          "normalized": "cashew",
+          "language": "en"
+        },
+        {
+          "alias": "whole cashews",
+          "normalized": "whole cashews",
+          "language": "en"
+        },
+        {
+          "alias": "kaju",
+          "normalized": "kaju",
+          "language": "hi"
+        },
+        {
+          "alias": "mundiri",
+          "normalized": "mundiri",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-peanut"
+      ],
+      "approvedPoolMentions": 360
+    },
+    {
+      "ingredientId": "ing-cauliflower",
+      "canonicalName": "Cauliflower",
+      "normalizedName": "cauliflower",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cauliflower florets",
+          "normalized": "cauliflower florets",
+          "language": "en"
+        },
+        {
+          "alias": "gobi",
+          "normalized": "gobi",
+          "language": "hi"
+        },
+        {
+          "alias": "gobhi",
+          "normalized": "gobhi",
+          "language": "hi"
+        },
+        {
+          "alias": "phool gobi",
+          "normalized": "phool gobi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cabbage",
+        "ing-broccoli"
+      ],
+      "approvedPoolMentions": 127
+    },
+    {
+      "ingredientId": "ing-celery",
+      "canonicalName": "Celery",
+      "normalizedName": "celery",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "celery stalks",
+          "normalized": "celery stalks",
+          "language": "en"
+        },
+        {
+          "alias": "celery stalk",
+          "normalized": "celery stalk",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 37
+    },
+    {
+      "ingredientId": "ing-chaat-masala",
+      "canonicalName": "Chaat Masala Powder",
+      "normalizedName": "chaat masala powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chaat masala",
+          "normalized": "chaat masala",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 211
+    },
+    {
+      "ingredientId": "ing-chana-dal",
+      "canonicalName": "Chana Dal",
+      "normalizedName": "chana dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "bengal gram dal",
+          "normalized": "bengal gram dal",
+          "language": "en"
+        },
+        {
+          "alias": "split bengal gram",
+          "normalized": "split bengal gram",
+          "language": "en"
+        },
+        {
+          "alias": "split chickpeas",
+          "normalized": "split chickpeas",
+          "language": "en"
+        },
+        {
+          "alias": "kadalai paruppu",
+          "normalized": "kadalai paruppu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-roasted-gram-dal",
+        "ing-kabuli-chana",
+        "ing-kala-chana"
+      ],
+      "approvedPoolMentions": 287
+    },
+    {
+      "ingredientId": "ing-cheddar-cheese",
+      "canonicalName": "Cheddar Cheese",
+      "normalizedName": "cheddar cheese",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cheddar",
+          "normalized": "cheddar",
+          "language": "en"
+        },
+        {
+          "alias": "grated cheddar",
+          "normalized": "grated cheddar",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mozzarella-cheese",
+        "ing-parmesan-cheese"
+      ],
+      "approvedPoolMentions": 74
+    },
+    {
+      "ingredientId": "ing-chia-seeds",
+      "canonicalName": "Chia Seeds",
+      "normalizedName": "chia seeds",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [],
+      "approvedPoolMentions": 36
+    },
+    {
+      "ingredientId": "ing-chicken",
+      "canonicalName": "Chicken",
+      "normalizedName": "chicken",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chicken breasts",
+          "normalized": "chicken breasts",
+          "language": "en"
+        },
+        {
+          "alias": "chicken breast",
+          "normalized": "chicken breast",
+          "language": "en"
+        },
+        {
+          "alias": "boneless chicken",
+          "normalized": "boneless chicken",
+          "language": "en"
+        },
+        {
+          "alias": "chicken thighs",
+          "normalized": "chicken thighs",
+          "language": "en"
+        },
+        {
+          "alias": "murgh",
+          "normalized": "murgh",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 317
+    },
+    {
+      "ingredientId": "ing-chicken-stock",
+      "canonicalName": "Chicken Stock",
+      "normalizedName": "chicken stock",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chicken broth",
+          "normalized": "chicken broth",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-vegetable-stock"
+      ],
+      "approvedPoolMentions": 14
+    },
+    {
+      "ingredientId": "ing-cinnamon-powder",
+      "canonicalName": "Cinnamon Powder",
+      "normalizedName": "cinnamon powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground cinnamon",
+          "normalized": "ground cinnamon",
+          "language": "en"
+        },
+        {
+          "alias": "dalchini powder",
+          "normalized": "dalchini powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cinnamon-stick"
+      ],
+      "approvedPoolMentions": 197
+    },
+    {
+      "ingredientId": "ing-cinnamon-stick",
+      "canonicalName": "Cinnamon Stick",
+      "normalizedName": "cinnamon stick",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cinnamon sticks",
+          "normalized": "cinnamon sticks",
+          "language": "en"
+        },
+        {
+          "alias": "whole cinnamon",
+          "normalized": "whole cinnamon",
+          "language": "en"
+        },
+        {
+          "alias": "dalchini",
+          "normalized": "dalchini",
+          "language": "hi"
+        },
+        {
+          "alias": "pattai",
+          "normalized": "pattai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cinnamon-powder"
+      ],
+      "approvedPoolMentions": 520
+    },
+    {
+      "ingredientId": "ing-cloves",
+      "canonicalName": "Cloves",
+      "normalizedName": "cloves",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole cloves",
+          "normalized": "whole cloves",
+          "language": "en"
+        },
+        {
+          "alias": "clove",
+          "normalized": "clove",
+          "language": "en"
+        },
+        {
+          "alias": "laung",
+          "normalized": "laung",
+          "language": "hi"
+        },
+        {
+          "alias": "lavang",
+          "normalized": "lavang",
+          "language": "hi"
+        },
+        {
+          "alias": "krambu",
+          "normalized": "krambu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 34
+    },
+    {
+      "ingredientId": "ing-cluster-beans",
+      "canonicalName": "Cluster Beans",
+      "normalizedName": "cluster beans",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "guar beans",
+          "normalized": "guar beans",
+          "language": "en"
+        },
+        {
+          "alias": "gawar phali",
+          "normalized": "gawar phali",
+          "language": "hi"
+        },
+        {
+          "alias": "gavar",
+          "normalized": "gavar",
+          "language": "regional"
+        },
+        {
+          "alias": "kothavarangai",
+          "normalized": "kothavarangai",
+          "language": "regional"
+        },
+        {
+          "alias": "goruchikkudu",
+          "normalized": "goruchikkudu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-green-beans"
+      ],
+      "approvedPoolMentions": 15
+    },
+    {
+      "ingredientId": "ing-cocoa-powder",
+      "canonicalName": "Cocoa Powder",
+      "normalizedName": "cocoa powder",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "unsweetened cocoa powder",
+          "normalized": "unsweetened cocoa powder",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 103
+    },
+    {
+      "ingredientId": "ing-coconut-dry",
+      "canonicalName": "Dry Coconut",
+      "normalizedName": "dry coconut",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "desiccated coconut",
+          "normalized": "desiccated coconut",
+          "language": "en"
+        },
+        {
+          "alias": "dessicated coconut",
+          "normalized": "dessicated coconut",
+          "language": "en"
+        },
+        {
+          "alias": "dried coconut",
+          "normalized": "dried coconut",
+          "language": "en"
+        },
+        {
+          "alias": "copra",
+          "normalized": "copra",
+          "language": "en"
+        },
+        {
+          "alias": "sukha nariyal",
+          "normalized": "sukha nariyal",
+          "language": "hi"
+        },
+        {
+          "alias": "khopra",
+          "normalized": "khopra",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coconut-fresh",
+        "ing-coconut-milk",
+        "ing-coconut-oil"
+      ],
+      "approvedPoolMentions": 128
+    },
+    {
+      "ingredientId": "ing-coconut-fresh",
+      "canonicalName": "Fresh Coconut",
+      "normalizedName": "fresh coconut",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "grated fresh coconut",
+          "normalized": "grated fresh coconut",
+          "language": "en"
+        },
+        {
+          "alias": "coconut",
+          "normalized": "coconut",
+          "language": "en"
+        },
+        {
+          "alias": "taza nariyal",
+          "normalized": "taza nariyal",
+          "language": "hi"
+        },
+        {
+          "alias": "thengai",
+          "normalized": "thengai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coconut-dry",
+        "ing-coconut-milk",
+        "ing-coconut-oil"
+      ],
+      "approvedPoolMentions": 699
+    },
+    {
+      "ingredientId": "ing-coconut-milk",
+      "canonicalName": "Coconut Milk",
+      "normalizedName": "coconut milk",
+      "categoryId": "cat-liquids",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "thick coconut milk",
+          "normalized": "thick coconut milk",
+          "language": "en"
+        },
+        {
+          "alias": "thin coconut milk",
+          "normalized": "thin coconut milk",
+          "language": "en"
+        },
+        {
+          "alias": "nariyal ka doodh",
+          "normalized": "nariyal ka doodh",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coconut-fresh",
+        "ing-coconut-dry",
+        "ing-coconut-oil",
+        "ing-milk"
+      ],
+      "approvedPoolMentions": 203
+    },
+    {
+      "ingredientId": "ing-coconut-oil",
+      "canonicalName": "Coconut Oil",
+      "normalizedName": "coconut oil",
+      "categoryId": "cat-oils",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "virgin coconut oil",
+          "normalized": "virgin coconut oil",
+          "language": "en"
+        },
+        {
+          "alias": "nariyal ka tel",
+          "normalized": "nariyal ka tel",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coconut-fresh",
+        "ing-coconut-dry",
+        "ing-coconut-milk"
+      ],
+      "approvedPoolMentions": 174
+    },
+    {
+      "ingredientId": "ing-coffee-instant",
+      "canonicalName": "Instant Coffee Powder",
+      "normalizedName": "instant coffee powder",
+      "categoryId": "cat-liquids",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "coffee powder",
+          "normalized": "coffee powder",
+          "language": "en"
+        },
+        {
+          "alias": "instant coffee",
+          "normalized": "instant coffee",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 29
+    },
+    {
+      "ingredientId": "ing-colocasia-root",
+      "canonicalName": "Colocasia Root",
+      "normalizedName": "colocasia root",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "taro root",
+          "normalized": "taro root",
+          "language": "en"
+        },
+        {
+          "alias": "taro",
+          "normalized": "taro",
+          "language": "en"
+        },
+        {
+          "alias": "arbi",
+          "normalized": "arbi",
+          "language": "hi"
+        },
+        {
+          "alias": "arvi",
+          "normalized": "arvi",
+          "language": "hi"
+        },
+        {
+          "alias": "seppankizhangu",
+          "normalized": "seppankizhangu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 26
+    },
+    {
+      "ingredientId": "ing-condensed-milk",
+      "canonicalName": "Condensed Milk",
+      "normalizedName": "condensed milk",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sweetened condensed milk",
+          "normalized": "sweetened condensed milk",
+          "language": "en"
+        },
+        {
+          "alias": "milkmaid",
+          "normalized": "milkmaid",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-milk",
+        "ing-milk-powder"
+      ],
+      "approvedPoolMentions": 68
+    },
+    {
+      "ingredientId": "ing-coriander-leaves",
+      "canonicalName": "Coriander Leaves",
+      "normalizedName": "coriander leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh coriander",
+          "normalized": "fresh coriander",
+          "language": "en"
+        },
+        {
+          "alias": "green coriander",
+          "normalized": "green coriander",
+          "language": "en"
+        },
+        {
+          "alias": "cilantro",
+          "normalized": "cilantro",
+          "language": "en"
+        },
+        {
+          "alias": "cilantro leaves",
+          "normalized": "cilantro leaves",
+          "language": "en"
+        },
+        {
+          "alias": "hara dhaniya",
+          "normalized": "hara dhaniya",
+          "language": "hi"
+        },
+        {
+          "alias": "dhaniya patta",
+          "normalized": "dhaniya patta",
+          "language": "hi"
+        },
+        {
+          "alias": "dhania patta",
+          "normalized": "dhania patta",
+          "language": "hi"
+        },
+        {
+          "alias": "kothamalli",
+          "normalized": "kothamalli",
+          "language": "regional"
+        },
+        {
+          "alias": "kothimbir",
+          "normalized": "kothimbir",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coriander-seeds",
+        "ing-coriander-powder"
+      ],
+      "approvedPoolMentions": 1529
+    },
+    {
+      "ingredientId": "ing-coriander-powder",
+      "canonicalName": "Coriander Powder",
+      "normalizedName": "coriander powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground coriander",
+          "normalized": "ground coriander",
+          "language": "en"
+        },
+        {
+          "alias": "dhaniya powder",
+          "normalized": "dhaniya powder",
+          "language": "hi"
+        },
+        {
+          "alias": "dhania powder",
+          "normalized": "dhania powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coriander-leaves",
+        "ing-coriander-seeds"
+      ],
+      "approvedPoolMentions": 789
+    },
+    {
+      "ingredientId": "ing-coriander-seeds",
+      "canonicalName": "Coriander Seeds",
+      "normalizedName": "coriander seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole coriander",
+          "normalized": "whole coriander",
+          "language": "en"
+        },
+        {
+          "alias": "dhania seeds",
+          "normalized": "dhania seeds",
+          "language": "en"
+        },
+        {
+          "alias": "sabut dhaniya",
+          "normalized": "sabut dhaniya",
+          "language": "hi"
+        },
+        {
+          "alias": "dhaniya seeds",
+          "normalized": "dhaniya seeds",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-coriander-leaves",
+        "ing-coriander-powder"
+      ],
+      "approvedPoolMentions": 302
+    },
+    {
+      "ingredientId": "ing-corn-flour",
+      "canonicalName": "Corn Flour",
+      "normalizedName": "corn flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cornstarch",
+          "normalized": "cornstarch",
+          "language": "en"
+        },
+        {
+          "alias": "corn starch",
+          "normalized": "corn starch",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-maize-flour",
+        "ing-sweet-corn"
+      ],
+      "approvedPoolMentions": 209
+    },
+    {
+      "ingredientId": "ing-cranberries",
+      "canonicalName": "Cranberries",
+      "normalizedName": "cranberries",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dried cranberries",
+          "normalized": "dried cranberries",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 34
+    },
+    {
+      "ingredientId": "ing-cream-cheese",
+      "canonicalName": "Cream Cheese",
+      "normalizedName": "cream cheese",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "britannia cream cheese",
+          "normalized": "britannia cream cheese",
+          "language": "en"
+        },
+        {
+          "alias": "britannia cheese spread",
+          "normalized": "britannia cheese spread",
+          "language": "en"
+        },
+        {
+          "alias": "cheese spread",
+          "normalized": "cheese spread",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-fresh-cream"
+      ],
+      "approvedPoolMentions": 81
+    },
+    {
+      "ingredientId": "ing-cucumber",
+      "canonicalName": "Cucumber",
+      "normalizedName": "cucumber",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cucumbers",
+          "normalized": "cucumbers",
+          "language": "en"
+        },
+        {
+          "alias": "english cucumber",
+          "normalized": "english cucumber",
+          "language": "en"
+        },
+        {
+          "alias": "kheera",
+          "normalized": "kheera",
+          "language": "hi"
+        },
+        {
+          "alias": "kakdi",
+          "normalized": "kakdi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 139
+    },
+    {
+      "ingredientId": "ing-cumin-powder",
+      "canonicalName": "Cumin Powder",
+      "normalizedName": "cumin powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground cumin",
+          "normalized": "ground cumin",
+          "language": "en"
+        },
+        {
+          "alias": "roasted cumin powder",
+          "normalized": "roasted cumin powder",
+          "language": "en"
+        },
+        {
+          "alias": "jeera powder",
+          "normalized": "jeera powder",
+          "language": "hi"
+        },
+        {
+          "alias": "bhuna jeera powder",
+          "normalized": "bhuna jeera powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cumin-seeds"
+      ],
+      "approvedPoolMentions": 686
+    },
+    {
+      "ingredientId": "ing-cumin-seeds",
+      "canonicalName": "Cumin Seeds",
+      "normalizedName": "cumin seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole cumin",
+          "normalized": "whole cumin",
+          "language": "en"
+        },
+        {
+          "alias": "jeera",
+          "normalized": "jeera",
+          "language": "hi"
+        },
+        {
+          "alias": "sabut jeera",
+          "normalized": "sabut jeera",
+          "language": "hi"
+        },
+        {
+          "alias": "jeeragam",
+          "normalized": "jeeragam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cumin-powder"
+      ],
+      "approvedPoolMentions": 1371
+    },
+    {
+      "ingredientId": "ing-curd",
+      "canonicalName": "Curd",
+      "normalizedName": "curd",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "yogurt",
+          "normalized": "yogurt",
+          "language": "en"
+        },
+        {
+          "alias": "yoghurt",
+          "normalized": "yoghurt",
+          "language": "en"
+        },
+        {
+          "alias": "plain yogurt",
+          "normalized": "plain yogurt",
+          "language": "en"
+        },
+        {
+          "alias": "plain curd",
+          "normalized": "plain curd",
+          "language": "en"
+        },
+        {
+          "alias": "dahi",
+          "normalized": "dahi",
+          "language": "hi"
+        },
+        {
+          "alias": "thayir",
+          "normalized": "thayir",
+          "language": "regional"
+        },
+        {
+          "alias": "perugu",
+          "normalized": "perugu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-hung-curd",
+        "ing-milk",
+        "ing-buttermilk"
+      ],
+      "approvedPoolMentions": 586
+    },
+    {
+      "ingredientId": "ing-curry-leaves",
+      "canonicalName": "Curry Leaves",
+      "normalizedName": "curry leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh curry leaves",
+          "normalized": "fresh curry leaves",
+          "language": "en"
+        },
+        {
+          "alias": "kadi patta",
+          "normalized": "kadi patta",
+          "language": "hi"
+        },
+        {
+          "alias": "curry patta",
+          "normalized": "curry patta",
+          "language": "hi"
+        },
+        {
+          "alias": "karuveppilai",
+          "normalized": "karuveppilai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 1095
+    },
+    {
+      "ingredientId": "ing-custard-powder",
+      "canonicalName": "Custard Powder",
+      "normalizedName": "custard powder",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "vanilla custard powder",
+          "normalized": "vanilla custard powder",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 16
+    },
+    {
+      "ingredientId": "ing-dark-chocolate",
+      "canonicalName": "Dark Chocolate",
+      "normalizedName": "dark chocolate",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chocolate chips",
+          "normalized": "chocolate chips",
+          "language": "en"
+        },
+        {
+          "alias": "dark chocolate chips",
+          "normalized": "dark chocolate chips",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 114
+    },
+    {
+      "ingredientId": "ing-dates",
+      "canonicalName": "Dates",
+      "normalizedName": "dates",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "pitted dates",
+          "normalized": "pitted dates",
+          "language": "en"
+        },
+        {
+          "alias": "medjool dates",
+          "normalized": "medjool dates",
+          "language": "en"
+        },
+        {
+          "alias": "khajoor",
+          "normalized": "khajoor",
+          "language": "hi"
+        },
+        {
+          "alias": "khajur",
+          "normalized": "khajur",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 75
+    },
+    {
+      "ingredientId": "ing-dijon-mustard",
+      "canonicalName": "Dijon Mustard",
+      "normalizedName": "dijon mustard",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "mustard paste",
+          "normalized": "mustard paste",
+          "language": "en"
+        },
+        {
+          "alias": "yellow mustard",
+          "normalized": "yellow mustard",
+          "language": "en"
+        },
+        {
+          "alias": "kasundi",
+          "normalized": "kasundi",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mustard-seeds",
+        "ing-mustard-oil"
+      ],
+      "approvedPoolMentions": 21
+    },
+    {
+      "ingredientId": "ing-dill-leaves",
+      "canonicalName": "Dill Leaves",
+      "normalizedName": "dill leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh dill",
+          "normalized": "fresh dill",
+          "language": "en"
+        },
+        {
+          "alias": "dill",
+          "normalized": "dill",
+          "language": "en"
+        },
+        {
+          "alias": "suva bhaji",
+          "normalized": "suva bhaji",
+          "language": "hi"
+        },
+        {
+          "alias": "soya saag",
+          "normalized": "soya saag",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 50
+    },
+    {
+      "ingredientId": "ing-dried-figs",
+      "canonicalName": "Dried Figs",
+      "normalizedName": "dried figs",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "anjeer",
+          "normalized": "anjeer",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 16
+    },
+    {
+      "ingredientId": "ing-drumstick",
+      "canonicalName": "Drumstick",
+      "normalizedName": "drumstick",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "drumsticks",
+          "normalized": "drumsticks",
+          "language": "en"
+        },
+        {
+          "alias": "moringa pods",
+          "normalized": "moringa pods",
+          "language": "en"
+        },
+        {
+          "alias": "sahjan",
+          "normalized": "sahjan",
+          "language": "hi"
+        },
+        {
+          "alias": "murungakkai",
+          "normalized": "murungakkai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 43
+    },
+    {
+      "ingredientId": "ing-drumstick-leaves",
+      "canonicalName": "Drumstick Leaves",
+      "normalizedName": "drumstick leaves",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "moringa leaves",
+          "normalized": "moringa leaves",
+          "language": "en"
+        },
+        {
+          "alias": "sahjan ke patte",
+          "normalized": "sahjan ke patte",
+          "language": "hi"
+        },
+        {
+          "alias": "murungai keerai",
+          "normalized": "murungai keerai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-drumstick"
+      ],
+      "approvedPoolMentions": 19
+    },
+    {
+      "ingredientId": "ing-egg",
+      "canonicalName": "Egg",
+      "normalizedName": "egg",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "eggs",
+          "normalized": "eggs",
+          "language": "en"
+        },
+        {
+          "alias": "whole eggs",
+          "normalized": "whole eggs",
+          "language": "en"
+        },
+        {
+          "alias": "chicken egg",
+          "normalized": "chicken egg",
+          "language": "en"
+        },
+        {
+          "alias": "anda",
+          "normalized": "anda",
+          "language": "hi"
+        },
+        {
+          "alias": "ande",
+          "normalized": "ande",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 479
+    },
+    {
+      "ingredientId": "ing-egg-white",
+      "canonicalName": "Egg White",
+      "normalizedName": "egg white",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "egg whites",
+          "normalized": "egg whites",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-egg",
+        "ing-egg-yolk"
+      ],
+      "approvedPoolMentions": 31
+    },
+    {
+      "ingredientId": "ing-egg-yolk",
+      "canonicalName": "Egg Yolk",
+      "normalizedName": "egg yolk",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "egg yolks",
+          "normalized": "egg yolks",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-egg",
+        "ing-egg-white"
+      ],
+      "approvedPoolMentions": 19
+    },
+    {
+      "ingredientId": "ing-eggplant",
+      "canonicalName": "Eggplant",
+      "normalizedName": "eggplant",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "brinjal",
+          "normalized": "brinjal",
+          "language": "en"
+        },
+        {
+          "alias": "aubergine",
+          "normalized": "aubergine",
+          "language": "en"
+        },
+        {
+          "alias": "eggplants",
+          "normalized": "eggplants",
+          "language": "en"
+        },
+        {
+          "alias": "brinjals",
+          "normalized": "brinjals",
+          "language": "en"
+        },
+        {
+          "alias": "baingan",
+          "normalized": "baingan",
+          "language": "hi"
+        },
+        {
+          "alias": "baigan",
+          "normalized": "baigan",
+          "language": "hi"
+        },
+        {
+          "alias": "kathirikai",
+          "normalized": "kathirikai",
+          "language": "regional"
+        },
+        {
+          "alias": "vankaya",
+          "normalized": "vankaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 129
+    },
+    {
+      "ingredientId": "ing-elephant-yam",
+      "canonicalName": "Elephant Yam",
+      "normalizedName": "elephant yam",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "yam",
+          "normalized": "yam",
+          "language": "en"
+        },
+        {
+          "alias": "suran",
+          "normalized": "suran",
+          "language": "hi"
+        },
+        {
+          "alias": "jimikand",
+          "normalized": "jimikand",
+          "language": "hi"
+        },
+        {
+          "alias": "senai kizhangu",
+          "normalized": "senai kizhangu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 39
+    },
+    {
+      "ingredientId": "ing-fennel-powder",
+      "canonicalName": "Fennel Powder",
+      "normalizedName": "fennel powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground fennel",
+          "normalized": "ground fennel",
+          "language": "en"
+        },
+        {
+          "alias": "saunf powder",
+          "normalized": "saunf powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-fennel-seeds"
+      ],
+      "approvedPoolMentions": 38
+    },
+    {
+      "ingredientId": "ing-fennel-seeds",
+      "canonicalName": "Fennel Seeds",
+      "normalizedName": "fennel seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "saunf",
+          "normalized": "saunf",
+          "language": "hi"
+        },
+        {
+          "alias": "sombu",
+          "normalized": "sombu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-fennel-powder"
+      ],
+      "approvedPoolMentions": 323
+    },
+    {
+      "ingredientId": "ing-fenugreek-leaves-fresh",
+      "canonicalName": "Fresh Fenugreek Leaves",
+      "normalizedName": "fresh fenugreek leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fenugreek leaves",
+          "normalized": "fenugreek leaves",
+          "language": "en"
+        },
+        {
+          "alias": "methi leaves",
+          "normalized": "methi leaves",
+          "language": "hi"
+        },
+        {
+          "alias": "hari methi",
+          "normalized": "hari methi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-fenugreek-seeds",
+        "ing-kasuri-methi"
+      ],
+      "approvedPoolMentions": 103
+    },
+    {
+      "ingredientId": "ing-fenugreek-seeds",
+      "canonicalName": "Fenugreek Seeds",
+      "normalizedName": "fenugreek seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "methi seeds",
+          "normalized": "methi seeds",
+          "language": "hi"
+        },
+        {
+          "alias": "methi dana",
+          "normalized": "methi dana",
+          "language": "hi"
+        },
+        {
+          "alias": "vendhayam",
+          "normalized": "vendhayam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-fenugreek-leaves-fresh",
+        "ing-kasuri-methi"
+      ],
+      "approvedPoolMentions": 278
+    },
+    {
+      "ingredientId": "ing-feta-cheese",
+      "canonicalName": "Feta Cheese",
+      "normalizedName": "feta cheese",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "feta",
+          "normalized": "feta",
+          "language": "en"
+        },
+        {
+          "alias": "crumbled feta",
+          "normalized": "crumbled feta",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 44
+    },
+    {
+      "ingredientId": "ing-fish",
+      "canonicalName": "Fish",
+      "normalizedName": "fish",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fish fillets",
+          "normalized": "fish fillets",
+          "language": "en"
+        },
+        {
+          "alias": "fish steaks",
+          "normalized": "fish steaks",
+          "language": "en"
+        },
+        {
+          "alias": "machli",
+          "normalized": "machli",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 13
+    },
+    {
+      "ingredientId": "ing-fish-sauce",
+      "canonicalName": "Fish Sauce",
+      "normalizedName": "fish sauce",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [
+        "ing-fish"
+      ],
+      "approvedPoolMentions": 14
+    },
+    {
+      "ingredientId": "ing-flax-seed-powder",
+      "canonicalName": "Flax Seed Powder",
+      "normalizedName": "flax seed powder",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground flaxseed",
+          "normalized": "ground flaxseed",
+          "language": "en"
+        },
+        {
+          "alias": "flaxseed meal",
+          "normalized": "flaxseed meal",
+          "language": "en"
+        },
+        {
+          "alias": "alsi powder",
+          "normalized": "alsi powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 29
+    },
+    {
+      "ingredientId": "ing-foxtail-millet",
+      "canonicalName": "Foxtail Millet",
+      "normalizedName": "foxtail millet",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kangni",
+          "normalized": "kangni",
+          "language": "hi"
+        },
+        {
+          "alias": "thinai",
+          "normalized": "thinai",
+          "language": "regional"
+        },
+        {
+          "alias": "korralu",
+          "normalized": "korralu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 28
+    },
+    {
+      "ingredientId": "ing-fresh-cream",
+      "canonicalName": "Fresh Cream",
+      "normalizedName": "fresh cream",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "heavy cream",
+          "normalized": "heavy cream",
+          "language": "en"
+        },
+        {
+          "alias": "heavy whipping cream",
+          "normalized": "heavy whipping cream",
+          "language": "en"
+        },
+        {
+          "alias": "whipping cream",
+          "normalized": "whipping cream",
+          "language": "en"
+        },
+        {
+          "alias": "cream",
+          "normalized": "cream",
+          "language": "en"
+        },
+        {
+          "alias": "malai",
+          "normalized": "malai",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sour-cream",
+        "ing-cream-cheese"
+      ],
+      "approvedPoolMentions": 314
+    },
+    {
+      "ingredientId": "ing-fruit-salt",
+      "canonicalName": "Fruit Salt",
+      "normalizedName": "fruit salt",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "enos fruit salt",
+          "normalized": "enos fruit salt",
+          "language": "en"
+        },
+        {
+          "alias": "eno fruit salt",
+          "normalized": "eno fruit salt",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-baking-soda",
+        "ing-baking-powder"
+      ],
+      "approvedPoolMentions": 48
+    },
+    {
+      "ingredientId": "ing-garam-masala",
+      "canonicalName": "Garam Masala Powder",
+      "normalizedName": "garam masala powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "garam masala",
+          "normalized": "garam masala",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 770
+    },
+    {
+      "ingredientId": "ing-garlic",
+      "canonicalName": "Garlic",
+      "normalizedName": "garlic",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "garlic cloves",
+          "normalized": "garlic cloves",
+          "language": "en"
+        },
+        {
+          "alias": "fresh garlic",
+          "normalized": "fresh garlic",
+          "language": "en"
+        },
+        {
+          "alias": "lehsun",
+          "normalized": "lehsun",
+          "language": "hi"
+        },
+        {
+          "alias": "lahsun",
+          "normalized": "lahsun",
+          "language": "hi"
+        },
+        {
+          "alias": "poondu",
+          "normalized": "poondu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-garlic-powder"
+      ],
+      "approvedPoolMentions": 1921
+    },
+    {
+      "ingredientId": "ing-garlic-powder",
+      "canonicalName": "Garlic Powder",
+      "normalizedName": "garlic powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lehsun powder",
+          "normalized": "lehsun powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-garlic"
+      ],
+      "approvedPoolMentions": 36
+    },
+    {
+      "ingredientId": "ing-ghee",
+      "canonicalName": "Ghee",
+      "normalizedName": "ghee",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "clarified butter",
+          "normalized": "clarified butter",
+          "language": "en"
+        },
+        {
+          "alias": "desi ghee",
+          "normalized": "desi ghee",
+          "language": "en"
+        },
+        {
+          "alias": "shuddh ghee",
+          "normalized": "shuddh ghee",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-butter"
+      ],
+      "approvedPoolMentions": 961
+    },
+    {
+      "ingredientId": "ing-ginger-fresh",
+      "canonicalName": "Fresh Ginger",
+      "normalizedName": "fresh ginger",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ginger",
+          "normalized": "ginger",
+          "language": "en"
+        },
+        {
+          "alias": "ginger root",
+          "normalized": "ginger root",
+          "language": "en"
+        },
+        {
+          "alias": "adrak",
+          "normalized": "adrak",
+          "language": "hi"
+        },
+        {
+          "alias": "inji",
+          "normalized": "inji",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-ginger-powder"
+      ],
+      "approvedPoolMentions": 1455
+    },
+    {
+      "ingredientId": "ing-ginger-powder",
+      "canonicalName": "Dry Ginger Powder",
+      "normalizedName": "dry ginger powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ginger powder",
+          "normalized": "ginger powder",
+          "language": "en"
+        },
+        {
+          "alias": "ground ginger",
+          "normalized": "ground ginger",
+          "language": "en"
+        },
+        {
+          "alias": "sonth",
+          "normalized": "sonth",
+          "language": "hi"
+        },
+        {
+          "alias": "saunth",
+          "normalized": "saunth",
+          "language": "hi"
+        },
+        {
+          "alias": "adrak powder",
+          "normalized": "adrak powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-ginger-fresh"
+      ],
+      "approvedPoolMentions": 80
+    },
+    {
+      "ingredientId": "ing-goda-masala",
+      "canonicalName": "Goda Masala",
+      "normalizedName": "goda masala",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "maharashtrian goda masala",
+          "normalized": "maharashtrian goda masala",
+          "language": "en"
+        },
+        {
+          "alias": "kala masala",
+          "normalized": "kala masala",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 21
+    },
+    {
+      "ingredientId": "ing-gram-flour",
+      "canonicalName": "Gram Flour",
+      "normalizedName": "gram flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chickpea flour",
+          "normalized": "chickpea flour",
+          "language": "en"
+        },
+        {
+          "alias": "bengal gram flour",
+          "normalized": "bengal gram flour",
+          "language": "en"
+        },
+        {
+          "alias": "besan",
+          "normalized": "besan",
+          "language": "hi"
+        },
+        {
+          "alias": "kadalai maavu",
+          "normalized": "kadalai maavu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-all-purpose-flour",
+        "ing-whole-wheat-flour"
+      ],
+      "approvedPoolMentions": 329
+    },
+    {
+      "ingredientId": "ing-green-beans",
+      "canonicalName": "Green Beans",
+      "normalizedName": "green beans",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "french beans",
+          "normalized": "french beans",
+          "language": "en"
+        },
+        {
+          "alias": "string beans",
+          "normalized": "string beans",
+          "language": "en"
+        },
+        {
+          "alias": "beans",
+          "normalized": "beans",
+          "language": "en"
+        },
+        {
+          "alias": "faras bean",
+          "normalized": "faras bean",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 178
+    },
+    {
+      "ingredientId": "ing-green-chilli",
+      "canonicalName": "Green Chilli",
+      "normalizedName": "green chilli",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "green chillies",
+          "normalized": "green chillies",
+          "language": "en"
+        },
+        {
+          "alias": "green chili",
+          "normalized": "green chili",
+          "language": "en"
+        },
+        {
+          "alias": "green chilies",
+          "normalized": "green chilies",
+          "language": "en"
+        },
+        {
+          "alias": "fresh green chilli",
+          "normalized": "fresh green chilli",
+          "language": "en"
+        },
+        {
+          "alias": "hari mirch",
+          "normalized": "hari mirch",
+          "language": "hi"
+        },
+        {
+          "alias": "hari mirchi",
+          "normalized": "hari mirchi",
+          "language": "hi"
+        },
+        {
+          "alias": "pachai milagai",
+          "normalized": "pachai milagai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-red-chilli-dry",
+        "ing-red-chilli-fresh",
+        "ing-red-chilli-powder",
+        "ing-red-chilli-flakes"
+      ],
+      "approvedPoolMentions": 1878
+    },
+    {
+      "ingredientId": "ing-green-chilli-sauce",
+      "canonicalName": "Green Chilli Sauce",
+      "normalizedName": "green chilli sauce",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "green chilli paste",
+          "normalized": "green chilli paste",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-red-chilli-sauce"
+      ],
+      "approvedPoolMentions": 46
+    },
+    {
+      "ingredientId": "ing-green-chutney",
+      "canonicalName": "Green Chutney",
+      "normalizedName": "green chutney",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "coriander mint chutney",
+          "normalized": "coriander mint chutney",
+          "language": "en"
+        },
+        {
+          "alias": "hari chutney",
+          "normalized": "hari chutney",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 52
+    },
+    {
+      "ingredientId": "ing-green-peas",
+      "canonicalName": "Green Peas",
+      "normalizedName": "green peas",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "peas",
+          "normalized": "peas",
+          "language": "en"
+        },
+        {
+          "alias": "frozen green peas",
+          "normalized": "frozen green peas",
+          "language": "en"
+        },
+        {
+          "alias": "fresh green peas",
+          "normalized": "fresh green peas",
+          "language": "en"
+        },
+        {
+          "alias": "matar",
+          "normalized": "matar",
+          "language": "hi"
+        },
+        {
+          "alias": "hara matar",
+          "normalized": "hara matar",
+          "language": "hi"
+        },
+        {
+          "alias": "pattani",
+          "normalized": "pattani",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 243
+    },
+    {
+      "ingredientId": "ing-hakka-noodles",
+      "canonicalName": "Hakka Noodles",
+      "normalizedName": "hakka noodles",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chowmein noodles",
+          "normalized": "chowmein noodles",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-pasta-spaghetti",
+        "ing-pasta-penne"
+      ],
+      "approvedPoolMentions": 17
+    },
+    {
+      "ingredientId": "ing-honey",
+      "canonicalName": "Honey",
+      "normalizedName": "honey",
+      "categoryId": "cat-sweeteners",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "shahad",
+          "normalized": "shahad",
+          "language": "hi"
+        },
+        {
+          "alias": "shehad",
+          "normalized": "shehad",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 305
+    },
+    {
+      "ingredientId": "ing-horse-gram",
+      "canonicalName": "Horse Gram Dal",
+      "normalizedName": "horse gram dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "horse gram",
+          "normalized": "horse gram",
+          "language": "en"
+        },
+        {
+          "alias": "kulthi dal",
+          "normalized": "kulthi dal",
+          "language": "hi"
+        },
+        {
+          "alias": "kollu",
+          "normalized": "kollu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 26
+    },
+    {
+      "ingredientId": "ing-hung-curd",
+      "canonicalName": "Hung Curd",
+      "normalizedName": "hung curd",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "greek yogurt",
+          "normalized": "greek yogurt",
+          "language": "en"
+        },
+        {
+          "alias": "greek yoghurt",
+          "normalized": "greek yoghurt",
+          "language": "en"
+        },
+        {
+          "alias": "thick curd",
+          "normalized": "thick curd",
+          "language": "en"
+        },
+        {
+          "alias": "chakka dahi",
+          "normalized": "chakka dahi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-curd"
+      ],
+      "approvedPoolMentions": 159
+    },
+    {
+      "ingredientId": "ing-hyacinth-beans",
+      "canonicalName": "Hyacinth Beans",
+      "normalizedName": "hyacinth beans",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "field beans",
+          "normalized": "field beans",
+          "language": "en"
+        },
+        {
+          "alias": "avarekalu",
+          "normalized": "avarekalu",
+          "language": "regional"
+        },
+        {
+          "alias": "lilva beans",
+          "normalized": "lilva beans",
+          "language": "regional"
+        },
+        {
+          "alias": "avarekalu / lilva beans",
+          "normalized": "avarekalu / lilva beans",
+          "language": "regional"
+        },
+        {
+          "alias": "val papdi",
+          "normalized": "val papdi",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-green-beans",
+        "ing-green-peas"
+      ],
+      "approvedPoolMentions": 17
+    },
+    {
+      "ingredientId": "ing-idli-dosa-batter",
+      "canonicalName": "Idli Dosa Batter",
+      "normalizedName": "idli dosa batter",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "idli batter",
+          "normalized": "idli batter",
+          "language": "en"
+        },
+        {
+          "alias": "dosa batter",
+          "normalized": "dosa batter",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 25
+    },
+    {
+      "ingredientId": "ing-idli-rice",
+      "canonicalName": "Idli Rice",
+      "normalizedName": "idli rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "parboiled idli rice",
+          "normalized": "parboiled idli rice",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-rice",
+        "ing-basmati-rice"
+      ],
+      "approvedPoolMentions": 30
+    },
+    {
+      "ingredientId": "ing-italian-seasoning",
+      "canonicalName": "Italian Seasoning",
+      "normalizedName": "italian seasoning",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [],
+      "approvedPoolMentions": 39
+    },
+    {
+      "ingredientId": "ing-ivy-gourd",
+      "canonicalName": "Ivy Gourd",
+      "normalizedName": "ivy gourd",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tindora",
+          "normalized": "tindora",
+          "language": "en"
+        },
+        {
+          "alias": "tendli",
+          "normalized": "tendli",
+          "language": "en"
+        },
+        {
+          "alias": "kundru",
+          "normalized": "kundru",
+          "language": "hi"
+        },
+        {
+          "alias": "kovakkai",
+          "normalized": "kovakkai",
+          "language": "regional"
+        },
+        {
+          "alias": "dondakaya",
+          "normalized": "dondakaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 21
+    },
+    {
+      "ingredientId": "ing-jaggery",
+      "canonicalName": "Jaggery",
+      "normalizedName": "jaggery",
+      "categoryId": "cat-sweeteners",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "gur",
+          "normalized": "gur",
+          "language": "hi"
+        },
+        {
+          "alias": "gud",
+          "normalized": "gud",
+          "language": "hi"
+        },
+        {
+          "alias": "vellam",
+          "normalized": "vellam",
+          "language": "regional"
+        },
+        {
+          "alias": "bellam",
+          "normalized": "bellam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sugar",
+        "ing-palm-sugar"
+      ],
+      "approvedPoolMentions": 420
+    },
+    {
+      "ingredientId": "ing-jalapeno-pickled",
+      "canonicalName": "Pickled Jalapenos",
+      "normalizedName": "pickled jalapenos",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "pickled jalapeno",
+          "normalized": "pickled jalapeno",
+          "language": "en"
+        },
+        {
+          "alias": "jalapenos",
+          "normalized": "jalapenos",
+          "language": "en"
+        },
+        {
+          "alias": "jalapeno",
+          "normalized": "jalapeno",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 50
+    },
+    {
+      "ingredientId": "ing-jowar-flour",
+      "canonicalName": "Jowar Flour",
+      "normalizedName": "jowar flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sorghum flour",
+          "normalized": "sorghum flour",
+          "language": "en"
+        },
+        {
+          "alias": "jowar ka atta",
+          "normalized": "jowar ka atta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 31
+    },
+    {
+      "ingredientId": "ing-kabuli-chana",
+      "canonicalName": "Chickpeas",
+      "normalizedName": "chickpeas",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white chickpeas",
+          "normalized": "white chickpeas",
+          "language": "en"
+        },
+        {
+          "alias": "garbanzo beans",
+          "normalized": "garbanzo beans",
+          "language": "en"
+        },
+        {
+          "alias": "kabuli chana",
+          "normalized": "kabuli chana",
+          "language": "hi"
+        },
+        {
+          "alias": "chole",
+          "normalized": "chole",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-kala-chana",
+        "ing-chana-dal"
+      ],
+      "approvedPoolMentions": 86
+    },
+    {
+      "ingredientId": "ing-kala-chana",
+      "canonicalName": "Black Chickpeas",
+      "normalizedName": "black chickpeas",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "brown chickpeas",
+          "normalized": "brown chickpeas",
+          "language": "en"
+        },
+        {
+          "alias": "bengal gram",
+          "normalized": "bengal gram",
+          "language": "en"
+        },
+        {
+          "alias": "kala chana",
+          "normalized": "kala chana",
+          "language": "hi"
+        },
+        {
+          "alias": "desi chana",
+          "normalized": "desi chana",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-kabuli-chana",
+        "ing-chana-dal"
+      ],
+      "approvedPoolMentions": 54
+    },
+    {
+      "ingredientId": "ing-kashmiri-chilli-powder",
+      "canonicalName": "Kashmiri Red Chilli Powder",
+      "normalizedName": "kashmiri red chilli powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kashmiri chilli powder",
+          "normalized": "kashmiri chilli powder",
+          "language": "en"
+        },
+        {
+          "alias": "kashmiri lal mirch",
+          "normalized": "kashmiri lal mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-red-chilli-powder",
+        "ing-red-chilli-dry"
+      ],
+      "approvedPoolMentions": 155
+    },
+    {
+      "ingredientId": "ing-kashmiri-dry-red-chilli",
+      "canonicalName": "Kashmiri Dry Red Chilli",
+      "normalizedName": "kashmiri dry red chilli",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kashmiri dry red chillies",
+          "normalized": "kashmiri dry red chillies",
+          "language": "en"
+        },
+        {
+          "alias": "kashmiri red chillies",
+          "normalized": "kashmiri red chillies",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-kashmiri-chilli-powder",
+        "ing-red-chilli-dry"
+      ],
+      "approvedPoolMentions": 26
+    },
+    {
+      "ingredientId": "ing-kasuri-methi",
+      "canonicalName": "Kasuri Methi",
+      "normalizedName": "kasuri methi",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dried fenugreek leaves",
+          "normalized": "dried fenugreek leaves",
+          "language": "en"
+        },
+        {
+          "alias": "dry fenugreek leaves",
+          "normalized": "dry fenugreek leaves",
+          "language": "en"
+        },
+        {
+          "alias": "kasoori methi",
+          "normalized": "kasoori methi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-fenugreek-seeds",
+        "ing-fenugreek-leaves-fresh"
+      ],
+      "approvedPoolMentions": 143
+    },
+    {
+      "ingredientId": "ing-khoya",
+      "canonicalName": "Khoya",
+      "normalizedName": "khoya",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "milk solids",
+          "normalized": "milk solids",
+          "language": "en"
+        },
+        {
+          "alias": "mawa",
+          "normalized": "mawa",
+          "language": "hi"
+        },
+        {
+          "alias": "khoa",
+          "normalized": "khoa",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 39
+    },
+    {
+      "ingredientId": "ing-kiwi",
+      "canonicalName": "Kiwi",
+      "normalizedName": "kiwi",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kiwifruit",
+          "normalized": "kiwifruit",
+          "language": "en"
+        },
+        {
+          "alias": "kiwis",
+          "normalized": "kiwis",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 23
+    },
+    {
+      "ingredientId": "ing-kokum",
+      "canonicalName": "Kokum",
+      "normalizedName": "kokum",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dried kokum",
+          "normalized": "dried kokum",
+          "language": "en"
+        },
+        {
+          "alias": "kokum petals",
+          "normalized": "kokum petals",
+          "language": "en"
+        },
+        {
+          "alias": "amsul",
+          "normalized": "amsul",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 35
+    },
+    {
+      "ingredientId": "ing-lemon",
+      "canonicalName": "Lemon",
+      "normalizedName": "lemon",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lemons",
+          "normalized": "lemons",
+          "language": "en"
+        },
+        {
+          "alias": "lime",
+          "normalized": "lime",
+          "language": "en"
+        },
+        {
+          "alias": "lemon wedges",
+          "normalized": "lemon wedges",
+          "language": "en"
+        },
+        {
+          "alias": "nimbu",
+          "normalized": "nimbu",
+          "language": "hi"
+        },
+        {
+          "alias": "neembu",
+          "normalized": "neembu",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-lemon-juice",
+        "ing-lemon-zest"
+      ],
+      "approvedPoolMentions": 203
+    },
+    {
+      "ingredientId": "ing-lemon-juice",
+      "canonicalName": "Lemon Juice",
+      "normalizedName": "lemon juice",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh lemon juice",
+          "normalized": "fresh lemon juice",
+          "language": "en"
+        },
+        {
+          "alias": "lime juice",
+          "normalized": "lime juice",
+          "language": "en"
+        },
+        {
+          "alias": "nimbu ka ras",
+          "normalized": "nimbu ka ras",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-lemon",
+        "ing-lemon-zest"
+      ],
+      "approvedPoolMentions": 758
+    },
+    {
+      "ingredientId": "ing-lemon-zest",
+      "canonicalName": "Lemon Zest",
+      "normalizedName": "lemon zest",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lime zest",
+          "normalized": "lime zest",
+          "language": "en"
+        },
+        {
+          "alias": "grated lemon zest",
+          "normalized": "grated lemon zest",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-lemon",
+        "ing-lemon-juice"
+      ],
+      "approvedPoolMentions": 51
+    },
+    {
+      "ingredientId": "ing-lemongrass",
+      "canonicalName": "Lemongrass",
+      "normalizedName": "lemongrass",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lemongrass stalks",
+          "normalized": "lemongrass stalks",
+          "language": "en"
+        },
+        {
+          "alias": "lemon grass",
+          "normalized": "lemon grass",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 41
+    },
+    {
+      "ingredientId": "ing-lettuce-iceberg",
+      "canonicalName": "Iceberg Lettuce",
+      "normalizedName": "iceberg lettuce",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lettuce",
+          "normalized": "lettuce",
+          "language": "en"
+        },
+        {
+          "alias": "lettuce leaves",
+          "normalized": "lettuce leaves",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 57
+    },
+    {
+      "ingredientId": "ing-mace",
+      "canonicalName": "Mace",
+      "normalizedName": "mace",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "javitri",
+          "normalized": "javitri",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-nutmeg"
+      ],
+      "approvedPoolMentions": 42
+    },
+    {
+      "ingredientId": "ing-maize-flour",
+      "canonicalName": "Maize Flour",
+      "normalizedName": "maize flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "yellow cornmeal",
+          "normalized": "yellow cornmeal",
+          "language": "en"
+        },
+        {
+          "alias": "cornmeal",
+          "normalized": "cornmeal",
+          "language": "en"
+        },
+        {
+          "alias": "makki ka atta",
+          "normalized": "makki ka atta",
+          "language": "hi"
+        },
+        {
+          "alias": "makke ka atta",
+          "normalized": "makke ka atta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-corn-flour"
+      ],
+      "approvedPoolMentions": 25
+    },
+    {
+      "ingredientId": "ing-makhana",
+      "canonicalName": "Fox Nuts",
+      "normalizedName": "fox nuts",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lotus seeds",
+          "normalized": "lotus seeds",
+          "language": "en"
+        },
+        {
+          "alias": "puffed lotus seeds",
+          "normalized": "puffed lotus seeds",
+          "language": "en"
+        },
+        {
+          "alias": "phool makhana",
+          "normalized": "phool makhana",
+          "language": "hi"
+        },
+        {
+          "alias": "makhana",
+          "normalized": "makhana",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-peanut",
+        "ing-almond",
+        "ing-cashew"
+      ],
+      "approvedPoolMentions": 22,
+      "notes": "Botanical lotus seed; not a peanut or tree nut."
+    },
+    {
+      "ingredientId": "ing-mangalorean-cucumber",
+      "canonicalName": "Mangalorean Cucumber",
+      "normalizedName": "mangalorean cucumber",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "madras cucumber",
+          "normalized": "madras cucumber",
+          "language": "en"
+        },
+        {
+          "alias": "southekayi",
+          "normalized": "southekayi",
+          "language": "regional"
+        },
+        {
+          "alias": "dosakaya",
+          "normalized": "dosakaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cucumber"
+      ],
+      "approvedPoolMentions": 14
+    },
+    {
+      "ingredientId": "ing-mango",
+      "canonicalName": "Mango",
+      "normalizedName": "mango",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ripe mango",
+          "normalized": "ripe mango",
+          "language": "en"
+        },
+        {
+          "alias": "mangoes",
+          "normalized": "mangoes",
+          "language": "en"
+        },
+        {
+          "alias": "raw mango",
+          "normalized": "raw mango",
+          "language": "en"
+        },
+        {
+          "alias": "aam",
+          "normalized": "aam",
+          "language": "hi"
+        },
+        {
+          "alias": "kachcha aam",
+          "normalized": "kachcha aam",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-amchur"
+      ],
+      "approvedPoolMentions": 153
+    },
+    {
+      "ingredientId": "ing-mango-pulp",
+      "canonicalName": "Mango Pulp",
+      "normalizedName": "mango pulp",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "mango puree",
+          "normalized": "mango puree",
+          "language": "en"
+        },
+        {
+          "alias": "aam ras",
+          "normalized": "aam ras",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mango"
+      ],
+      "approvedPoolMentions": 18
+    },
+    {
+      "ingredientId": "ing-maple-syrup",
+      "canonicalName": "Maple Syrup",
+      "normalizedName": "maple syrup",
+      "categoryId": "cat-sweeteners",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [],
+      "approvedPoolMentions": 22
+    },
+    {
+      "ingredientId": "ing-masoor-dal",
+      "canonicalName": "Masoor Dal",
+      "normalizedName": "masoor dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "red lentils",
+          "normalized": "red lentils",
+          "language": "en"
+        },
+        {
+          "alias": "pink lentils",
+          "normalized": "pink lentils",
+          "language": "en"
+        },
+        {
+          "alias": "lal masoor dal",
+          "normalized": "lal masoor dal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-toor-dal",
+        "ing-moong-dal-yellow"
+      ],
+      "approvedPoolMentions": 57
+    },
+    {
+      "ingredientId": "ing-mayonnaise",
+      "canonicalName": "Mayonnaise",
+      "normalizedName": "mayonnaise",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "classic mayonnaise",
+          "normalized": "classic mayonnaise",
+          "language": "en"
+        },
+        {
+          "alias": "eggless mayonnaise",
+          "normalized": "eggless mayonnaise",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 34
+    },
+    {
+      "ingredientId": "ing-milk",
+      "canonicalName": "Milk",
+      "normalizedName": "milk",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole milk",
+          "normalized": "whole milk",
+          "language": "en"
+        },
+        {
+          "alias": "full cream milk",
+          "normalized": "full cream milk",
+          "language": "en"
+        },
+        {
+          "alias": "dairy milk",
+          "normalized": "dairy milk",
+          "language": "en"
+        },
+        {
+          "alias": "doodh",
+          "normalized": "doodh",
+          "language": "hi"
+        },
+        {
+          "alias": "dudh",
+          "normalized": "dudh",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-curd",
+        "ing-condensed-milk",
+        "ing-milk-powder",
+        "ing-buttermilk",
+        "ing-coconut-milk"
+      ],
+      "approvedPoolMentions": 662
+    },
+    {
+      "ingredientId": "ing-milk-powder",
+      "canonicalName": "Milk Powder",
+      "normalizedName": "milk powder",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dry milk powder",
+          "normalized": "dry milk powder",
+          "language": "en"
+        },
+        {
+          "alias": "skimmed milk powder",
+          "normalized": "skimmed milk powder",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-milk",
+        "ing-condensed-milk"
+      ],
+      "approvedPoolMentions": 30
+    },
+    {
+      "ingredientId": "ing-mint-leaves",
+      "canonicalName": "Mint Leaves",
+      "normalizedName": "mint leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh mint",
+          "normalized": "fresh mint",
+          "language": "en"
+        },
+        {
+          "alias": "mint",
+          "normalized": "mint",
+          "language": "en"
+        },
+        {
+          "alias": "pudina",
+          "normalized": "pudina",
+          "language": "hi"
+        },
+        {
+          "alias": "pudina patta",
+          "normalized": "pudina patta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 374
+    },
+    {
+      "ingredientId": "ing-moong-dal-green",
+      "canonicalName": "Green Moong Dal",
+      "normalizedName": "green moong dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole green gram",
+          "normalized": "whole green gram",
+          "language": "en"
+        },
+        {
+          "alias": "whole green moong",
+          "normalized": "whole green moong",
+          "language": "en"
+        },
+        {
+          "alias": "mung beans",
+          "normalized": "mung beans",
+          "language": "en"
+        },
+        {
+          "alias": "sabut moong",
+          "normalized": "sabut moong",
+          "language": "hi"
+        },
+        {
+          "alias": "hari moong dal",
+          "normalized": "hari moong dal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-moong-dal-yellow",
+        "ing-moong-sprouts"
+      ],
+      "approvedPoolMentions": 67
+    },
+    {
+      "ingredientId": "ing-moong-dal-yellow",
+      "canonicalName": "Yellow Moong Dal",
+      "normalizedName": "yellow moong dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "split yellow mung dal",
+          "normalized": "split yellow mung dal",
+          "language": "en"
+        },
+        {
+          "alias": "split moong dal",
+          "normalized": "split moong dal",
+          "language": "en"
+        },
+        {
+          "alias": "peeli moong dal",
+          "normalized": "peeli moong dal",
+          "language": "hi"
+        },
+        {
+          "alias": "moong dal",
+          "normalized": "moong dal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-moong-dal-green",
+        "ing-moong-sprouts",
+        "ing-toor-dal"
+      ],
+      "approvedPoolMentions": 131
+    },
+    {
+      "ingredientId": "ing-moong-sprouts",
+      "canonicalName": "Green Moong Sprouts",
+      "normalizedName": "green moong sprouts",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "moong sprouts",
+          "normalized": "moong sprouts",
+          "language": "en"
+        },
+        {
+          "alias": "mung bean sprouts",
+          "normalized": "mung bean sprouts",
+          "language": "en"
+        },
+        {
+          "alias": "sprouted moong",
+          "normalized": "sprouted moong",
+          "language": "en"
+        },
+        {
+          "alias": "ankurit moong",
+          "normalized": "ankurit moong",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-moong-dal-green"
+      ],
+      "approvedPoolMentions": 53
+    },
+    {
+      "ingredientId": "ing-mozzarella-cheese",
+      "canonicalName": "Mozzarella Cheese",
+      "normalizedName": "mozzarella cheese",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "mozzarella",
+          "normalized": "mozzarella",
+          "language": "en"
+        },
+        {
+          "alias": "shredded mozzarella",
+          "normalized": "shredded mozzarella",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-cheddar-cheese",
+        "ing-parmesan-cheese",
+        "ing-feta-cheese",
+        "ing-cream-cheese"
+      ],
+      "approvedPoolMentions": 128
+    },
+    {
+      "ingredientId": "ing-muesli",
+      "canonicalName": "Muesli",
+      "normalizedName": "muesli",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [],
+      "approvedPoolMentions": 23
+    },
+    {
+      "ingredientId": "ing-mushroom-button",
+      "canonicalName": "Button Mushroom",
+      "normalizedName": "button mushroom",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "button mushrooms",
+          "normalized": "button mushrooms",
+          "language": "en"
+        },
+        {
+          "alias": "mushrooms",
+          "normalized": "mushrooms",
+          "language": "en"
+        },
+        {
+          "alias": "mushroom",
+          "normalized": "mushroom",
+          "language": "en"
+        },
+        {
+          "alias": "white mushrooms",
+          "normalized": "white mushrooms",
+          "language": "en"
+        },
+        {
+          "alias": "khumbi",
+          "normalized": "khumbi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 195
+    },
+    {
+      "ingredientId": "ing-mustard-oil",
+      "canonicalName": "Mustard Oil",
+      "normalizedName": "mustard oil",
+      "categoryId": "cat-oils",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sarson ka tel",
+          "normalized": "sarson ka tel",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mustard-seeds",
+        "ing-dijon-mustard"
+      ],
+      "approvedPoolMentions": 240
+    },
+    {
+      "ingredientId": "ing-mustard-seeds",
+      "canonicalName": "Mustard Seeds",
+      "normalizedName": "mustard seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "black mustard seeds",
+          "normalized": "black mustard seeds",
+          "language": "en"
+        },
+        {
+          "alias": "yellow mustard seeds",
+          "normalized": "yellow mustard seeds",
+          "language": "en"
+        },
+        {
+          "alias": "rai",
+          "normalized": "rai",
+          "language": "hi"
+        },
+        {
+          "alias": "sarson ke daane",
+          "normalized": "sarson ke daane",
+          "language": "hi"
+        },
+        {
+          "alias": "kadugu",
+          "normalized": "kadugu",
+          "language": "regional"
+        },
+        {
+          "alias": "aavalu",
+          "normalized": "aavalu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mustard-oil",
+        "ing-dijon-mustard"
+      ],
+      "approvedPoolMentions": 1074
+    },
+    {
+      "ingredientId": "ing-mutton",
+      "canonicalName": "Mutton",
+      "normalizedName": "mutton",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "goat meat",
+          "normalized": "goat meat",
+          "language": "en"
+        },
+        {
+          "alias": "lamb",
+          "normalized": "lamb",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 81
+    },
+    {
+      "ingredientId": "ing-nigella-seeds",
+      "canonicalName": "Nigella Seeds",
+      "normalizedName": "nigella seeds",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "onion nigella seeds",
+          "normalized": "onion nigella seeds",
+          "language": "en"
+        },
+        {
+          "alias": "black cumin",
+          "normalized": "black cumin",
+          "language": "en"
+        },
+        {
+          "alias": "kalonji",
+          "normalized": "kalonji",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 72
+    },
+    {
+      "ingredientId": "ing-nutmeg",
+      "canonicalName": "Nutmeg",
+      "normalizedName": "nutmeg",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole nutmeg",
+          "normalized": "whole nutmeg",
+          "language": "en"
+        },
+        {
+          "alias": "jaiphal",
+          "normalized": "jaiphal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-nutmeg-powder",
+        "ing-mace"
+      ],
+      "approvedPoolMentions": 31
+    },
+    {
+      "ingredientId": "ing-nutmeg-powder",
+      "canonicalName": "Nutmeg Powder",
+      "normalizedName": "nutmeg powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground nutmeg",
+          "normalized": "ground nutmeg",
+          "language": "en"
+        },
+        {
+          "alias": "jaiphal powder",
+          "normalized": "jaiphal powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-nutmeg"
+      ],
+      "approvedPoolMentions": 74
+    },
+    {
+      "ingredientId": "ing-oats",
+      "canonicalName": "Oats",
+      "normalizedName": "oats",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "instant oats",
+          "normalized": "instant oats",
+          "language": "en"
+        },
+        {
+          "alias": "rolled oats",
+          "normalized": "rolled oats",
+          "language": "en"
+        },
+        {
+          "alias": "oatmeal",
+          "normalized": "oatmeal",
+          "language": "en"
+        },
+        {
+          "alias": "quick cooking oats",
+          "normalized": "quick cooking oats",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 150
+    },
+    {
+      "ingredientId": "ing-oats-flour",
+      "canonicalName": "Oats Flour",
+      "normalizedName": "oats flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "oat flour",
+          "normalized": "oat flour",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-oats"
+      ],
+      "approvedPoolMentions": 21
+    },
+    {
+      "ingredientId": "ing-okra",
+      "canonicalName": "Okra",
+      "normalizedName": "okra",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lady finger",
+          "normalized": "lady finger",
+          "language": "en"
+        },
+        {
+          "alias": "ladies finger",
+          "normalized": "ladies finger",
+          "language": "en"
+        },
+        {
+          "alias": "lady's finger",
+          "normalized": "lady's finger",
+          "language": "en"
+        },
+        {
+          "alias": "bhindi",
+          "normalized": "bhindi",
+          "language": "hi"
+        },
+        {
+          "alias": "vendakkai",
+          "normalized": "vendakkai",
+          "language": "regional"
+        },
+        {
+          "alias": "vendaikai",
+          "normalized": "vendaikai",
+          "language": "regional"
+        },
+        {
+          "alias": "bendakaya",
+          "normalized": "bendakaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 58
+    },
+    {
+      "ingredientId": "ing-olive-oil",
+      "canonicalName": "Olive Oil",
+      "normalizedName": "olive oil",
+      "categoryId": "cat-oils",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "extra virgin olive oil",
+          "normalized": "extra virgin olive oil",
+          "language": "en"
+        },
+        {
+          "alias": "figaro pure olive oil",
+          "normalized": "figaro pure olive oil",
+          "language": "en"
+        },
+        {
+          "alias": "pure olive oil",
+          "normalized": "pure olive oil",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 775
+    },
+    {
+      "ingredientId": "ing-olives-black",
+      "canonicalName": "Black Olives",
+      "normalizedName": "black olives",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "black olive",
+          "normalized": "black olive",
+          "language": "en"
+        },
+        {
+          "alias": "pitted black olives",
+          "normalized": "pitted black olives",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 51
+    },
+    {
+      "ingredientId": "ing-onion",
+      "canonicalName": "Onion",
+      "normalizedName": "onion",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "onions",
+          "normalized": "onions",
+          "language": "en"
+        },
+        {
+          "alias": "red onion",
+          "normalized": "red onion",
+          "language": "en"
+        },
+        {
+          "alias": "red onions",
+          "normalized": "red onions",
+          "language": "en"
+        },
+        {
+          "alias": "yellow onion",
+          "normalized": "yellow onion",
+          "language": "en"
+        },
+        {
+          "alias": "white onion",
+          "normalized": "white onion",
+          "language": "en"
+        },
+        {
+          "alias": "pyaz",
+          "normalized": "pyaz",
+          "language": "hi"
+        },
+        {
+          "alias": "pyaaz",
+          "normalized": "pyaaz",
+          "language": "hi"
+        },
+        {
+          "alias": "kanda",
+          "normalized": "kanda",
+          "language": "regional"
+        },
+        {
+          "alias": "vengayam",
+          "normalized": "vengayam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-shallot",
+        "ing-spring-onion"
+      ],
+      "approvedPoolMentions": 2264
+    },
+    {
+      "ingredientId": "ing-orange",
+      "canonicalName": "Orange",
+      "normalizedName": "orange",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "oranges",
+          "normalized": "oranges",
+          "language": "en"
+        },
+        {
+          "alias": "santra",
+          "normalized": "santra",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-orange-juice",
+        "ing-orange-zest"
+      ],
+      "approvedPoolMentions": 35
+    },
+    {
+      "ingredientId": "ing-orange-juice",
+      "canonicalName": "Orange Juice",
+      "normalizedName": "orange juice",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh orange juice",
+          "normalized": "fresh orange juice",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-orange",
+        "ing-orange-zest"
+      ],
+      "approvedPoolMentions": 50
+    },
+    {
+      "ingredientId": "ing-orange-zest",
+      "canonicalName": "Orange Zest",
+      "normalizedName": "orange zest",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "grated orange zest",
+          "normalized": "grated orange zest",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-orange",
+        "ing-orange-juice"
+      ],
+      "approvedPoolMentions": 37
+    },
+    {
+      "ingredientId": "ing-oregano-dried",
+      "canonicalName": "Dried Oregano",
+      "normalizedName": "dried oregano",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "oregano",
+          "normalized": "oregano",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 228
+    },
+    {
+      "ingredientId": "ing-palm-sugar",
+      "canonicalName": "Palm Sugar",
+      "normalizedName": "palm sugar",
+      "categoryId": "cat-sweeteners",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "coconut palm sugar",
+          "normalized": "coconut palm sugar",
+          "language": "en"
+        },
+        {
+          "alias": "karupatti",
+          "normalized": "karupatti",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-jaggery",
+        "ing-sugar"
+      ],
+      "approvedPoolMentions": 22
+    },
+    {
+      "ingredientId": "ing-panch-phoran",
+      "canonicalName": "Panch Phoran Masala",
+      "normalizedName": "panch phoran masala",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "panch phoron",
+          "normalized": "panch phoron",
+          "language": "en"
+        },
+        {
+          "alias": "five spice bengali blend",
+          "normalized": "five spice bengali blend",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 42
+    },
+    {
+      "ingredientId": "ing-paneer",
+      "canonicalName": "Paneer",
+      "normalizedName": "paneer",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "cottage cheese",
+          "normalized": "cottage cheese",
+          "language": "en"
+        },
+        {
+          "alias": "indian cottage cheese",
+          "normalized": "indian cottage cheese",
+          "language": "en"
+        },
+        {
+          "alias": "homemade cottage cheese",
+          "normalized": "homemade cottage cheese",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tofu"
+      ],
+      "approvedPoolMentions": 245
+    },
+    {
+      "ingredientId": "ing-paprika-powder",
+      "canonicalName": "Paprika Powder",
+      "normalizedName": "paprika powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "paprika",
+          "normalized": "paprika",
+          "language": "en"
+        },
+        {
+          "alias": "smoked paprika",
+          "normalized": "smoked paprika",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-red-chilli-powder"
+      ],
+      "approvedPoolMentions": 96
+    },
+    {
+      "ingredientId": "ing-parmesan-cheese",
+      "canonicalName": "Parmesan Cheese",
+      "normalizedName": "parmesan cheese",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "parmesan",
+          "normalized": "parmesan",
+          "language": "en"
+        },
+        {
+          "alias": "grated parmesan",
+          "normalized": "grated parmesan",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-mozzarella-cheese",
+        "ing-cheddar-cheese"
+      ],
+      "approvedPoolMentions": 93
+    },
+    {
+      "ingredientId": "ing-parsley-leaves",
+      "canonicalName": "Parsley Leaves",
+      "normalizedName": "parsley leaves",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh parsley",
+          "normalized": "fresh parsley",
+          "language": "en"
+        },
+        {
+          "alias": "parsley",
+          "normalized": "parsley",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 136
+    },
+    {
+      "ingredientId": "ing-pasta-penne",
+      "canonicalName": "Penne Pasta",
+      "normalizedName": "penne pasta",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "penne",
+          "normalized": "penne",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-pasta-spaghetti"
+      ],
+      "approvedPoolMentions": 25
+    },
+    {
+      "ingredientId": "ing-pasta-spaghetti",
+      "canonicalName": "Spaghetti Pasta",
+      "normalizedName": "spaghetti pasta",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "spaghetti",
+          "normalized": "spaghetti",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-pasta-penne"
+      ],
+      "approvedPoolMentions": 30
+    },
+    {
+      "ingredientId": "ing-pav-bhaji-masala",
+      "canonicalName": "Pav Bhaji Masala",
+      "normalizedName": "pav bhaji masala",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [],
+      "approvedPoolMentions": 22
+    },
+    {
+      "ingredientId": "ing-peanut",
+      "canonicalName": "Peanuts",
+      "normalizedName": "peanuts",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "raw peanuts",
+          "normalized": "raw peanuts",
+          "language": "en"
+        },
+        {
+          "alias": "roasted peanuts",
+          "normalized": "roasted peanuts",
+          "language": "en"
+        },
+        {
+          "alias": "groundnuts",
+          "normalized": "groundnuts",
+          "language": "en"
+        },
+        {
+          "alias": "peanut",
+          "normalized": "peanut",
+          "language": "en"
+        },
+        {
+          "alias": "moongphali",
+          "normalized": "moongphali",
+          "language": "hi"
+        },
+        {
+          "alias": "mungfali",
+          "normalized": "mungfali",
+          "language": "hi"
+        },
+        {
+          "alias": "verkadalai",
+          "normalized": "verkadalai",
+          "language": "regional"
+        },
+        {
+          "alias": "shengdana",
+          "normalized": "shengdana",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-almond",
+        "ing-cashew",
+        "ing-walnut",
+        "ing-pistachio",
+        "ing-peanut-butter"
+      ],
+      "approvedPoolMentions": 261
+    },
+    {
+      "ingredientId": "ing-peanut-butter",
+      "canonicalName": "Peanut Butter",
+      "normalizedName": "peanut butter",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [
+        "ing-peanut",
+        "ing-butter"
+      ],
+      "approvedPoolMentions": 41
+    },
+    {
+      "ingredientId": "ing-pineapple",
+      "canonicalName": "Pineapple",
+      "normalizedName": "pineapple",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh pineapple",
+          "normalized": "fresh pineapple",
+          "language": "en"
+        },
+        {
+          "alias": "ananas",
+          "normalized": "ananas",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 55
+    },
+    {
+      "ingredientId": "ing-pistachio",
+      "canonicalName": "Pistachios",
+      "normalizedName": "pistachios",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "pistachio",
+          "normalized": "pistachio",
+          "language": "en"
+        },
+        {
+          "alias": "pista",
+          "normalized": "pista",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-peanut"
+      ],
+      "approvedPoolMentions": 144
+    },
+    {
+      "ingredientId": "ing-pizza-pasta-sauce",
+      "canonicalName": "Pizza and Pasta Sauce",
+      "normalizedName": "pizza and pasta sauce",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "homemade pizza and pasta sauce",
+          "normalized": "homemade pizza and pasta sauce",
+          "language": "en"
+        },
+        {
+          "alias": "roasted tomato pasta sauce",
+          "normalized": "roasted tomato pasta sauce",
+          "language": "en"
+        },
+        {
+          "alias": "marinara sauce",
+          "normalized": "marinara sauce",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 52
+    },
+    {
+      "ingredientId": "ing-poha",
+      "canonicalName": "Flattened Rice",
+      "normalizedName": "flattened rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "poha",
+          "normalized": "poha",
+          "language": "en"
+        },
+        {
+          "alias": "beaten rice",
+          "normalized": "beaten rice",
+          "language": "en"
+        },
+        {
+          "alias": "thick poha",
+          "normalized": "thick poha",
+          "language": "en"
+        },
+        {
+          "alias": "thin poha",
+          "normalized": "thin poha",
+          "language": "en"
+        },
+        {
+          "alias": "aval",
+          "normalized": "aval",
+          "language": "regional"
+        },
+        {
+          "alias": "atukulu",
+          "normalized": "atukulu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 55
+    },
+    {
+      "ingredientId": "ing-pomegranate",
+      "canonicalName": "Pomegranate",
+      "normalizedName": "pomegranate",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "pomegranate seeds",
+          "normalized": "pomegranate seeds",
+          "language": "en"
+        },
+        {
+          "alias": "fresh pomegranate fruit kernels",
+          "normalized": "fresh pomegranate fruit kernels",
+          "language": "en"
+        },
+        {
+          "alias": "pomegranate arils",
+          "normalized": "pomegranate arils",
+          "language": "en"
+        },
+        {
+          "alias": "anar",
+          "normalized": "anar",
+          "language": "hi"
+        },
+        {
+          "alias": "anaar",
+          "normalized": "anaar",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-anardana-powder"
+      ],
+      "approvedPoolMentions": 38
+    },
+    {
+      "ingredientId": "ing-poppy-seeds",
+      "canonicalName": "Poppy Seeds",
+      "normalizedName": "poppy seeds",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white poppy seeds",
+          "normalized": "white poppy seeds",
+          "language": "en"
+        },
+        {
+          "alias": "khus khus",
+          "normalized": "khus khus",
+          "language": "hi"
+        },
+        {
+          "alias": "khas khas",
+          "normalized": "khas khas",
+          "language": "hi"
+        },
+        {
+          "alias": "posto",
+          "normalized": "posto",
+          "language": "regional"
+        },
+        {
+          "alias": "kasakasa",
+          "normalized": "kasakasa",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 140
+    },
+    {
+      "ingredientId": "ing-potato",
+      "canonicalName": "Potato",
+      "normalizedName": "potato",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "potatoes",
+          "normalized": "potatoes",
+          "language": "en"
+        },
+        {
+          "alias": "baby potatoes",
+          "normalized": "baby potatoes",
+          "language": "en"
+        },
+        {
+          "alias": "baby potato",
+          "normalized": "baby potato",
+          "language": "en"
+        },
+        {
+          "alias": "aloo",
+          "normalized": "aloo",
+          "language": "hi"
+        },
+        {
+          "alias": "alu",
+          "normalized": "alu",
+          "language": "hi"
+        },
+        {
+          "alias": "urulaikizhangu",
+          "normalized": "urulaikizhangu",
+          "language": "regional"
+        },
+        {
+          "alias": "batata",
+          "normalized": "batata",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 555
+    },
+    {
+      "ingredientId": "ing-prawns",
+      "canonicalName": "Prawns",
+      "normalizedName": "prawns",
+      "categoryId": "cat-meat-seafood",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "shrimp",
+          "normalized": "shrimp",
+          "language": "en"
+        },
+        {
+          "alias": "shrimps",
+          "normalized": "shrimps",
+          "language": "en"
+        },
+        {
+          "alias": "prawn",
+          "normalized": "prawn",
+          "language": "en"
+        },
+        {
+          "alias": "jhinga",
+          "normalized": "jhinga",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 67
+    },
+    {
+      "ingredientId": "ing-puffed-rice",
+      "canonicalName": "Puffed Rice",
+      "normalizedName": "puffed rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "murmura",
+          "normalized": "murmura",
+          "language": "hi"
+        },
+        {
+          "alias": "kurmura",
+          "normalized": "kurmura",
+          "language": "regional"
+        },
+        {
+          "alias": "pori",
+          "normalized": "pori",
+          "language": "regional"
+        },
+        {
+          "alias": "mamra",
+          "normalized": "mamra",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-poha",
+        "ing-rice"
+      ],
+      "approvedPoolMentions": 15
+    },
+    {
+      "ingredientId": "ing-pumpkin",
+      "canonicalName": "Pumpkin",
+      "normalizedName": "pumpkin",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "yellow pumpkin",
+          "normalized": "yellow pumpkin",
+          "language": "en"
+        },
+        {
+          "alias": "red pumpkin",
+          "normalized": "red pumpkin",
+          "language": "en"
+        },
+        {
+          "alias": "kaddu",
+          "normalized": "kaddu",
+          "language": "hi"
+        },
+        {
+          "alias": "parangikai",
+          "normalized": "parangikai",
+          "language": "regional"
+        },
+        {
+          "alias": "bhopla",
+          "normalized": "bhopla",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 83
+    },
+    {
+      "ingredientId": "ing-quinoa",
+      "canonicalName": "Quinoa",
+      "normalizedName": "quinoa",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white quinoa",
+          "normalized": "white quinoa",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 35
+    },
+    {
+      "ingredientId": "ing-radish",
+      "canonicalName": "Radish",
+      "normalizedName": "radish",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white radish",
+          "normalized": "white radish",
+          "language": "en"
+        },
+        {
+          "alias": "daikon",
+          "normalized": "daikon",
+          "language": "en"
+        },
+        {
+          "alias": "mooli",
+          "normalized": "mooli",
+          "language": "hi"
+        },
+        {
+          "alias": "mullangi",
+          "normalized": "mullangi",
+          "language": "regional"
+        },
+        {
+          "alias": "mooli/ mullangi",
+          "normalized": "mooli/ mullangi",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 56
+    },
+    {
+      "ingredientId": "ing-ragi-flour",
+      "canonicalName": "Ragi Flour",
+      "normalizedName": "ragi flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "finger millet flour",
+          "normalized": "finger millet flour",
+          "language": "en"
+        },
+        {
+          "alias": "nachni flour",
+          "normalized": "nachni flour",
+          "language": "hi"
+        },
+        {
+          "alias": "nachni ka atta",
+          "normalized": "nachni ka atta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 49
+    },
+    {
+      "ingredientId": "ing-raisins",
+      "canonicalName": "Raisins",
+      "normalizedName": "raisins",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "golden raisins",
+          "normalized": "golden raisins",
+          "language": "en"
+        },
+        {
+          "alias": "sultanas",
+          "normalized": "sultanas",
+          "language": "en"
+        },
+        {
+          "alias": "kishmish",
+          "normalized": "kishmish",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 166
+    },
+    {
+      "ingredientId": "ing-rajma",
+      "canonicalName": "Kidney Beans",
+      "normalizedName": "kidney beans",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "red kidney beans",
+          "normalized": "red kidney beans",
+          "language": "en"
+        },
+        {
+          "alias": "rajma",
+          "normalized": "rajma",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 64
+    },
+    {
+      "ingredientId": "ing-rasam-powder",
+      "canonicalName": "Rasam Powder",
+      "normalizedName": "rasam powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "rasam podi",
+          "normalized": "rasam podi",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sambar-powder"
+      ],
+      "approvedPoolMentions": 20
+    },
+    {
+      "ingredientId": "ing-raw-banana",
+      "canonicalName": "Raw Banana",
+      "normalizedName": "raw banana",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "green banana",
+          "normalized": "green banana",
+          "language": "en"
+        },
+        {
+          "alias": "plantain",
+          "normalized": "plantain",
+          "language": "en"
+        },
+        {
+          "alias": "raw plantain",
+          "normalized": "raw plantain",
+          "language": "en"
+        },
+        {
+          "alias": "kachcha kela",
+          "normalized": "kachcha kela",
+          "language": "hi"
+        },
+        {
+          "alias": "vazhakkai",
+          "normalized": "vazhakkai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-banana-ripe"
+      ],
+      "approvedPoolMentions": 48
+    },
+    {
+      "ingredientId": "ing-raw-jackfruit",
+      "canonicalName": "Raw Jackfruit",
+      "normalizedName": "raw jackfruit",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "jackfruit raw",
+          "normalized": "jackfruit raw",
+          "language": "en"
+        },
+        {
+          "alias": "tender jackfruit",
+          "normalized": "tender jackfruit",
+          "language": "en"
+        },
+        {
+          "alias": "kathal",
+          "normalized": "kathal",
+          "language": "hi"
+        },
+        {
+          "alias": "palakkai",
+          "normalized": "palakkai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 16
+    },
+    {
+      "ingredientId": "ing-raw-papaya",
+      "canonicalName": "Raw Papaya",
+      "normalizedName": "raw papaya",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "green papaya",
+          "normalized": "green papaya",
+          "language": "en"
+        },
+        {
+          "alias": "kachcha papita",
+          "normalized": "kachcha papita",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 22
+    },
+    {
+      "ingredientId": "ing-red-chilli-dry",
+      "canonicalName": "Dry Red Chilli",
+      "normalizedName": "dry red chilli",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dry red chillies",
+          "normalized": "dry red chillies",
+          "language": "en"
+        },
+        {
+          "alias": "dried red chillies",
+          "normalized": "dried red chillies",
+          "language": "en"
+        },
+        {
+          "alias": "dried red chilli",
+          "normalized": "dried red chilli",
+          "language": "en"
+        },
+        {
+          "alias": "byadagi dried chillies",
+          "normalized": "byadagi dried chillies",
+          "language": "en"
+        },
+        {
+          "alias": "whole dry red chillies",
+          "normalized": "whole dry red chillies",
+          "language": "en"
+        },
+        {
+          "alias": "sukhi lal mirch",
+          "normalized": "sukhi lal mirch",
+          "language": "hi"
+        },
+        {
+          "alias": "sabut lal mirch",
+          "normalized": "sabut lal mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-green-chilli",
+        "ing-red-chilli-fresh",
+        "ing-red-chilli-powder",
+        "ing-red-chilli-flakes"
+      ],
+      "approvedPoolMentions": 914
+    },
+    {
+      "ingredientId": "ing-red-chilli-flakes",
+      "canonicalName": "Red Chilli Flakes",
+      "normalizedName": "red chilli flakes",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chilli flakes",
+          "normalized": "chilli flakes",
+          "language": "en"
+        },
+        {
+          "alias": "crushed red pepper",
+          "normalized": "crushed red pepper",
+          "language": "en"
+        },
+        {
+          "alias": "crushed red pepper flakes",
+          "normalized": "crushed red pepper flakes",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-red-chilli-powder",
+        "ing-red-chilli-dry"
+      ],
+      "approvedPoolMentions": 281
+    },
+    {
+      "ingredientId": "ing-red-chilli-fresh",
+      "canonicalName": "Fresh Red Chilli",
+      "normalizedName": "fresh red chilli",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh red chillies",
+          "normalized": "fresh red chillies",
+          "language": "en"
+        },
+        {
+          "alias": "red chilli",
+          "normalized": "red chilli",
+          "language": "en"
+        },
+        {
+          "alias": "red chillies",
+          "normalized": "red chillies",
+          "language": "en"
+        },
+        {
+          "alias": "red chili",
+          "normalized": "red chili",
+          "language": "en"
+        },
+        {
+          "alias": "red chilies",
+          "normalized": "red chilies",
+          "language": "en"
+        },
+        {
+          "alias": "taza lal mirch",
+          "normalized": "taza lal mirch",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-green-chilli",
+        "ing-red-chilli-dry",
+        "ing-red-chilli-powder"
+      ],
+      "approvedPoolMentions": 62
+    },
+    {
+      "ingredientId": "ing-red-chilli-powder",
+      "canonicalName": "Red Chilli Powder",
+      "normalizedName": "red chilli powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "red chili powder",
+          "normalized": "red chili powder",
+          "language": "en"
+        },
+        {
+          "alias": "chilli powder",
+          "normalized": "chilli powder",
+          "language": "en"
+        },
+        {
+          "alias": "cayenne pepper",
+          "normalized": "cayenne pepper",
+          "language": "en"
+        },
+        {
+          "alias": "lal mirch powder",
+          "normalized": "lal mirch powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-kashmiri-chilli-powder",
+        "ing-red-chilli-dry",
+        "ing-red-chilli-flakes",
+        "ing-green-chilli"
+      ],
+      "approvedPoolMentions": 1630
+    },
+    {
+      "ingredientId": "ing-red-chilli-sauce",
+      "canonicalName": "Red Chilli Sauce",
+      "normalizedName": "red chilli sauce",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sweet and spicy red chilli sauce",
+          "normalized": "sweet and spicy red chilli sauce",
+          "language": "en"
+        },
+        {
+          "alias": "tabasco original",
+          "normalized": "tabasco original",
+          "language": "en"
+        },
+        {
+          "alias": "sriracha sauce",
+          "normalized": "sriracha sauce",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-green-chilli-sauce"
+      ],
+      "approvedPoolMentions": 209
+    },
+    {
+      "ingredientId": "ing-red-matta-rice",
+      "canonicalName": "Red Matta Rice",
+      "normalizedName": "red matta rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "kerala matta rice",
+          "normalized": "kerala matta rice",
+          "language": "regional"
+        },
+        {
+          "alias": "palakkadan matta rice",
+          "normalized": "palakkadan matta rice",
+          "language": "regional"
+        },
+        {
+          "alias": "matta rice",
+          "normalized": "matta rice",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-rice",
+        "ing-basmati-rice",
+        "ing-brown-rice"
+      ],
+      "approvedPoolMentions": 14
+    },
+    {
+      "ingredientId": "ing-rice",
+      "canonicalName": "Rice",
+      "normalizedName": "rice",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white rice",
+          "normalized": "white rice",
+          "language": "en"
+        },
+        {
+          "alias": "cooked rice",
+          "normalized": "cooked rice",
+          "language": "en"
+        },
+        {
+          "alias": "raw rice",
+          "normalized": "raw rice",
+          "language": "en"
+        },
+        {
+          "alias": "chawal",
+          "normalized": "chawal",
+          "language": "hi"
+        },
+        {
+          "alias": "arisi",
+          "normalized": "arisi",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-basmati-rice",
+        "ing-brown-rice",
+        "ing-idli-rice",
+        "ing-poha"
+      ],
+      "approvedPoolMentions": 264
+    },
+    {
+      "ingredientId": "ing-rice-flour",
+      "canonicalName": "Rice Flour",
+      "normalizedName": "rice flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chawal ka atta",
+          "normalized": "chawal ka atta",
+          "language": "hi"
+        },
+        {
+          "alias": "arisi maavu",
+          "normalized": "arisi maavu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-rice",
+        "ing-all-purpose-flour"
+      ],
+      "approvedPoolMentions": 188
+    },
+    {
+      "ingredientId": "ing-ricotta-cheese",
+      "canonicalName": "Ricotta Cheese",
+      "normalizedName": "ricotta cheese",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ricotta",
+          "normalized": "ricotta",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-paneer",
+        "ing-cream-cheese"
+      ],
+      "approvedPoolMentions": 16
+    },
+    {
+      "ingredientId": "ing-ridge-gourd",
+      "canonicalName": "Ridge Gourd",
+      "normalizedName": "ridge gourd",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "turai",
+          "normalized": "turai",
+          "language": "hi"
+        },
+        {
+          "alias": "tori",
+          "normalized": "tori",
+          "language": "hi"
+        },
+        {
+          "alias": "dodka",
+          "normalized": "dodka",
+          "language": "hi"
+        },
+        {
+          "alias": "peerkangai",
+          "normalized": "peerkangai",
+          "language": "regional"
+        },
+        {
+          "alias": "beerakaya",
+          "normalized": "beerakaya",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-bottle-gourd",
+        "ing-bitter-gourd"
+      ],
+      "approvedPoolMentions": 25
+    },
+    {
+      "ingredientId": "ing-roasted-gram-dal",
+      "canonicalName": "Roasted Gram Dal",
+      "normalizedName": "roasted gram dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "roasted chana dal",
+          "normalized": "roasted chana dal",
+          "language": "en"
+        },
+        {
+          "alias": "dalia dal",
+          "normalized": "dalia dal",
+          "language": "en"
+        },
+        {
+          "alias": "bhuna chana dal",
+          "normalized": "bhuna chana dal",
+          "language": "hi"
+        },
+        {
+          "alias": "pottukadalai",
+          "normalized": "pottukadalai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-chana-dal"
+      ],
+      "approvedPoolMentions": 35
+    },
+    {
+      "ingredientId": "ing-rock-salt",
+      "canonicalName": "Rock Salt",
+      "normalizedName": "rock salt",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sendha namak",
+          "normalized": "sendha namak",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-salt",
+        "ing-black-salt"
+      ],
+      "approvedPoolMentions": 21
+    },
+    {
+      "ingredientId": "ing-rose-water",
+      "canonicalName": "Rose Water",
+      "normalizedName": "rose water",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "gulab jal",
+          "normalized": "gulab jal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 48
+    },
+    {
+      "ingredientId": "ing-rosemary",
+      "canonicalName": "Rosemary",
+      "normalizedName": "rosemary",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh rosemary",
+          "normalized": "fresh rosemary",
+          "language": "en"
+        },
+        {
+          "alias": "dried rosemary",
+          "normalized": "dried rosemary",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 57
+    },
+    {
+      "ingredientId": "ing-sabudana",
+      "canonicalName": "Tapioca Pearls",
+      "normalizedName": "tapioca pearls",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sago",
+          "normalized": "sago",
+          "language": "en"
+        },
+        {
+          "alias": "sabudana",
+          "normalized": "sabudana",
+          "language": "hi"
+        },
+        {
+          "alias": "javvarisi",
+          "normalized": "javvarisi",
+          "language": "regional"
+        },
+        {
+          "alias": "saggubiyyam",
+          "normalized": "saggubiyyam",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 20
+    },
+    {
+      "ingredientId": "ing-saffron",
+      "canonicalName": "Saffron Strands",
+      "normalizedName": "saffron strands",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "saffron",
+          "normalized": "saffron",
+          "language": "en"
+        },
+        {
+          "alias": "kesar",
+          "normalized": "kesar",
+          "language": "hi"
+        },
+        {
+          "alias": "kungumapoo",
+          "normalized": "kungumapoo",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 180
+    },
+    {
+      "ingredientId": "ing-salt",
+      "canonicalName": "Salt",
+      "normalizedName": "salt",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "table salt",
+          "normalized": "table salt",
+          "language": "en"
+        },
+        {
+          "alias": "cooking salt",
+          "normalized": "cooking salt",
+          "language": "en"
+        },
+        {
+          "alias": "namak",
+          "normalized": "namak",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-black-salt",
+        "ing-rock-salt",
+        "ing-sea-salt"
+      ],
+      "approvedPoolMentions": 4958
+    },
+    {
+      "ingredientId": "ing-sambar-powder",
+      "canonicalName": "Sambar Powder",
+      "normalizedName": "sambar powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sambhar powder",
+          "normalized": "sambhar powder",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 90
+    },
+    {
+      "ingredientId": "ing-sea-salt",
+      "canonicalName": "Sea Salt",
+      "normalizedName": "sea salt",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [
+        "ing-salt"
+      ],
+      "approvedPoolMentions": 23
+    },
+    {
+      "ingredientId": "ing-semolina",
+      "canonicalName": "Semolina",
+      "normalizedName": "semolina",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "bombay rava",
+          "normalized": "bombay rava",
+          "language": "en"
+        },
+        {
+          "alias": "sooji",
+          "normalized": "sooji",
+          "language": "hi"
+        },
+        {
+          "alias": "suji",
+          "normalized": "suji",
+          "language": "hi"
+        },
+        {
+          "alias": "rava",
+          "normalized": "rava",
+          "language": "hi"
+        },
+        {
+          "alias": "rawa",
+          "normalized": "rawa",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 148
+    },
+    {
+      "ingredientId": "ing-sesame-oil",
+      "canonicalName": "Sesame Oil",
+      "normalizedName": "sesame oil",
+      "categoryId": "cat-oils",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "gingelly oil",
+          "normalized": "gingelly oil",
+          "language": "en"
+        },
+        {
+          "alias": "toasted sesame oil",
+          "normalized": "toasted sesame oil",
+          "language": "en"
+        },
+        {
+          "alias": "til ka tel",
+          "normalized": "til ka tel",
+          "language": "hi"
+        },
+        {
+          "alias": "nallennai",
+          "normalized": "nallennai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sesame-seeds"
+      ],
+      "approvedPoolMentions": 204
+    },
+    {
+      "ingredientId": "ing-sesame-seeds",
+      "canonicalName": "Sesame Seeds",
+      "normalizedName": "sesame seeds",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white sesame seeds",
+          "normalized": "white sesame seeds",
+          "language": "en"
+        },
+        {
+          "alias": "black sesame seeds",
+          "normalized": "black sesame seeds",
+          "language": "en"
+        },
+        {
+          "alias": "til",
+          "normalized": "til",
+          "language": "hi"
+        },
+        {
+          "alias": "til seeds",
+          "normalized": "til seeds",
+          "language": "hi"
+        },
+        {
+          "alias": "safed til",
+          "normalized": "safed til",
+          "language": "hi"
+        },
+        {
+          "alias": "ellu",
+          "normalized": "ellu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sesame-oil"
+      ],
+      "approvedPoolMentions": 244
+    },
+    {
+      "ingredientId": "ing-sev",
+      "canonicalName": "Sev",
+      "normalizedName": "sev",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "nylon sev",
+          "normalized": "nylon sev",
+          "language": "en"
+        },
+        {
+          "alias": "besan sev",
+          "normalized": "besan sev",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 34
+    },
+    {
+      "ingredientId": "ing-shallot",
+      "canonicalName": "Shallot",
+      "normalizedName": "shallot",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "shallots",
+          "normalized": "shallots",
+          "language": "en"
+        },
+        {
+          "alias": "pearl onions",
+          "normalized": "pearl onions",
+          "language": "en"
+        },
+        {
+          "alias": "pearl onion",
+          "normalized": "pearl onion",
+          "language": "en"
+        },
+        {
+          "alias": "sambar onions",
+          "normalized": "sambar onions",
+          "language": "en"
+        },
+        {
+          "alias": "sambar onion",
+          "normalized": "sambar onion",
+          "language": "en"
+        },
+        {
+          "alias": "chinna vengayam",
+          "normalized": "chinna vengayam",
+          "language": "regional"
+        },
+        {
+          "alias": "madras onion",
+          "normalized": "madras onion",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-onion",
+        "ing-spring-onion"
+      ],
+      "approvedPoolMentions": 148
+    },
+    {
+      "ingredientId": "ing-sour-cream",
+      "canonicalName": "Sour Cream",
+      "normalizedName": "sour cream",
+      "categoryId": "cat-dairy",
+      "primaryLanguage": "en",
+      "aliases": [],
+      "distinctFrom": [
+        "ing-fresh-cream",
+        "ing-curd"
+      ],
+      "approvedPoolMentions": 28
+    },
+    {
+      "ingredientId": "ing-soy-chunks",
+      "canonicalName": "Soy Chunks",
+      "normalizedName": "soy chunks",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "soya chunks",
+          "normalized": "soya chunks",
+          "language": "en"
+        },
+        {
+          "alias": "textured vegetable protein",
+          "normalized": "textured vegetable protein",
+          "language": "en"
+        },
+        {
+          "alias": "meal maker",
+          "normalized": "meal maker",
+          "language": "en"
+        },
+        {
+          "alias": "soya badi",
+          "normalized": "soya badi",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tofu"
+      ],
+      "approvedPoolMentions": 28
+    },
+    {
+      "ingredientId": "ing-soy-sauce",
+      "canonicalName": "Soy Sauce",
+      "normalizedName": "soy sauce",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dark soy sauce",
+          "normalized": "dark soy sauce",
+          "language": "en"
+        },
+        {
+          "alias": "light soy sauce",
+          "normalized": "light soy sauce",
+          "language": "en"
+        },
+        {
+          "alias": "soya sauce",
+          "normalized": "soya sauce",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 245
+    },
+    {
+      "ingredientId": "ing-spinach",
+      "canonicalName": "Spinach",
+      "normalizedName": "spinach",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "spinach leaves",
+          "normalized": "spinach leaves",
+          "language": "en"
+        },
+        {
+          "alias": "baby spinach",
+          "normalized": "baby spinach",
+          "language": "en"
+        },
+        {
+          "alias": "palak",
+          "normalized": "palak",
+          "language": "hi"
+        },
+        {
+          "alias": "keerai",
+          "normalized": "keerai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 260
+    },
+    {
+      "ingredientId": "ing-spring-onion",
+      "canonicalName": "Spring Onion",
+      "normalizedName": "spring onion",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "spring onions",
+          "normalized": "spring onions",
+          "language": "en"
+        },
+        {
+          "alias": "spring onion greens",
+          "normalized": "spring onion greens",
+          "language": "en"
+        },
+        {
+          "alias": "scallion",
+          "normalized": "scallion",
+          "language": "en"
+        },
+        {
+          "alias": "scallions",
+          "normalized": "scallions",
+          "language": "en"
+        },
+        {
+          "alias": "green onion",
+          "normalized": "green onion",
+          "language": "en"
+        },
+        {
+          "alias": "green onions",
+          "normalized": "green onions",
+          "language": "en"
+        },
+        {
+          "alias": "hara pyaz",
+          "normalized": "hara pyaz",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-onion",
+        "ing-shallot"
+      ],
+      "approvedPoolMentions": 245
+    },
+    {
+      "ingredientId": "ing-star-anise",
+      "canonicalName": "Star Anise",
+      "normalizedName": "star anise",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "chakra phool",
+          "normalized": "chakra phool",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 85
+    },
+    {
+      "ingredientId": "ing-strawberry",
+      "canonicalName": "Strawberry",
+      "normalizedName": "strawberry",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "strawberries",
+          "normalized": "strawberries",
+          "language": "en"
+        },
+        {
+          "alias": "fresh strawberries",
+          "normalized": "fresh strawberries",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 65
+    },
+    {
+      "ingredientId": "ing-sugar",
+      "canonicalName": "Sugar",
+      "normalizedName": "sugar",
+      "categoryId": "cat-sweeteners",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white sugar",
+          "normalized": "white sugar",
+          "language": "en"
+        },
+        {
+          "alias": "granulated sugar",
+          "normalized": "granulated sugar",
+          "language": "en"
+        },
+        {
+          "alias": "caster sugar",
+          "normalized": "caster sugar",
+          "language": "en"
+        },
+        {
+          "alias": "icing sugar",
+          "normalized": "icing sugar",
+          "language": "en"
+        },
+        {
+          "alias": "powdered sugar",
+          "normalized": "powdered sugar",
+          "language": "en"
+        },
+        {
+          "alias": "cheeni",
+          "normalized": "cheeni",
+          "language": "hi"
+        },
+        {
+          "alias": "chini",
+          "normalized": "chini",
+          "language": "hi"
+        },
+        {
+          "alias": "shakkar",
+          "normalized": "shakkar",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-brown-sugar",
+        "ing-jaggery",
+        "ing-palm-sugar"
+      ],
+      "approvedPoolMentions": 1290
+    },
+    {
+      "ingredientId": "ing-sunflower-oil",
+      "canonicalName": "Sunflower Oil",
+      "normalizedName": "sunflower oil",
+      "categoryId": "cat-oils",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "refined sunflower oil",
+          "normalized": "refined sunflower oil",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 2418
+    },
+    {
+      "ingredientId": "ing-sweet-chutney",
+      "canonicalName": "Sweet Tamarind Chutney",
+      "normalizedName": "sweet tamarind chutney",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sweet chutney",
+          "normalized": "sweet chutney",
+          "language": "en"
+        },
+        {
+          "alias": "date tamarind chutney",
+          "normalized": "date tamarind chutney",
+          "language": "en"
+        },
+        {
+          "alias": "meethi chutney",
+          "normalized": "meethi chutney",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 39
+    },
+    {
+      "ingredientId": "ing-sweet-corn",
+      "canonicalName": "Sweet Corn",
+      "normalizedName": "sweet corn",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sweet corn kernels",
+          "normalized": "sweet corn kernels",
+          "language": "en"
+        },
+        {
+          "alias": "corn kernels",
+          "normalized": "corn kernels",
+          "language": "en"
+        },
+        {
+          "alias": "corn",
+          "normalized": "corn",
+          "language": "en"
+        },
+        {
+          "alias": "bhutta",
+          "normalized": "bhutta",
+          "language": "hi"
+        },
+        {
+          "alias": "makka",
+          "normalized": "makka",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-baby-corn",
+        "ing-corn-flour"
+      ],
+      "approvedPoolMentions": 160
+    },
+    {
+      "ingredientId": "ing-sweet-potato",
+      "canonicalName": "Sweet Potato",
+      "normalizedName": "sweet potato",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sweet potatoes",
+          "normalized": "sweet potatoes",
+          "language": "en"
+        },
+        {
+          "alias": "shakarkandi",
+          "normalized": "shakarkandi",
+          "language": "hi"
+        },
+        {
+          "alias": "shakarkand",
+          "normalized": "shakarkand",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-potato"
+      ],
+      "approvedPoolMentions": 74
+    },
+    {
+      "ingredientId": "ing-tahini",
+      "canonicalName": "Tahini",
+      "normalizedName": "tahini",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "sesame paste",
+          "normalized": "sesame paste",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-sesame-seeds",
+        "ing-sesame-oil"
+      ],
+      "approvedPoolMentions": 19
+    },
+    {
+      "ingredientId": "ing-tamarind",
+      "canonicalName": "Tamarind",
+      "normalizedName": "tamarind",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tamarind pulp",
+          "normalized": "tamarind pulp",
+          "language": "en"
+        },
+        {
+          "alias": "imli",
+          "normalized": "imli",
+          "language": "hi"
+        },
+        {
+          "alias": "puli",
+          "normalized": "puli",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tamarind-paste",
+        "ing-tamarind-water"
+      ],
+      "approvedPoolMentions": 173
+    },
+    {
+      "ingredientId": "ing-tamarind-paste",
+      "canonicalName": "Tamarind Paste",
+      "normalizedName": "tamarind paste",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tamarind concentrate",
+          "normalized": "tamarind concentrate",
+          "language": "en"
+        },
+        {
+          "alias": "imli paste",
+          "normalized": "imli paste",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tamarind",
+        "ing-tamarind-water"
+      ],
+      "approvedPoolMentions": 112
+    },
+    {
+      "ingredientId": "ing-tamarind-water",
+      "canonicalName": "Tamarind Water",
+      "normalizedName": "tamarind water",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tamarind extract",
+          "normalized": "tamarind extract",
+          "language": "en"
+        },
+        {
+          "alias": "imli ka pani",
+          "normalized": "imli ka pani",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tamarind",
+        "ing-tamarind-paste"
+      ],
+      "approvedPoolMentions": 124
+    },
+    {
+      "ingredientId": "ing-thyme-dried",
+      "canonicalName": "Dried Thyme",
+      "normalizedName": "dried thyme",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "dried thyme leaves",
+          "normalized": "dried thyme leaves",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-thyme-fresh"
+      ],
+      "approvedPoolMentions": 60
+    },
+    {
+      "ingredientId": "ing-thyme-fresh",
+      "canonicalName": "Fresh Thyme",
+      "normalizedName": "fresh thyme",
+      "categoryId": "cat-herbs-aromatics",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "fresh thyme leaves",
+          "normalized": "fresh thyme leaves",
+          "language": "en"
+        },
+        {
+          "alias": "thyme",
+          "normalized": "thyme",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-thyme-dried"
+      ],
+      "approvedPoolMentions": 42
+    },
+    {
+      "ingredientId": "ing-tofu",
+      "canonicalName": "Tofu",
+      "normalizedName": "tofu",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "firm tofu",
+          "normalized": "firm tofu",
+          "language": "en"
+        },
+        {
+          "alias": "soy paneer",
+          "normalized": "soy paneer",
+          "language": "en"
+        },
+        {
+          "alias": "bean curd",
+          "normalized": "bean curd",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-paneer",
+        "ing-soy-chunks"
+      ],
+      "approvedPoolMentions": 87
+    },
+    {
+      "ingredientId": "ing-tomato",
+      "canonicalName": "Tomato",
+      "normalizedName": "tomato",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tomatoes",
+          "normalized": "tomatoes",
+          "language": "en"
+        },
+        {
+          "alias": "cherry tomatoes",
+          "normalized": "cherry tomatoes",
+          "language": "en"
+        },
+        {
+          "alias": "cherry tomato",
+          "normalized": "cherry tomato",
+          "language": "en"
+        },
+        {
+          "alias": "ripe tomatoes",
+          "normalized": "ripe tomatoes",
+          "language": "en"
+        },
+        {
+          "alias": "tamatar",
+          "normalized": "tamatar",
+          "language": "hi"
+        },
+        {
+          "alias": "thakkali",
+          "normalized": "thakkali",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tomato-puree",
+        "ing-tomato-ketchup"
+      ],
+      "approvedPoolMentions": 1176
+    },
+    {
+      "ingredientId": "ing-tomato-ketchup",
+      "canonicalName": "Tomato Ketchup",
+      "normalizedName": "tomato ketchup",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ketchup",
+          "normalized": "ketchup",
+          "language": "en"
+        },
+        {
+          "alias": "tomato sauce",
+          "normalized": "tomato sauce",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tomato",
+        "ing-tomato-puree"
+      ],
+      "approvedPoolMentions": 72
+    },
+    {
+      "ingredientId": "ing-tomato-puree",
+      "canonicalName": "Tomato Puree",
+      "normalizedName": "tomato puree",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "homemade tomato puree",
+          "normalized": "homemade tomato puree",
+          "language": "en"
+        },
+        {
+          "alias": "canned tomato puree",
+          "normalized": "canned tomato puree",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [
+        "ing-tomato",
+        "ing-tomato-ketchup"
+      ],
+      "approvedPoolMentions": 199
+    },
+    {
+      "ingredientId": "ing-toor-dal",
+      "canonicalName": "Toor Dal",
+      "normalizedName": "toor dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "split pigeon peas",
+          "normalized": "split pigeon peas",
+          "language": "en"
+        },
+        {
+          "alias": "pigeon pea lentils",
+          "normalized": "pigeon pea lentils",
+          "language": "en"
+        },
+        {
+          "alias": "arhar dal",
+          "normalized": "arhar dal",
+          "language": "hi"
+        },
+        {
+          "alias": "tuvar dal",
+          "normalized": "tuvar dal",
+          "language": "hi"
+        },
+        {
+          "alias": "tur dal",
+          "normalized": "tur dal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-moong-dal-yellow",
+        "ing-chana-dal",
+        "ing-urad-dal-white",
+        "ing-masoor-dal"
+      ],
+      "approvedPoolMentions": 173
+    },
+    {
+      "ingredientId": "ing-tortilla",
+      "canonicalName": "Tortillas",
+      "normalizedName": "tortillas",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tortilla",
+          "normalized": "tortilla",
+          "language": "en"
+        },
+        {
+          "alias": "flour tortillas",
+          "normalized": "flour tortillas",
+          "language": "en"
+        },
+        {
+          "alias": "corn tortillas",
+          "normalized": "corn tortillas",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 37
+    },
+    {
+      "ingredientId": "ing-turmeric-powder",
+      "canonicalName": "Turmeric Powder",
+      "normalizedName": "turmeric powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground turmeric",
+          "normalized": "ground turmeric",
+          "language": "en"
+        },
+        {
+          "alias": "turmeric",
+          "normalized": "turmeric",
+          "language": "en"
+        },
+        {
+          "alias": "haldi",
+          "normalized": "haldi",
+          "language": "hi"
+        },
+        {
+          "alias": "haldi powder",
+          "normalized": "haldi powder",
+          "language": "hi"
+        },
+        {
+          "alias": "manjal thool",
+          "normalized": "manjal thool",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 1980
+    },
+    {
+      "ingredientId": "ing-urad-dal-black",
+      "canonicalName": "Black Urad Dal",
+      "normalizedName": "black urad dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "whole black gram",
+          "normalized": "whole black gram",
+          "language": "en"
+        },
+        {
+          "alias": "black gram lentils",
+          "normalized": "black gram lentils",
+          "language": "en"
+        },
+        {
+          "alias": "sabut urad dal",
+          "normalized": "sabut urad dal",
+          "language": "hi"
+        },
+        {
+          "alias": "kali urad dal",
+          "normalized": "kali urad dal",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-urad-dal-white"
+      ],
+      "approvedPoolMentions": 68
+    },
+    {
+      "ingredientId": "ing-urad-dal-white",
+      "canonicalName": "White Urad Dal",
+      "normalizedName": "white urad dal",
+      "categoryId": "cat-legumes-pulses",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "split urad dal",
+          "normalized": "split urad dal",
+          "language": "en"
+        },
+        {
+          "alias": "skinned black gram",
+          "normalized": "skinned black gram",
+          "language": "en"
+        },
+        {
+          "alias": "dhuli urad dal",
+          "normalized": "dhuli urad dal",
+          "language": "hi"
+        },
+        {
+          "alias": "urad dal",
+          "normalized": "urad dal",
+          "language": "hi"
+        },
+        {
+          "alias": "ulutham paruppu",
+          "normalized": "ulutham paruppu",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [
+        "ing-urad-dal-black",
+        "ing-toor-dal",
+        "ing-chana-dal"
+      ],
+      "approvedPoolMentions": 427
+    },
+    {
+      "ingredientId": "ing-vanilla-extract",
+      "canonicalName": "Vanilla Extract",
+      "normalizedName": "vanilla extract",
+      "categoryId": "cat-baking",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "vanilla essence",
+          "normalized": "vanilla essence",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 296
+    },
+    {
+      "ingredientId": "ing-vegetable-stock",
+      "canonicalName": "Vegetable Stock",
+      "normalizedName": "vegetable stock",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "vegetable broth",
+          "normalized": "vegetable broth",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 84
+    },
+    {
+      "ingredientId": "ing-vermicelli",
+      "canonicalName": "Vermicelli",
+      "normalizedName": "vermicelli",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "roasted vermicelli",
+          "normalized": "roasted vermicelli",
+          "language": "en"
+        },
+        {
+          "alias": "seviyan",
+          "normalized": "seviyan",
+          "language": "hi"
+        },
+        {
+          "alias": "semiya",
+          "normalized": "semiya",
+          "language": "regional"
+        },
+        {
+          "alias": "sevai",
+          "normalized": "sevai",
+          "language": "regional"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 18
+    },
+    {
+      "ingredientId": "ing-vinegar",
+      "canonicalName": "Vinegar",
+      "normalizedName": "vinegar",
+      "categoryId": "cat-condiments-sauces",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "white vinegar",
+          "normalized": "white vinegar",
+          "language": "en"
+        },
+        {
+          "alias": "chilli vinegar",
+          "normalized": "chilli vinegar",
+          "language": "en"
+        },
+        {
+          "alias": "apple cider vinegar",
+          "normalized": "apple cider vinegar",
+          "language": "en"
+        },
+        {
+          "alias": "red wine vinaigrette",
+          "normalized": "red wine vinaigrette",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 181
+    },
+    {
+      "ingredientId": "ing-walnut",
+      "canonicalName": "Walnuts",
+      "normalizedName": "walnuts",
+      "categoryId": "cat-nuts-seeds",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "walnut",
+          "normalized": "walnut",
+          "language": "en"
+        },
+        {
+          "alias": "akhrot",
+          "normalized": "akhrot",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-peanut"
+      ],
+      "approvedPoolMentions": 117
+    },
+    {
+      "ingredientId": "ing-water",
+      "canonicalName": "Water",
+      "normalizedName": "water",
+      "categoryId": "cat-liquids",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "lukewarm water",
+          "normalized": "lukewarm water",
+          "language": "en"
+        },
+        {
+          "alias": "chilled water",
+          "normalized": "chilled water",
+          "language": "en"
+        },
+        {
+          "alias": "hot water",
+          "normalized": "hot water",
+          "language": "en"
+        },
+        {
+          "alias": "warm water",
+          "normalized": "warm water",
+          "language": "en"
+        },
+        {
+          "alias": "ice cubes",
+          "normalized": "ice cubes",
+          "language": "en"
+        },
+        {
+          "alias": "pani",
+          "normalized": "pani",
+          "language": "hi"
+        },
+        {
+          "alias": "paani",
+          "normalized": "paani",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 1253
+    },
+    {
+      "ingredientId": "ing-watermelon",
+      "canonicalName": "Watermelon",
+      "normalizedName": "watermelon",
+      "categoryId": "cat-fruits",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "tarbooz",
+          "normalized": "tarbooz",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 23
+    },
+    {
+      "ingredientId": "ing-white-pepper-powder",
+      "canonicalName": "White Pepper Powder",
+      "normalizedName": "white pepper powder",
+      "categoryId": "cat-spices",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "ground white pepper",
+          "normalized": "ground white pepper",
+          "language": "en"
+        },
+        {
+          "alias": "safed mirch powder",
+          "normalized": "safed mirch powder",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-black-pepper-powder"
+      ],
+      "approvedPoolMentions": 24
+    },
+    {
+      "ingredientId": "ing-whole-wheat-flour",
+      "canonicalName": "Whole Wheat Flour",
+      "normalizedName": "whole wheat flour",
+      "categoryId": "cat-grains",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "wheat flour",
+          "normalized": "wheat flour",
+          "language": "en"
+        },
+        {
+          "alias": "chapati flour",
+          "normalized": "chapati flour",
+          "language": "en"
+        },
+        {
+          "alias": "atta",
+          "normalized": "atta",
+          "language": "hi"
+        },
+        {
+          "alias": "gehun ka atta",
+          "normalized": "gehun ka atta",
+          "language": "hi"
+        }
+      ],
+      "distinctFrom": [
+        "ing-all-purpose-flour",
+        "ing-gram-flour",
+        "ing-broken-wheat"
+      ],
+      "approvedPoolMentions": 480
+    },
+    {
+      "ingredientId": "ing-zucchini-green",
+      "canonicalName": "Green Zucchini",
+      "normalizedName": "green zucchini",
+      "categoryId": "cat-vegetables",
+      "primaryLanguage": "en",
+      "aliases": [
+        {
+          "alias": "zucchini",
+          "normalized": "zucchini",
+          "language": "en"
+        },
+        {
+          "alias": "courgette",
+          "normalized": "courgette",
+          "language": "en"
+        }
+      ],
+      "distinctFrom": [],
+      "approvedPoolMentions": 73
+    }
+  ]
+}
