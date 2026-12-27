@@ -1078,4 +1078,315 @@ describe('Cooking Studio V1 Instruction-Driven UI Components (Units 3 & 4)', () 
     expect(onFinishStep).toHaveBeenCalledWith('step-1');
     expect(onRequestSkipStep).toHaveBeenCalledWith('step-1');
   });
+
+  it('CookingStudioPage enforces running-timer confirmation (Issue 2), unfinished-steps confirmation on final step (Issue 1), and combined sequential handling without duplicate dialogs', async () => {
+    const snapshot = buildLegacyV1Snapshot();
+    const finishStepById = vi.fn();
+    const focusStep = vi.fn();
+    const completeCookingSession = vi.fn(async () => true);
+
+    const buildSession = (overrides?: Partial<CookingSessionRecord>): CookingSessionRecord => ({
+      sessionId: 'sess-safeguards',
+      recipeId: snapshot.recipeId,
+      status: 'Active',
+      servings: 4,
+      startedAt: '2026-12-13T10:00:00.000Z',
+      lastUpdatedAt: '2026-12-13T10:01:00.000Z',
+      pausedAt: null,
+      completedAt: null,
+      activeDurationSeconds: 90,
+      taskStates: {
+        'step-1': { taskId: 'step-1', status: 'Ready', completedAt: null, skippedAt: null },
+        'step-2': {
+          taskId: 'step-2',
+          status: 'Completed',
+          completedAt: '2026-12-13T10:00:30.000Z',
+          skippedAt: null,
+        },
+        'step-3': { taskId: 'step-3', status: 'Ready', completedAt: null, skippedAt: null },
+        'step-4': { taskId: 'step-4', status: 'Ready', completedAt: null, skippedAt: null },
+      },
+      timerStates: {
+        'tmr-step-1': {
+          timerId: 'tmr-step-1',
+          taskId: 'step-1',
+          label: 'Saute base',
+          totalDurationSeconds: 300,
+          remainingSeconds: 185,
+          status: 'Running',
+          lastSavedAt: '2026-12-13T10:01:00.000Z',
+          snoozeCount: 0,
+        },
+        'tmr-step-3': {
+          timerId: 'tmr-step-3',
+          taskId: 'step-3',
+          label: 'Toast spices',
+          totalDurationSeconds: 120,
+          remainingSeconds: 75,
+          status: 'Running',
+          lastSavedAt: '2026-12-13T10:01:00.000Z',
+          snoozeCount: 0,
+        },
+      },
+      currentTaskId: 'step-1',
+      recipeSnapshot: snapshot,
+      sessionDataVersion: 1,
+      deletedAt: null,
+      revision: 3,
+      ...overrides,
+    });
+
+    const buildHookResult = (
+      session: CookingSessionRecord,
+    ): useCookingSessionModule.UseCookingSessionResult => ({
+      phase: 'ready',
+      preparedPreview: null,
+      prepCountdownSeconds: 10,
+      session,
+      existingActiveSession: null,
+      corruptedSessionId: null,
+      corruptedIssues: [],
+      invalidSessionReason: null,
+      completedResult: null,
+      ownershipState: 'owner',
+      ownershipNotice: null,
+      isOwner: true,
+      saveState: 'saved',
+      saveErrorMessage: null,
+      timerEngineState: { timers: session.timerStates, anchors: {} },
+      expiredTimers: [],
+      progress: {
+        totalSteps: 4,
+        completedCount: Object.values(session.taskStates).filter((s) => s.status === 'Completed')
+          .length,
+        skippedCount: Object.values(session.taskStates).filter((s) => s.status === 'Skipped')
+          .length,
+        pendingCount: Object.values(session.taskStates).filter(
+          (s) => s.status !== 'Completed' && s.status !== 'Skipped',
+        ).length,
+        completedPercent: 25,
+        skippedPercent: 0,
+        percentComplete: 25,
+        allTerminal: false,
+        canFinishCooking: false,
+        allSkipped: false,
+      },
+      currentStepId: session.currentTaskId,
+      finishConfirmationOpen: false,
+      notificationSettings: null,
+      audioStatus: { isPlaying: false, audioBlocked: false, audioUnavailable: false },
+      browserNotificationPermission: 'granted',
+      sessionNotes: [],
+      isCompleting: false,
+      statusAnnouncement: '',
+      skipPreparation: vi.fn(async () => {}),
+      resumeExistingActiveSession: vi.fn(async () => {}),
+      pauseExistingAndStartNewSession: vi.fn(async () => {}),
+      startFreshSessionFromInvalid: vi.fn(async () => {}),
+      discardCorruptedSessionAndStartFresh: vi.fn(async () => {}),
+      takeOverOwnership: vi.fn(async () => null),
+      focusStep,
+      goToPreviousStep: vi.fn(),
+      goToNextStep: vi.fn(),
+      finishStepById,
+      skipStepById: vi.fn(),
+      undoStepById: vi.fn(),
+      createAndStartStepTimer: vi.fn(),
+      pauseStepTimer: vi.fn(),
+      resumeStepTimer: vi.fn(),
+      cancelStepTimer: vi.fn(),
+      snoozeExpiredTimer: vi.fn(),
+      dismissExpiredTimer: vi.fn(),
+      openFinishConfirmation: vi.fn(),
+      dismissFinishConfirmation: vi.fn(),
+      adjustServings: vi.fn(),
+      pauseSession: vi.fn(async () => {}),
+      resumeSession: vi.fn(async () => {}),
+      exitCooking: vi.fn(async () => '/'),
+      exitWithoutSaving: vi.fn(async () => '/'),
+      retrySave: vi.fn(async () => {}),
+      completeCookingSession,
+      enrichCompletedHistory: vi.fn(async () => true),
+      addSessionNote: vi.fn(async () => null),
+      updateSessionNote: vi.fn(async () => null),
+      deleteSessionNote: vi.fn(async () => null),
+      refreshSessionNotes: vi.fn(async () => {}),
+      unlockAudio: vi.fn(async () => true),
+      optInBrowserNotifications: vi.fn(async () => 'granted' as const),
+    });
+
+    const hookSpy = vi
+      .spyOn(useCookingSessionModule, 'useCookingSession')
+      .mockReturnValue(buildHookResult(buildSession()));
+
+    const { rerender } = render(
+      <MemoryRouter initialEntries={[`/recipes/${snapshot.recipeId}/cook`]}>
+        <CookingStudioPage />
+      </MemoryRouter>,
+    );
+
+    // 1. Issue 2: Step 1 has a running timer -> clicking Finish This Step shows confirmation with remaining time
+    fireEvent.click(screen.getByTestId('finish-step-button'));
+    expect(finishStepById).not.toHaveBeenCalled();
+
+    const timerDialog = screen.getByRole('dialog', { name: 'Timer still running for Step 1' });
+    expect(timerDialog).toHaveTextContent('03:05');
+    expect(timerDialog).toHaveTextContent('Saute base');
+
+    // Cancel closes dialog without mutating step or timer
+    fireEvent.click(within(timerDialog).getByRole('button', { name: 'Cancel' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'Timer still running for Step 1' }),
+    ).not.toBeInTheDocument();
+    expect(finishStepById).not.toHaveBeenCalled();
+
+    // Confirm Finish Step cancels ONLY step-1's running timer
+    fireEvent.click(screen.getByTestId('finish-step-button'));
+    const timerDialog2 = screen.getByRole('dialog', { name: 'Timer still running for Step 1' });
+    fireEvent.click(within(timerDialog2).getByRole('button', { name: 'Finish Step' }));
+    expect(finishStepById).toHaveBeenCalledTimes(1);
+    expect(finishStepById).toHaveBeenCalledWith('step-1', { cancelStepRunningTimers: true });
+
+    // 2. Issue 1: Navigate to final step-4 (no running timer on step-4) while step-1 & step-3 are incomplete
+    finishStepById.mockClear();
+    hookSpy.mockReturnValue(buildHookResult(buildSession({ currentTaskId: 'step-4' })));
+    rerender(
+      <MemoryRouter initialEntries={[`/recipes/${snapshot.recipeId}/cook`]}>
+        <CookingStudioPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('finish-step-button'));
+    expect(finishStepById).not.toHaveBeenCalled();
+    expect(completeCookingSession).not.toHaveBeenCalled();
+
+    const unfinishedDialog = screen.getByRole('dialog', { name: 'Unfinished steps remaining' });
+    expect(within(unfinishedDialog).getByTestId('unfinished-step-item-1')).toHaveTextContent(
+      'Step 1',
+    );
+    expect(within(unfinishedDialog).getByTestId('unfinished-step-item-3')).toHaveTextContent(
+      'Step 3',
+    );
+    expect(
+      within(unfinishedDialog).getByTestId('unfinished-steps-timers-warning'),
+    ).toHaveTextContent(/2 active timers will be stopped/i);
+
+    // Review remaining steps closes dialog and focuses the first incomplete step (step-1)
+    fireEvent.click(
+      within(unfinishedDialog).getByRole('button', { name: 'Review remaining steps' }),
+    );
+    expect(
+      screen.queryByRole('dialog', { name: 'Unfinished steps remaining' }),
+    ).not.toBeInTheDocument();
+    expect(focusStep).toHaveBeenCalledWith('step-1');
+    expect(completeCookingSession).not.toHaveBeenCalled();
+
+    // Reopen and choose "Finish cooking anyway" -> directly completes session with step-4 atomically
+    fireEvent.click(screen.getByTestId('finish-step-button'));
+    const unfinishedDialog2 = screen.getByRole('dialog', { name: 'Unfinished steps remaining' });
+    await act(async () => {
+      fireEvent.click(
+        within(unfinishedDialog2).getByRole('button', { name: 'Finish cooking anyway' }),
+      );
+      await Promise.resolve();
+    });
+    expect(completeCookingSession).toHaveBeenCalledTimes(1);
+    expect(completeCookingSession).toHaveBeenCalledWith({
+      allowIncompleteSteps: true,
+      completeStepId: 'step-4',
+    });
+
+    // 3. Combined Issue 1 + Issue 2: final step-4 ALSO has its own running timer while steps 1 & 3 are incomplete
+    finishStepById.mockClear();
+    completeCookingSession.mockClear();
+    const combinedSession = buildSession({
+      currentTaskId: 'step-4',
+      timerStates: {
+        ...buildSession().timerStates,
+        'tmr-step-4': {
+          timerId: 'tmr-step-4',
+          taskId: 'step-4',
+          label: 'Rest curry',
+          totalDurationSeconds: 180,
+          remainingSeconds: 110,
+          status: 'Running',
+          lastSavedAt: '2026-12-13T10:01:00.000Z',
+          snoozeCount: 0,
+        },
+      },
+    });
+    hookSpy.mockReturnValue(buildHookResult(combinedSession));
+    rerender(
+      <MemoryRouter initialEntries={[`/recipes/${snapshot.recipeId}/cook`]}>
+        <CookingStudioPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('finish-step-button'));
+    // First dialog is strictly Step 4's running timer warning
+    const step4TimerDialog = screen.getByRole('dialog', { name: 'Timer still running for Step 4' });
+    expect(step4TimerDialog).toHaveTextContent('01:50');
+    expect(
+      screen.queryByRole('dialog', { name: 'Unfinished steps remaining' }),
+    ).not.toBeInTheDocument();
+
+    // Confirming Step 4 completes Step 4 + removes ONLY Step 4's timer, then transitions cleanly to Unfinished Steps
+    fireEvent.click(within(step4TimerDialog).getByRole('button', { name: 'Finish Step' }));
+    expect(finishStepById).toHaveBeenCalledWith('step-4', {
+      cancelStepRunningTimers: true,
+      advanceFocus: false,
+      openFinishConfirmationIfReady: false,
+    });
+    const chainedUnfinished = screen.getByRole('dialog', { name: 'Unfinished steps remaining' });
+    await act(async () => {
+      fireEvent.click(
+        within(chainedUnfinished).getByRole('button', { name: 'Finish cooking anyway' }),
+      );
+      await Promise.resolve();
+    });
+    expect(completeCookingSession).toHaveBeenCalledWith({
+      allowIncompleteSteps: true,
+      completeStepId: undefined,
+    });
+
+    // 4. Normal final step when all earlier steps are Completed or Skipped proceeds directly without unfinished-steps dialog
+    finishStepById.mockClear();
+    const allEarlierDone = buildSession({
+      currentTaskId: 'step-4',
+      timerStates: {},
+      taskStates: {
+        'step-1': {
+          taskId: 'step-1',
+          status: 'Completed',
+          completedAt: '2026-12-13T10:00:20.000Z',
+          skippedAt: null,
+        },
+        'step-2': {
+          taskId: 'step-2',
+          status: 'Skipped',
+          completedAt: null,
+          skippedAt: '2026-12-13T10:00:30.000Z',
+        },
+        'step-3': {
+          taskId: 'step-3',
+          status: 'Completed',
+          completedAt: '2026-12-13T10:00:40.000Z',
+          skippedAt: null,
+        },
+        'step-4': { taskId: 'step-4', status: 'Ready', completedAt: null, skippedAt: null },
+      },
+    });
+    hookSpy.mockReturnValue(buildHookResult(allEarlierDone));
+    rerender(
+      <MemoryRouter initialEntries={[`/recipes/${snapshot.recipeId}/cook`]}>
+        <CookingStudioPage />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('finish-step-button'));
+    expect(
+      screen.queryByRole('dialog', { name: 'Unfinished steps remaining' }),
+    ).not.toBeInTheDocument();
+    expect(finishStepById).toHaveBeenCalledWith('step-4');
+  });
 });

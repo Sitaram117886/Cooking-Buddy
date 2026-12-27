@@ -32,6 +32,7 @@ import {
   buildInitialInstructionStates,
   buildPersonalRecipeSnapshot,
   buildRecipeSnapshot,
+  cancelRunningTimersForStep,
   cancelTimer,
   computeInstructionProgress,
   createEmptyTimerEngineState,
@@ -93,6 +94,30 @@ export type OwnershipUiState = 'acquiring' | 'owner' | 'read_only' | 'taking_ove
 
 export type SaveUiState = 'saved' | 'saving' | 'error' | 'conflict';
 
+export interface FinishStepOptions {
+  /** When true, permanently removes ONLY currently running timers linked to `stepId`. */
+  readonly cancelStepRunningTimers?: boolean;
+  /** When false, keeps current focus on `stepId` rather than advancing to another pending step. */
+  readonly advanceFocus?: boolean;
+  /** When false, suppresses auto-opening the standard Finish Cooking confirmation dialog. */
+  readonly openFinishConfirmationIfReady?: boolean;
+}
+
+export interface CompleteCookingSessionParams {
+  readonly personalRating?: number | null;
+  readonly finalNote?: string;
+  /**
+   * When true, permits explicit user-confirmed session completion even if other steps remain
+   * incomplete (still requires at least one completed instruction).
+   */
+  readonly allowIncompleteSteps?: boolean;
+  /**
+   * Optional stepId (e.g., the final step) to mark Completed atomically as part of confirmed
+   * session finalization so no intermediate state mutation occurs before confirmation.
+   */
+  readonly completeStepId?: string;
+}
+
 export interface CookingSessionDependencies {
   sessionsRepo?: typeof cookingSessionsRepository;
   historyRepo?: typeof cookingHistoryRepository;
@@ -151,7 +176,7 @@ export interface UseCookingSessionResult {
   readonly focusStep: (stepId: string) => void;
   readonly goToPreviousStep: () => void;
   readonly goToNextStep: () => void;
-  readonly finishStepById: (stepId: string) => void;
+  readonly finishStepById: (stepId: string, options?: FinishStepOptions) => void;
   readonly skipStepById: (stepId: string) => void;
   readonly undoStepById: (stepId: string) => void;
   // Manual instruction-linked timer actions
@@ -174,10 +199,7 @@ export interface UseCookingSessionResult {
   readonly exitCooking: () => Promise<string>;
   readonly exitWithoutSaving: () => Promise<string>;
   readonly retrySave: () => Promise<void>;
-  readonly completeCookingSession: (params?: {
-    personalRating?: number | null;
-    finalNote?: string;
-  }) => Promise<boolean>;
+  readonly completeCookingSession: (params?: CompleteCookingSessionParams) => Promise<boolean>;
   readonly enrichCompletedHistory: (params: {
     personalRating?: number | null;
     noteContent?: string;
@@ -1251,11 +1273,14 @@ export function useCookingSession(
     }
   }, [focusStep]);
 
-  // Instruction completion, skipping, and undo (never silently cancels timers; never directly finalizes recipe)
+  // Instruction completion, skipping, and undo (cancels ONLY this step's running timers when explicitly confirmed)
   const finishStepById = useCallback(
-    (stepId: string) => {
+    (stepId: string, options?: FinishStepOptions) => {
       const current = sessionRef.current;
       if (!current || ownershipStateRef.current !== 'owner' || current.status !== 'Active') {
+        return;
+      }
+      if (current.taskStates[stepId]?.status === 'Completed') {
         return;
       }
       const steps = current.recipeSnapshot.steps;
@@ -1266,25 +1291,43 @@ export function useCookingSession(
         clock.wallNowIso(),
       );
       const nextProgress = computeInstructionProgress(steps, nextStepStates);
-      const nextPending = getNextPendingStepId(steps, nextStepStates, stepId);
+      const shouldAdvanceFocus = options?.advanceFocus !== false;
+      const nextPending = shouldAdvanceFocus
+        ? getNextPendingStepId(steps, nextStepStates, stepId)
+        : null;
+
+      let nextTimerStates = current.timerStates;
+      let cancelledRunningTimer = false;
+      if (options?.cancelStepRunningTimers) {
+        const prevTimers = timerStateRef.current;
+        const updatedTimers = cancelRunningTimersForStep(prevTimers, stepId);
+        if (updatedTimers !== prevTimers) {
+          cancelledRunningTimer = true;
+          syncTimerState(updatedTimers);
+          nextTimerStates = { ...updatedTimers.timers };
+        }
+      }
 
       syncSessionState({
         ...current,
         taskStates: nextStepStates,
-        currentTaskId: nextPending ?? stepId,
+        timerStates: nextTimerStates,
+        currentTaskId: shouldAdvanceFocus ? (nextPending ?? stepId) : stepId,
       });
 
-      if (nextProgress.canFinishCooking) {
+      if (nextProgress.canFinishCooking && options?.openFinishConfirmationIfReady !== false) {
         setFinishConfirmationOpen(true);
         setStatusAnnouncement(
           'All instructions are done. Confirm if you are ready to finish cooking.',
         );
+      } else if (cancelledRunningTimer) {
+        setStatusAnnouncement('Instruction marked completed and its running timer was cancelled.');
       } else {
         setStatusAnnouncement('Instruction marked completed.');
       }
       enqueueAutosave();
     },
-    [clock, enqueueAutosave, syncSessionState],
+    [clock, enqueueAutosave, syncSessionState, syncTimerState],
   );
 
   const skipStepById = useCallback(
@@ -1593,13 +1636,12 @@ export function useCookingSession(
   }, [clearRetryTimer, flushImmediateSave]);
 
   /**
-   * Exactly-once idempotent session finalization triggered strictly by explicit Finish Cooking
-   * confirmation when `canFinishCooking` is true (all steps terminal, >= 1 completed).
+   * Exactly-once idempotent session finalization triggered strictly by explicit user confirmation.
+   * Requires `canFinishCooking` unless `allowIncompleteSteps` is explicitly set via the unfinished-steps
+   * final confirmation dialog (in which case at least one completed instruction is still required).
    */
   const completeCookingSession = useCallback(
-    async (
-      params: { personalRating?: number | null; finalNote?: string } = {},
-    ): Promise<boolean> => {
+    async (params: CompleteCookingSessionParams = {}): Promise<boolean> => {
       if (completingRef.current) {
         return false;
       }
@@ -1614,11 +1656,22 @@ export function useCookingSession(
         return false;
       }
 
-      const currentProgress = computeInstructionProgress(
+      const preCheckTaskStates = params.completeStepId
+        ? finishInstruction(
+            current.recipeSnapshot.steps,
+            current.taskStates,
+            params.completeStepId,
+            clock.wallNowIso(),
+          )
+        : current.taskStates;
+      const preCheckProgress = computeInstructionProgress(
         current.recipeSnapshot.steps,
-        current.taskStates,
+        preCheckTaskStates,
       );
-      if (!currentProgress.canFinishCooking) {
+      const isEligible = params.allowIncompleteSteps
+        ? preCheckProgress.completedCount >= 1
+        : preCheckProgress.canFinishCooking;
+      if (!isEligible) {
         return false;
       }
 
@@ -1626,15 +1679,6 @@ export function useCookingSession(
       setIsCompleting(true);
 
       try {
-        // Stop/dismiss any remaining active/paused/expired timers cleanly upon confirmed finalization
-        const resolvedTimers = resolveAllTimersOnSessionFinish(timerStateRef.current, clock);
-        syncTimerState(resolvedTimers);
-        syncSessionState({
-          ...current,
-          timerStates: { ...resolvedTimers.timers },
-        });
-        audioServiceRef.current?.stopRepeatingAlert();
-
         // Flush any queued autosave first so expectedRevision is exact
         if (saveInFlightRef.current || pendingSaveRef.current) {
           await drainSaveQueue();
@@ -1648,11 +1692,36 @@ export function useCookingSession(
           return false;
         }
 
+        const completionNow = clock.wallNowIso();
+        const finalTaskStates = params.completeStepId
+          ? finishInstruction(
+              latestBeforeComplete.recipeSnapshot.steps,
+              latestBeforeComplete.taskStates,
+              params.completeStepId,
+              completionNow,
+            )
+          : latestBeforeComplete.taskStates;
+        const finalProgress = computeInstructionProgress(
+          latestBeforeComplete.recipeSnapshot.steps,
+          finalTaskStates,
+        );
+        if (
+          params.allowIncompleteSteps
+            ? finalProgress.completedCount < 1
+            : !finalProgress.canFinishCooking
+        ) {
+          return false;
+        }
+
+        // Stop/dismiss any remaining active/paused/expired timers cleanly upon confirmed finalization
+        const resolvedTimers = resolveAllTimersOnSessionFinish(timerStateRef.current, clock);
+        audioServiceRef.current?.stopRepeatingAlert();
+
         const trimmedNote = (params.finalNote ?? '').trim();
         if (trimmedNote.length > 0) {
           await notesRepo.createNote(
             { sessionId: latestBeforeComplete.sessionId, content: trimmedNote },
-            { now: clock.wallNowIso(), expectedOwner },
+            { now: completionNow, expectedOwner },
           );
         }
 
@@ -1661,13 +1730,14 @@ export function useCookingSession(
           latestBeforeComplete.revision,
           {
             activeDurationSeconds: latestBeforeComplete.activeDurationSeconds,
-            taskStates: latestBeforeComplete.taskStates,
+            taskStates: finalTaskStates,
             timerStates: { ...resolvedTimers.timers },
             personalRating: params.personalRating ?? null,
           },
-          { now: clock.wallNowIso(), expectedOwner },
+          { now: completionNow, expectedOwner },
         );
 
+        syncTimerState(resolvedTimers);
         await lockManagerRef.current?.release();
         notifySameTabCookbookChange();
         if (!mountedRef.current) {

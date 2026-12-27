@@ -5,11 +5,14 @@ import {
   buildInitialInstructionStates,
   computeInstructionProgress,
   finishInstruction,
+  getIncompleteOtherSteps,
   getNextPendingStepId,
   getNextStepId,
   getPreviousStepId,
+  getStepDisplayTitle,
   getStepExcerpt,
   InvalidInstructionSetError,
+  isFinalStep,
   isLegacyTaskShapedSession,
   normalizeSessionToInstructionModel,
   skipInstruction,
@@ -209,5 +212,46 @@ describe('instructionEngine (V1 instruction-driven Cooking Studio)', () => {
     expect(normalized.timerStates['tmr-legacy']?.taskId).toBe('step-2');
     expect(normalized.timerStates['tmr-legacy']?.remainingSeconds).toBe(180);
     expect(normalized.timerStates['tmr-legacy']?.label).toBeTruthy();
+  });
+
+  it('detects final step, lists incomplete other steps (excluding Completed and Skipped), and formats display titles', () => {
+    expect(isFinalStep(TEN_STEPS, 'step-10')).toBe(true);
+    expect(isFinalStep(TEN_STEPS, 'step-1')).toBe(false);
+    expect(isFinalStep([], 'step-1')).toBe(false);
+
+    let states = buildInitialInstructionStates(TEN_STEPS);
+    states = finishInstruction(TEN_STEPS, states, 'step-2', NOW);
+    states = skipInstruction(TEN_STEPS, states, 'step-4', NOW);
+    for (let i = 5; i <= 9; i += 1) {
+      states = finishInstruction(TEN_STEPS, states, `step-${i}`, NOW);
+    }
+
+    // Only step-1 and step-3 remain incomplete when evaluating final step-10
+    const remaining = getIncompleteOtherSteps(TEN_STEPS, states, 'step-10');
+    expect(remaining.map((s) => s.stepId)).toEqual(['step-1', 'step-3']);
+
+    // Once step-1 is completed and step-3 is skipped, zero incomplete other steps remain
+    states = finishInstruction(TEN_STEPS, states, 'step-1', NOW);
+    states = skipInstruction(TEN_STEPS, states, 'step-3', NOW);
+    expect(getIncompleteOtherSteps(TEN_STEPS, states, 'step-10')).toEqual([]);
+
+    // Display title prefers dedicated 1:1 task title and falls back to readable step excerpt
+    expect(
+      getStepDisplayTitle(TEN_STEPS[0]!, [
+        {
+          taskId: 'step-1',
+          title: 'Temper whole spices',
+          stepId: 'step-1',
+          stepIds: ['step-1'],
+          order: 1,
+          dependsOn: [],
+          durationSeconds: null,
+          durationSource: 'unspecified',
+        },
+      ]),
+    ).toBe('Temper whole spices');
+    expect(getStepDisplayTitle(TEN_STEPS[0]!)).toBe(
+      'Instruction step number 1 with cooking guidance.',
+    );
   });
 });

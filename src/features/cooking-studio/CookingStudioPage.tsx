@@ -8,11 +8,14 @@ import { useCookingSession } from '@/hooks/useCookingSession';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useScreenWakeLock } from '@/hooks/useScreenWakeLock';
 import {
+  getIncompleteOtherSteps,
   getNextStepId,
   getPreviousStepId,
+  getRunningTimersForStep,
   getTimerDisplayLabel,
   getVisibleTimersSorted,
   hasExpiredTimerForTask,
+  isFinalStep,
   sortStepsDeterministically,
 } from '@/services/cooking';
 import {
@@ -26,12 +29,14 @@ import {
   InstructionWorkspace,
   PreparationScreen,
   RecipeStepsDrawer,
+  RunningTimerFinishStepDialog,
   SessionCompletedView,
   SessionNotesDrawer,
   SessionRecoveryErrorState,
   SkipTaskDialog,
   TimerAlertStack,
   TimerStepCompletionDialog,
+  UnfinishedStepsFinishDialog,
 } from './components';
 
 export function CookingStudioPage() {
@@ -64,6 +69,17 @@ export function CookingStudioPage() {
     readonly stepId: string;
     readonly stepOrder: number | null;
     readonly timerLabel: string | null;
+  } | null>(null);
+  const [runningTimerFinishPrompt, setRunningTimerFinishPrompt] = useState<{
+    readonly sessionId: string;
+    readonly stepId: string;
+    readonly stepOrder: number;
+  } | null>(null);
+  const [unfinishedStepsPrompt, setUnfinishedStepsPrompt] = useState<{
+    readonly sessionId: string;
+    readonly finalStepId: string;
+    readonly finalStepOrder: number;
+    readonly markFinalStepOnConfirm: boolean;
   } | null>(null);
   const [exitDialogOpen, setExitDialogOpen] = useState(false);
   const [isExitingWithoutSaving, setIsExitingWithoutSaving] = useState(false);
@@ -121,6 +137,51 @@ export function CookingStudioPage() {
       promptStepStatus === 'Skipped')
   ) {
     setTimerCompletePrompt(null);
+  }
+
+  // Clear running-timer finish prompt if ownership, session, step status, or running timers change.
+  const runningTimersForPrompt = useMemo(
+    () =>
+      runningTimerFinishPrompt
+        ? getRunningTimersForStep(studio.timerEngineState.timers, runningTimerFinishPrompt.stepId)
+        : [],
+    [runningTimerFinishPrompt, studio.timerEngineState.timers],
+  );
+  const runningPromptStepStatus = runningTimerFinishPrompt
+    ? studio.session?.taskStates[runningTimerFinishPrompt.stepId]?.status
+    : undefined;
+  if (
+    runningTimerFinishPrompt !== null &&
+    (!studio.isOwner ||
+      studio.session?.status !== 'Active' ||
+      studio.session?.sessionId !== runningTimerFinishPrompt.sessionId ||
+      runningPromptStepStatus === 'Completed' ||
+      runningTimersForPrompt.length === 0)
+  ) {
+    setRunningTimerFinishPrompt(null);
+  }
+
+  // Clear unfinished-steps final prompt if ownership, session, or remaining steps change (while idle).
+  const unfinishedStepsForPrompt = useMemo(
+    () =>
+      unfinishedStepsPrompt && studio.session
+        ? getIncompleteOtherSteps(
+            orderedSteps,
+            studio.session.taskStates,
+            unfinishedStepsPrompt.finalStepId,
+          )
+        : [],
+    [orderedSteps, studio.session, unfinishedStepsPrompt],
+  );
+  if (
+    unfinishedStepsPrompt !== null &&
+    !studio.isCompleting &&
+    (!studio.isOwner ||
+      studio.session?.status !== 'Active' ||
+      studio.session?.sessionId !== unfinishedStepsPrompt.sessionId ||
+      unfinishedStepsForPrompt.length === 0)
+  ) {
+    setUnfinishedStepsPrompt(null);
   }
 
   if (studio.phase === 'loading') {
@@ -255,6 +316,117 @@ export function CookingStudioPage() {
     session.taskStates[timerCompletePrompt.stepId]?.status !== 'Completed' &&
     session.taskStates[timerCompletePrompt.stepId]?.status !== 'Skipped';
 
+  const handleRequestFinishStep = (stepId: string) => {
+    if (!studio.isOwner || session.status !== 'Active' || studio.isCompleting) {
+      return;
+    }
+    if (session.taskStates[stepId]?.status === 'Completed') {
+      return;
+    }
+    const targetStep = orderedSteps.find((s) => s.stepId === stepId);
+    if (!targetStep) {
+      return;
+    }
+
+    // Issue 2 safeguard first: warn before completing a step whose timer is still running
+    const stepRunningTimers = getRunningTimersForStep(studio.timerEngineState.timers, stepId);
+    if (stepRunningTimers.length > 0) {
+      setUnfinishedStepsPrompt(null);
+      setRunningTimerFinishPrompt({
+        sessionId: session.sessionId,
+        stepId,
+        stepOrder: targetStep.order,
+      });
+      return;
+    }
+
+    // Issue 1 safeguard: finishing the final step while earlier steps remain incomplete
+    if (isFinalStep(orderedSteps, stepId)) {
+      const incompleteOthers = getIncompleteOtherSteps(orderedSteps, session.taskStates, stepId);
+      if (incompleteOthers.length > 0) {
+        setUnfinishedStepsPrompt({
+          sessionId: session.sessionId,
+          finalStepId: stepId,
+          finalStepOrder: targetStep.order,
+          markFinalStepOnConfirm: true,
+        });
+        return;
+      }
+    }
+
+    studio.finishStepById(stepId);
+  };
+
+  const handleConfirmRunningTimerFinishStep = () => {
+    if (!runningTimerFinishPrompt) {
+      return;
+    }
+    const { stepId, stepOrder } = runningTimerFinishPrompt;
+    setRunningTimerFinishPrompt(null);
+    if (!studio.isOwner || session.status !== 'Active' || studio.isCompleting) {
+      return;
+    }
+    if (session.taskStates[stepId]?.status === 'Completed') {
+      return;
+    }
+
+    const incompleteOthers = isFinalStep(orderedSteps, stepId)
+      ? getIncompleteOtherSteps(orderedSteps, session.taskStates, stepId)
+      : [];
+
+    if (incompleteOthers.length > 0) {
+      // Complete this final step and cancel ONLY its running timer(s), keep focus here,
+      // and immediately present the unfinished-steps confirmation without duplicate dialogs.
+      studio.finishStepById(stepId, {
+        cancelStepRunningTimers: true,
+        advanceFocus: false,
+        openFinishConfirmationIfReady: false,
+      });
+      setUnfinishedStepsPrompt({
+        sessionId: session.sessionId,
+        finalStepId: stepId,
+        finalStepOrder: stepOrder,
+        markFinalStepOnConfirm: false,
+      });
+      return;
+    }
+
+    studio.finishStepById(stepId, { cancelStepRunningTimers: true });
+  };
+
+  const handleReviewRemainingSteps = () => {
+    if (studio.isCompleting) {
+      return;
+    }
+    const firstIncomplete = unfinishedStepsForPrompt[0];
+    setUnfinishedStepsPrompt(null);
+    if (firstIncomplete) {
+      studio.focusStep(firstIncomplete.stepId);
+    }
+  };
+
+  const handleJumpToIncompleteStep = (stepId: string) => {
+    if (studio.isCompleting) {
+      return;
+    }
+    setUnfinishedStepsPrompt(null);
+    studio.focusStep(stepId);
+  };
+
+  const handleConfirmFinishWithUnfinishedSteps = async () => {
+    if (!unfinishedStepsPrompt || studio.isCompleting) {
+      return;
+    }
+    const { finalStepId, markFinalStepOnConfirm } = unfinishedStepsPrompt;
+    const ok = await studio.completeCookingSession({
+      allowIncompleteSteps: true,
+      completeStepId: markFinalStepOnConfirm ? finalStepId : undefined,
+    });
+    if (ok) {
+      setUnfinishedStepsPrompt(null);
+    }
+  };
+
   const handleConfirmTimerStepComplete = () => {
     if (!timerCompletePrompt) {
       return;
@@ -270,7 +442,7 @@ export function CookingStudioPage() {
     ) {
       return;
     }
-    studio.finishStepById(targetStepId);
+    handleRequestFinishStep(targetStepId);
   };
 
   const finishConfirmDescription = (() => {
@@ -391,7 +563,7 @@ export function CookingStudioPage() {
           isOwner={studio.isOwner}
           canGoPrevious={canGoPrevious}
           canGoNext={canGoNext}
-          onFinishStep={studio.finishStepById}
+          onFinishStep={handleRequestFinishStep}
           onRequestSkipStep={(stepId) => setSkipTargetStepId(stepId)}
           onUndoStep={studio.undoStepById}
           onCreateAndStartTimer={studio.createAndStartStepTimer}
@@ -475,6 +647,34 @@ export function CookingStudioPage() {
         timerLabel={timerCompletePrompt?.timerLabel ?? null}
         onNotYet={() => setTimerCompletePrompt(null)}
         onConfirmComplete={handleConfirmTimerStepComplete}
+      />
+
+      {/* Running-Timer Step-Completion Safeguard (Issue 2) */}
+      <RunningTimerFinishStepDialog
+        isOpen={runningTimerFinishPrompt !== null && runningTimersForPrompt.length > 0}
+        stepOrder={runningTimerFinishPrompt?.stepOrder ?? null}
+        steps={orderedSteps}
+        runningTimers={runningTimersForPrompt}
+        onCancel={() => setRunningTimerFinishPrompt(null)}
+        onConfirmFinishStep={handleConfirmRunningTimerFinishStep}
+      />
+
+      {/* Unfinished-Steps Final-Step Completion Safeguard (Issue 1) */}
+      <UnfinishedStepsFinishDialog
+        isOpen={
+          unfinishedStepsPrompt !== null &&
+          (unfinishedStepsForPrompt.length > 0 || studio.isCompleting)
+        }
+        finalStepOrder={unfinishedStepsPrompt?.finalStepOrder ?? null}
+        incompleteSteps={unfinishedStepsForPrompt}
+        tasks={session.recipeSnapshot.tasks}
+        timerStates={studio.timerEngineState.timers}
+        totalActiveTimersCount={visibleTimers.length}
+        isCompleting={studio.isCompleting}
+        onDismiss={() => setUnfinishedStepsPrompt(null)}
+        onReviewRemaining={handleReviewRemainingSteps}
+        onJumpToStep={handleJumpToIncompleteStep}
+        onConfirmFinishAnyway={() => void handleConfirmFinishWithUnfinishedSteps()}
       />
 
       {/* Mandatory Final Recipe Completion Confirmation ("Are you ready to finish cooking?") */}

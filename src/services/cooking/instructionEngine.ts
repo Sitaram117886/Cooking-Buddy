@@ -2,6 +2,7 @@ import type {
   CookingSessionRecord,
   IsoTimestamp,
   SnapshotStep,
+  SnapshotTask,
   TaskStateRecord,
   TimerStateRecord,
 } from '@/database/types';
@@ -285,6 +286,55 @@ export function getNextPendingStepId(
     }
   }
   return null;
+}
+
+/** Returns true when `stepId` is the final instruction in deterministic step order. */
+export function isFinalStep(steps: readonly SnapshotStep[], stepId: string | null): boolean {
+  if (!stepId || steps.length === 0) {
+    return false;
+  }
+  const ordered = sortStepsDeterministically(steps);
+  return ordered[ordered.length - 1]?.stepId === stepId;
+}
+
+/**
+ * Returns all incomplete (neither Completed nor Skipped) instructions in deterministic order,
+ * excluding `excludeStepId` (e.g., the final step currently being completed).
+ */
+export function getIncompleteOtherSteps(
+  steps: readonly SnapshotStep[],
+  states: Readonly<Record<string, TaskStateRecord>>,
+  excludeStepId: string,
+): SnapshotStep[] {
+  const ordered = sortStepsDeterministically(steps);
+  return ordered.filter((step) => {
+    if (step.stepId === excludeStepId) {
+      return false;
+    }
+    const status = states[step.stepId]?.status;
+    return status !== 'Completed' && status !== 'Skipped';
+  });
+}
+
+/**
+ * Returns a concise display title for a step, preferring a dedicated 1:1 task title if present
+ * and falling back to a readable instruction excerpt.
+ */
+export function getStepDisplayTitle(
+  step: SnapshotStep,
+  tasks?: readonly SnapshotTask[],
+  maxLength = 72,
+): string {
+  if (tasks && tasks.length > 0) {
+    const matchingTask = tasks.find((task) => {
+      const owned = task.stepIds && task.stepIds.length > 0 ? task.stepIds : [task.stepId];
+      return owned.length === 1 && owned[0] === step.stepId && Boolean(task.title?.trim());
+    });
+    if (matchingTask?.title?.trim()) {
+      return matchingTask.title.trim();
+    }
+  }
+  return getStepExcerpt(step, maxLength);
 }
 
 /** Returns a concise readable excerpt of an instruction for timer captions and labels. */

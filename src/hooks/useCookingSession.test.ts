@@ -464,4 +464,132 @@ describe('useCookingSession (V1 instruction-driven workflow, manual timers, conf
     expect(await db.recentlyDeleted.count()).toBeGreaterThanOrEqual(2);
     unmount();
   });
+
+  it('cancels ONLY the completed step running timer on confirmed finish, preserves concurrent timers for other steps, persists to IndexedDB, and supports explicit completion with unfinished steps', async () => {
+    const snapshot = buildLegacyV1Snapshot();
+    const seeded = await sessionsRepo.startSession(
+      { recipeId: snapshot.recipeId, servings: 4, recipeSnapshot: snapshot },
+      { now: clock.wallNowIso() },
+    );
+
+    const params = new URLSearchParams(`sessionId=${seeded.sessionId}`);
+    const { result, unmount } = renderHook(() =>
+      useCookingSession(snapshot.recipeId, params, {
+        sessionsRepo,
+        historyRepo,
+        notesRepo,
+        settingsRepo,
+        clock,
+        createLockManager: makeLockManager,
+        createAudioService: () => new TimerAudioService(() => null),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.phase).toBe('ready');
+    });
+
+    // Start concurrent timers on step-1, step-2, and step-3
+    act(() => {
+      result.current.createAndStartStepTimer('step-1', 180, 'Saute onions');
+      result.current.createAndStartStepTimer('step-2', 240, 'Simmer gravy');
+      result.current.createAndStartStepTimer('step-3', 300, 'Toast spices');
+    });
+
+    const timersByStep = Object.values(result.current.timerEngineState.timers);
+    const step1Timer = timersByStep.find((t) => t.taskId === 'step-1')!;
+    const step2Timer = timersByStep.find((t) => t.taskId === 'step-2')!;
+    const step3Timer = timersByStep.find((t) => t.taskId === 'step-3')!;
+
+    // Confirming Finish Step on step-2 with cancelStepRunningTimers removes ONLY step-2's timer
+    act(() => {
+      result.current.finishStepById('step-2', { cancelStepRunningTimers: true });
+    });
+
+    expect(result.current.session?.taskStates['step-2']?.status).toBe('Completed');
+    expect(result.current.timerEngineState.timers[step2Timer.timerId]).toBeUndefined();
+    expect(result.current.timerEngineState.timers[step1Timer.timerId]?.status).toBe('Running');
+    expect(result.current.timerEngineState.timers[step3Timer.timerId]?.status).toBe('Running');
+
+    // Wait for IndexedDB autosave and verify persisted state matches (step-2 completed, timer removed, others intact)
+    await waitFor(async () => {
+      const persisted = await sessionsRepo.getById(seeded.sessionId);
+      expect(persisted?.taskStates['step-2']?.status).toBe('Completed');
+      expect(persisted?.timerStates[step2Timer.timerId]).toBeUndefined();
+      expect(persisted?.timerStates[step1Timer.timerId]?.status).toBe('Running');
+      expect(persisted?.timerStates[step3Timer.timerId]?.status).toBe('Running');
+    });
+
+    // Standard completeCookingSession WITHOUT allowIncompleteSteps refuses while steps 1, 3, 4 are incomplete
+    let blockedResult = true;
+    await act(async () => {
+      blockedResult = await result.current.completeCookingSession();
+    });
+    expect(blockedResult).toBe(false);
+    expect(result.current.phase).toBe('ready');
+
+    // Explicit "Finish cooking anyway" from final step-4 completes step-4, resolves all timers,
+    // and persists exactly one history row even under duplicate concurrent calls
+    let concurrentResults: boolean[] = [];
+    await act(async () => {
+      concurrentResults = await Promise.all([
+        result.current.completeCookingSession({
+          allowIncompleteSteps: true,
+          completeStepId: 'step-4',
+        }),
+        result.current.completeCookingSession({
+          allowIncompleteSteps: true,
+          completeStepId: 'step-4',
+        }),
+      ]);
+    });
+
+    expect(concurrentResults.filter(Boolean)).toHaveLength(1);
+    expect(result.current.phase).toBe('completed');
+    expect(await db.cookingHistory.count()).toBe(1);
+
+    const completedPersisted = await sessionsRepo.getById(seeded.sessionId);
+    expect(completedPersisted?.status).toBe('Completed');
+    expect(completedPersisted?.taskStates['step-2']?.status).toBe('Completed');
+    expect(completedPersisted?.taskStates['step-4']?.status).toBe('Completed');
+    expect(completedPersisted?.taskStates['step-1']?.status).toBe('Ready');
+    expect(completedPersisted?.taskStates['step-3']?.status).toBe('Ready');
+    expect(completedPersisted?.timerStates[step1Timer.timerId]?.status).toBe('Dismissed');
+    expect(completedPersisted?.timerStates[step3Timer.timerId]?.status).toBe('Dismissed');
+    unmount();
+  });
+
+  it('refuses allowIncompleteSteps completion if zero instructions would be completed', async () => {
+    const snapshot = buildLegacyV1Snapshot();
+    const seeded = await sessionsRepo.startSession(
+      { recipeId: snapshot.recipeId, servings: 4, recipeSnapshot: snapshot },
+      { now: clock.wallNowIso() },
+    );
+
+    const params = new URLSearchParams(`sessionId=${seeded.sessionId}`);
+    const { result, unmount } = renderHook(() =>
+      useCookingSession(snapshot.recipeId, params, {
+        sessionsRepo,
+        historyRepo,
+        notesRepo,
+        settingsRepo,
+        clock,
+        createLockManager: makeLockManager,
+        createAudioService: () => new TimerAudioService(() => null),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(result.current.phase).toBe('ready');
+    });
+
+    let completed = true;
+    await act(async () => {
+      completed = await result.current.completeCookingSession({ allowIncompleteSteps: true });
+    });
+    expect(completed).toBe(false);
+    expect(result.current.phase).toBe('ready');
+    expect(await db.cookingHistory.count()).toBe(0);
+    unmount();
+  });
 });

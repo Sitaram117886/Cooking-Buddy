@@ -185,6 +185,7 @@ export function SessionCompletedView({
             <Badge tone="green">
               {progress.completedCount} completed
               {progress.skippedCount > 0 ? ` · ${progress.skippedCount} skipped` : ''}
+              {progress.pendingCount > 0 ? ` · ${progress.pendingCount} unfinished` : ''}
             </Badge>
             <Badge tone="neutral">
               Active time: {formatTimerDuration(history.activeDurationSeconds)}

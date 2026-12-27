@@ -328,6 +328,29 @@ export function hasExpiredTimerForTask(
   );
 }
 
+/** Returns all currently `Running` timers linked to `stepId`, sorted by shortest remaining first. */
+export function getRunningTimersForStep(
+  timers: Readonly<Record<string, TimerStateRecord>>,
+  stepId: string,
+): TimerStateRecord[] {
+  return Object.values(timers)
+    .filter((timer) => timer.taskId === stepId && timer.status === 'Running')
+    .sort((a, b) => {
+      if (a.remainingSeconds !== b.remainingSeconds) {
+        return a.remainingSeconds - b.remainingSeconds;
+      }
+      return a.lastSavedAt.localeCompare(b.lastSavedAt) || a.timerId.localeCompare(b.timerId);
+    });
+}
+
+/** Returns all visible (non-dismissed) timers linked to `stepId` in deterministic priority order. */
+export function getVisibleTimersForStep(
+  timers: Readonly<Record<string, TimerStateRecord>>,
+  stepId: string,
+): TimerStateRecord[] {
+  return getVisibleTimersSorted(timers).filter((timer) => timer.taskId === stepId);
+}
+
 /** Returns true if any timer linked to `stepId` is currently `Running`, `Paused`, or `Expired`. */
 export function hasActiveTimerForStep(
   timers: Readonly<Record<string, TimerStateRecord>>,
@@ -377,6 +400,34 @@ export function resetTimer(
     },
     anchors: nextAnchors,
   };
+}
+
+/**
+ * Permanently removes ONLY `Running` timers linked to `stepId`, preserving every timer belonging
+ * to other steps as well as non-running timers.
+ */
+export function cancelRunningTimersForStep(
+  state: TimerEngineState,
+  stepId: string,
+): TimerEngineState {
+  let changed = false;
+  const nextTimers: Record<string, TimerStateRecord> = {};
+  const nextAnchors: Record<string, RuntimeTimerAnchor> = { ...state.anchors };
+
+  for (const [timerId, timer] of Object.entries(state.timers)) {
+    if (timer.taskId === stepId && timer.status === 'Running') {
+      delete nextAnchors[timerId];
+      changed = true;
+    } else {
+      nextTimers[timerId] = timer;
+    }
+  }
+
+  if (!changed) {
+    return state;
+  }
+
+  return { timers: nextTimers, anchors: nextAnchors };
 }
 
 /** Removes a timer permanently from active timer states when cancelled by the user. */

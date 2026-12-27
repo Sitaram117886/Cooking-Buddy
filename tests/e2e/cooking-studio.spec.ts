@@ -112,33 +112,56 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     await expect(timersPanel).toContainText('Warm milk');
     await expect(timersPanel).toContainText('Step 1');
 
-    // Finish Step 1 -> progress updates to 1 of 8 (13%), Warm milk timer MUST keep running!
+    // Finish Step 1 while Warm milk timer is running -> triggers Issue 2 running-timer confirmation
     await page.getByTestId('finish-step-button').click();
-    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('1 of 8 completed');
-    await expect(page.getByTestId('chef-hat-progress-percent')).toHaveText('13%');
-    await expect(page.getByTestId('ladder-step-1')).toHaveAttribute('data-step-state', 'completed');
+    const step1TimerDialog = page.getByRole('dialog', { name: 'Timer still running for Step 1' });
+    await expect(step1TimerDialog).toBeVisible();
+    await expect(step1TimerDialog).toContainText('Warm milk');
+
+    // Cancel closes dialog without changing Step 1 or stopping Warm milk
+    await step1TimerDialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(step1TimerDialog).toHaveCount(0);
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('0 of 8 completed');
     await expect(timersPanel).toContainText('Warm milk');
     await expect(timersPanel).toContainText('Running');
 
-    // Undo completion on Step 1 decreases progress immediately while preserving timer
-    await page.getByTestId('ladder-step-1').click();
-    await page.getByTestId('undo-completion-button').click();
-    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('0 of 8 completed');
-    await expect(timersPanel).toContainText('Warm milk');
-
-    // Re-finish Step 1, start second independent timer on Step 2, pause Warm milk, cancel second timer
-    await page.getByTestId('finish-step-button').click();
+    // Start a second independent timer on Step 2, then return to Step 1 and confirm Finish Step
+    await page.getByTestId('next-step-button').click();
     await expect(page.getByTestId('step-counter')).toHaveText('Step 2 of 8');
     await page.getByLabel('Timer minutes').fill('2');
     await page.getByLabel('Timer name').fill('Steep coffee');
     await page.getByTestId('start-step-timer-button').click();
     await expect(timersPanel).toContainText('Steep coffee');
 
-    await timersPanel.getByRole('button', { name: 'Pause Warm milk' }).click();
+    await page.getByTestId('ladder-step-1').click();
+    await page.getByTestId('finish-step-button').click();
+    const step1TimerDialogConfirm = page.getByRole('dialog', {
+      name: 'Timer still running for Step 1',
+    });
+    await step1TimerDialogConfirm.getByRole('button', { name: 'Finish Step' }).click();
+
+    // Progress updates to 1 of 8 (13%), ONLY Warm milk is removed, Steep coffee keeps running!
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('1 of 8 completed');
+    await expect(page.getByTestId('chef-hat-progress-percent')).toHaveText('13%');
+    await expect(page.getByTestId('ladder-step-1')).toHaveAttribute('data-step-state', 'completed');
+    await expect(timersPanel).not.toContainText('Warm milk');
+    await expect(timersPanel).toContainText('Steep coffee');
+    await expect(timersPanel).toContainText('Running');
+
+    // Undo completion on Step 1 decreases progress immediately while preserving Step 2's timer
+    await page.getByTestId('ladder-step-1').click();
+    await page.getByTestId('undo-completion-button').click();
+    await expect(page.getByTestId('chef-hat-progress-label')).toHaveText('0 of 8 completed');
+    await expect(timersPanel).toContainText('Steep coffee');
+
+    // Re-finish Step 1 (no running timer on Step 1 now -> immediate completion), pause & cancel Steep coffee
+    await page.getByTestId('finish-step-button').click();
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 2 of 8');
+
+    await timersPanel.getByRole('button', { name: 'Pause Steep coffee' }).click();
     await expect(timersPanel).toContainText('Paused');
     await timersPanel.getByRole('button', { name: 'Cancel Steep coffee' }).click();
-    await expect(timersPanel).not.toContainText('Steep coffee');
-    await expect(timersPanel).toContainText('Warm milk');
+    await expect(page.getByTestId('active-timers-panel')).toHaveCount(0);
 
     // Skip Step 2 -> verify distinct skipped count -> Undo skip -> re-skip Step 2
     await page.getByTestId('skip-step-button').click();
@@ -653,6 +676,105 @@ test.describe('Stage 7 — Cooking Studio V1 Instruction-Driven Architecture (Mi
     await page.goto('/');
     await expect(page.getByTestId('active-cooking-session-bar')).toHaveCount(0);
     await page.waitForLoadState('networkidle');
+
+    expect(consoleErrors).toEqual([]);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('Completion safeguards: final step with unfinished earlier steps & concurrent running timers, Review vs Finish anyway, keyboard Escape, reload persistence, and mobile responsiveness', async ({
+    page,
+  }) => {
+    const consoleErrors: string[] = [];
+    const pageErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto('/recipes/cb-in-04100/cook');
+    await skipPrepIfVisible(page);
+
+    // Leave Step 1 and Step 3 incomplete with concurrent running timers; complete Step 2
+    await page.getByLabel('Timer minutes').fill('4');
+    await page.getByLabel('Timer name').fill('Boil water');
+    await page.getByTestId('start-step-timer-button').click();
+
+    await page.getByTestId('ladder-step-2').click();
+    await page.getByTestId('finish-step-button').click();
+
+    await page.getByTestId('ladder-step-3').click();
+    await page.getByLabel('Timer minutes').fill('3');
+    await page.getByLabel('Timer name').fill('Dissolve coffee');
+    await page.getByTestId('start-step-timer-button').click();
+
+    // Complete steps 4..7 so ONLY Step 1 and Step 3 remain unfinished before Step 8 (final step)
+    for (const stepNum of [4, 5, 6, 7]) {
+      await page.getByTestId(`ladder-step-${stepNum}`).click();
+      await page.getByTestId('finish-step-button').click();
+    }
+
+    // Navigate to final Step 8 and press Finish This Step -> MUST show Unfinished steps dialog
+    await page.getByTestId('ladder-step-8').click();
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 8 of 8');
+    await page.getByTestId('finish-step-button').click();
+
+    const unfinishedDialog = page.getByRole('dialog', { name: 'Unfinished steps remaining' });
+    await expect(unfinishedDialog).toBeVisible();
+    await expect(unfinishedDialog.getByTestId('unfinished-step-item-1')).toContainText('Step 1');
+    await expect(unfinishedDialog.getByTestId('unfinished-step-item-3')).toContainText('Step 3');
+    await expect(unfinishedDialog.getByTestId('unfinished-steps-timers-warning')).toContainText(
+      /2 active timers will be stopped/i,
+    );
+    await expect(page.getByTestId('session-completed-view')).toHaveCount(0);
+
+    // Keyboard Escape closes dialog without completing or navigating away
+    await page.keyboard.press('Escape');
+    await expect(unfinishedDialog).toHaveCount(0);
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 8 of 8');
+
+    // Reopen and choose "Review remaining steps" -> stays active, preserves timers, jumps to Step 1
+    await page.getByTestId('finish-step-button').click();
+    await expect(unfinishedDialog).toBeVisible();
+    await unfinishedDialog.getByRole('button', { name: 'Review remaining steps' }).click();
+    await expect(unfinishedDialog).toHaveCount(0);
+    await expect(page.getByTestId('step-counter')).toHaveText('Step 1 of 8');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Boil water');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Dissolve coffee');
+
+    // Mobile viewport (390x844): start a running timer on Step 8 too -> test sequential Case 4
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByTestId('ladder-step-8').click();
+    await page.getByLabel('Timer minutes').fill('2');
+    await page.getByLabel('Timer name').fill('Garnish rest');
+    await page.getByTestId('start-step-timer-button').click();
+    await expect(page.getByText('Saved locally')).toBeVisible();
+
+    // Press Finish This Step on Step 8 -> Dialog 1 (Step 8 running timer) opens cleanly with no overflow
+    await page.getByTestId('finish-step-button').click();
+    const step8TimerDialog = page.getByRole('dialog', { name: 'Timer still running for Step 8' });
+    await expect(step8TimerDialog).toBeVisible();
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+
+    // Confirm Finish Step -> removes ONLY Step 8's timer, keeps Steps 1 & 3 timers, transitions to Unfinished Steps
+    await step8TimerDialog.getByRole('button', { name: 'Finish Step' }).click();
+    await expect(step8TimerDialog).toHaveCount(0);
+    await expect(unfinishedDialog).toBeVisible();
+    expect(await hasHorizontalOverflow(page)).toBe(false);
+    await expect(page.getByTestId('active-timers-panel')).not.toContainText('Garnish rest');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Boil water');
+    await expect(page.getByTestId('active-timers-panel')).toContainText('Dissolve coffee');
+
+    // Confirm "Finish cooking anyway" -> completes session cleanly with zero duplicate dialogs & 1 history entry
+    await unfinishedDialog.getByRole('button', { name: 'Finish cooking anyway' }).click();
+    await expect(page.getByTestId('session-completed-view')).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Are you ready to finish cooking?' }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/6 completed · 2 unfinished/i)).toBeVisible();
+
+    await page.goto('/cookbook?tab=history');
+    await expect(page.getByText(/Coffee Recipe With Instant Coffee Powder/i)).toHaveCount(1);
 
     expect(consoleErrors).toEqual([]);
     expect(pageErrors).toEqual([]);

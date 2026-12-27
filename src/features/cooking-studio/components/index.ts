@@ -11,6 +11,7 @@ export { InstructionLadder } from './InstructionLadder';
 export { InstructionWorkspace } from './InstructionWorkspace';
 export { PreparationScreen } from './PreparationScreen';
 export { RecipeStepsDrawer } from './RecipeStepsDrawer';
+export { RunningTimerFinishStepDialog } from './RunningTimerFinishStepDialog';
 export { SessionNotesDrawer } from './SessionNotesDrawer';
 export { SessionCompletedView, SessionRecoveryErrorState } from './SessionRecoveryErrorState';
 export { SKIP_STEP_WARNING_TEXT, SkipTaskDialog } from './SkipTaskDialog';
@@ -20,4 +21,8 @@ export {
   TIMER_STEP_COMPLETION_TITLE,
   TimerStepCompletionDialog,
 } from './TimerStepCompletionDialog';
+export {
+  UNFINISHED_STEPS_DIALOG_TITLE,
+  UnfinishedStepsFinishDialog,
+} from './UnfinishedStepsFinishDialog';
 export { resetCelebratedHistoryIdsForTests } from './celebrationRegistry';

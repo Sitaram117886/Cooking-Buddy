@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SnapshotStep } from '@/database/types';
 import {
+  cancelRunningTimersForStep,
   cancelTimer,
   createEmptyTimerEngineState,
   createStepTimer,
@@ -8,7 +9,9 @@ import {
   dismissTimerAlert,
   formatTimerDuration,
   getExpiredTimers,
+  getRunningTimersForStep,
   getTimerDisplayLabel,
+  getVisibleTimersForStep,
   getVisibleTimersSorted,
   hasActiveTimerForStep,
   hasExpiredTimerForTask,
@@ -259,5 +262,82 @@ describe('timerEngine (V1 manual instruction-linked timers, D13 monotonic, D10 s
 
     expect(formatTimerDuration(65)).toBe('01:05');
     expect(formatTimerDuration(3661)).toBe('01:01:01');
+  });
+
+  it('identifies running timers per step and cancels ONLY running timers belonging to that step while preserving other steps and non-running timers', () => {
+    const fake = createFakeClock();
+    let state = createEmptyTimerEngineState();
+
+    ({ state } = createStepTimer(
+      state,
+      {
+        taskId: 'step-1',
+        durationSeconds: 180,
+        timerId: 'tmr-s1-run-a',
+        label: 'Boil base',
+        autoStart: true,
+      },
+      VALID_STEPS,
+      fake.clock,
+    ));
+    ({ state } = createStepTimer(
+      state,
+      {
+        taskId: 'step-1',
+        durationSeconds: 90,
+        timerId: 'tmr-s1-paused',
+        label: 'Paused prep',
+        autoStart: true,
+      },
+      VALID_STEPS,
+      fake.clock,
+    ));
+    state = pauseTimer(state, 'tmr-s1-paused', fake.clock);
+
+    ({ state } = createStepTimer(
+      state,
+      {
+        taskId: 'step-2',
+        durationSeconds: 240,
+        timerId: 'tmr-s2-run',
+        label: 'Simmer sauce',
+        autoStart: true,
+      },
+      VALID_STEPS,
+      fake.clock,
+    ));
+    ({ state } = createStepTimer(
+      state,
+      {
+        taskId: 'step-3',
+        durationSeconds: 120,
+        timerId: 'tmr-s3-run',
+        label: 'Steam rice',
+        autoStart: true,
+      },
+      VALID_STEPS,
+      fake.clock,
+    ));
+
+    expect(getRunningTimersForStep(state.timers, 'step-1').map((t) => t.timerId)).toEqual([
+      'tmr-s1-run-a',
+    ]);
+    expect(getVisibleTimersForStep(state.timers, 'step-1').map((t) => t.timerId)).toEqual([
+      'tmr-s1-run-a',
+      'tmr-s1-paused',
+    ]);
+
+    // Cancelling step-1's running timers removes ONLY tmr-s1-run-a
+    const next = cancelRunningTimersForStep(state, 'step-1');
+    expect(next.timers['tmr-s1-run-a']).toBeUndefined();
+    expect(next.anchors['tmr-s1-run-a']).toBeUndefined();
+    expect(next.timers['tmr-s1-paused']?.status).toBe('Paused');
+    expect(next.timers['tmr-s2-run']?.status).toBe('Running');
+    expect(next.anchors['tmr-s2-run']).toBeDefined();
+    expect(next.timers['tmr-s3-run']?.status).toBe('Running');
+    expect(next.anchors['tmr-s3-run']).toBeDefined();
+
+    // No-op when step has no running timers
+    expect(cancelRunningTimersForStep(next, 'step-1')).toBe(next);
   });
 });
