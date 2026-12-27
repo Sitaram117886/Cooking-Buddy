@@ -17,7 +17,10 @@ import type {
   MatchingRecipeEntry,
 } from '@/types/catalogue';
 
-export type FetchLike = (input: string) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
+export type FetchLike = (
+  input: string,
+  init?: RequestInit,
+) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 export interface CatalogueLoaderOptions {
   baseUrl?: string;
@@ -25,7 +28,7 @@ export interface CatalogueLoaderOptions {
 }
 
 export class CatalogueLoadError extends Error {
-  readonly code: 'NETWORK_ERROR' | 'HTTP_ERROR' | 'INVALID_DATA' | 'CHUNK_NOT_FOUND';
+  readonly code: 'NETWORK_ERROR' | 'HTTP_ERROR' | 'INVALID_DATA' | 'CHUNK_NOT_FOUND' | 'ABORTED';
   readonly resourcePath: string;
 
   constructor(
@@ -423,43 +426,130 @@ function resolveUrl(baseUrl: string, relPath: string): string {
   return `${cleanBase}/${cleanRel}`;
 }
 
+const activeBrowserControllers = new Set<AbortController>();
+let pagehideListenerAttached = false;
+let isPageHiddenForUnload = false;
+
+function abortActiveBrowserControllers(): void {
+  for (const controller of Array.from(activeBrowserControllers)) {
+    controller.abort();
+  }
+  activeBrowserControllers.clear();
+}
+
+function handlePageHide(): void {
+  isPageHiddenForUnload = true;
+  abortActiveBrowserControllers();
+}
+
+function handlePageShow(): void {
+  isPageHiddenForUnload = false;
+}
+
+function ensurePagehideAbortHook(): void {
+  if (pagehideListenerAttached || typeof window === 'undefined') {
+    return;
+  }
+  pagehideListenerAttached = true;
+  // Abort on both `beforeunload` (before WebKit tears down network loaders) and `pagehide`
+  // (for bfcache / mobile navigation), strictly passive so no unload prompt is ever triggered.
+  window.addEventListener('beforeunload', abortActiveBrowserControllers, { passive: true });
+  window.addEventListener('pagehide', handlePageHide, { passive: true });
+  window.addEventListener('pageshow', handlePageShow, { passive: true });
+}
+
+ensurePagehideAbortHook();
+
+function isAbortFailure(error: unknown, signal?: AbortSignal): boolean {
+  if (signal?.aborted) {
+    return true;
+  }
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'name' in error &&
+    (error as { name?: unknown }).name === 'AbortError'
+  );
+}
+
 async function fetchJsonValidated<T>(
   baseUrl: string,
   relPath: string,
   schema: z.ZodType<T>,
   fetchFn: FetchLike,
+  isCustomFetch: boolean,
 ): Promise<T> {
   const url = resolveUrl(baseUrl, relPath);
-  let response: Pick<Response, 'ok' | 'status' | 'json'>;
-  try {
-    response = await fetchFn(url);
-  } catch (error) {
-    throw new CatalogueLoadError(
-      'NETWORK_ERROR',
-      relPath,
-      `Unable to fetch catalogue resource "${relPath}". Please check your connection and try again.`,
-      { cause: error },
-    );
+  if (!isCustomFetch) {
+    ensurePagehideAbortHook();
+    if (isPageHiddenForUnload) {
+      throw new CatalogueLoadError(
+        'ABORTED',
+        relPath,
+        `Catalogue request for "${relPath}" was cancelled during navigation.`,
+      );
+    }
   }
 
-  if (!response.ok) {
-    throw new CatalogueLoadError(
-      'HTTP_ERROR',
-      relPath,
-      `Catalogue resource "${relPath}" returned HTTP ${response.status}.`,
-    );
+  const controller =
+    !isCustomFetch && typeof AbortController !== 'undefined' ? new AbortController() : null;
+
+  if (controller) {
+    activeBrowserControllers.add(controller);
   }
 
   let rawData: unknown;
   try {
-    rawData = await response.json();
-  } catch (error) {
-    throw new CatalogueLoadError(
-      'INVALID_DATA',
-      relPath,
-      `Catalogue resource "${relPath}" did not contain valid JSON.`,
-      { cause: error },
-    );
+    let response: Pick<Response, 'ok' | 'status' | 'json'>;
+    try {
+      response = await fetchFn(url, controller ? { signal: controller.signal } : undefined);
+    } catch (error) {
+      if (isAbortFailure(error, controller?.signal)) {
+        throw new CatalogueLoadError(
+          'ABORTED',
+          relPath,
+          `Catalogue request for "${relPath}" was cancelled during navigation.`,
+          { cause: error },
+        );
+      }
+      throw new CatalogueLoadError(
+        'NETWORK_ERROR',
+        relPath,
+        `Unable to fetch catalogue resource "${relPath}". Please check your connection and try again.`,
+        { cause: error },
+      );
+    }
+
+    if (!response.ok) {
+      throw new CatalogueLoadError(
+        'HTTP_ERROR',
+        relPath,
+        `Catalogue resource "${relPath}" returned HTTP ${response.status}.`,
+      );
+    }
+
+    try {
+      rawData = await response.json();
+    } catch (error) {
+      if (isAbortFailure(error, controller?.signal)) {
+        throw new CatalogueLoadError(
+          'ABORTED',
+          relPath,
+          `Catalogue request for "${relPath}" was cancelled during navigation.`,
+          { cause: error },
+        );
+      }
+      throw new CatalogueLoadError(
+        'INVALID_DATA',
+        relPath,
+        `Catalogue resource "${relPath}" did not contain valid JSON.`,
+        { cause: error },
+      );
+    }
+  } finally {
+    if (controller) {
+      activeBrowserControllers.delete(controller);
+    }
   }
 
   const parsed = schema.safeParse(rawData);
@@ -491,7 +581,8 @@ export function loadDiscoveryBundle(
   }
 
   const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
-  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+  const isCustomFetch = Boolean(options?.fetchFn);
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 
   const promise = (async (): Promise<CatalogueDiscoveryBundle> => {
     const manifest = (await fetchJsonValidated(
@@ -499,6 +590,7 @@ export function loadDiscoveryBundle(
       'manifest.json',
       manifestSchema,
       fetchFn,
+      isCustomFetch,
     )) as CatalogueManifest;
 
     const [searchIndex, dictionary, normalization, cuisines, courses, allergens] =
@@ -508,36 +600,42 @@ export function loadDiscoveryBundle(
           manifest.searchIndex.path,
           searchIndexSchema,
           fetchFn,
+          isCustomFetch,
         ) as Promise<CatalogueSearchIndex>,
         fetchJsonValidated(
           baseUrl,
           manifest.referenceData.ingredientDictionary.path,
           dictionarySchema,
           fetchFn,
+          isCustomFetch,
         ) as Promise<CatalogueIngredientDictionary>,
         fetchJsonValidated(
           baseUrl,
           manifest.referenceData.ingredientNormalization.path,
           normalizationSchema,
           fetchFn,
+          isCustomFetch,
         ) as Promise<CatalogueNormalizationMappings>,
         fetchJsonValidated(
           baseUrl,
           manifest.referenceData.cuisines.path,
           cuisinesSchema,
           fetchFn,
+          isCustomFetch,
         ) as Promise<CatalogueCuisineMetadata>,
         fetchJsonValidated(
           baseUrl,
           manifest.referenceData.courses.path,
           coursesSchema,
           fetchFn,
+          isCustomFetch,
         ) as Promise<CatalogueCourseMetadata>,
         fetchJsonValidated(
           baseUrl,
           manifest.referenceData.allergens.path,
           allergensSchema,
           fetchFn,
+          isCustomFetch,
         ) as Promise<CatalogueAllergensFile>,
       ]);
 
@@ -583,7 +681,8 @@ export async function loadRecipeChunk(
   }
 
   const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
-  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+  const isCustomFetch = Boolean(options?.fetchFn);
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 
   const bundle = await loadDiscoveryBundle(options);
   const chunkMeta = bundle.manifest.chunks.find((c) => c.chunkId === chunkId);
@@ -601,6 +700,7 @@ export async function loadRecipeChunk(
       chunkMeta.path,
       chunkSchema,
       fetchFn,
+      isCustomFetch,
     ) as unknown as Promise<CatalogueRecipeChunk>
   ).catch((error: unknown) => {
     chunkCache.delete(chunkId);
@@ -650,7 +750,8 @@ export function loadAllergenMappings(
   }
 
   const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
-  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+  const isCustomFetch = Boolean(options?.fetchFn);
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 
   const promise = (async (): Promise<CatalogueAllergenMappingsFile> => {
     const discovery = await loadDiscoveryBundle(options);
@@ -659,6 +760,7 @@ export function loadAllergenMappings(
       discovery.manifest.referenceData.ingredientAllergenMappings.path,
       allergenMappingsFileSchema,
       fetchFn,
+      isCustomFetch,
     )) as CatalogueAllergenMappingsFile;
     cachedAllergenMappings = mappings;
     return mappings;
@@ -687,7 +789,8 @@ export function loadSubstitutions(
   }
 
   const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
-  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+  const isCustomFetch = Boolean(options?.fetchFn);
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 
   const promise = (async (): Promise<CatalogueSubstitutionsFile> => {
     const discovery = await loadDiscoveryBundle(options);
@@ -696,6 +799,7 @@ export function loadSubstitutions(
       discovery.manifest.referenceData.ingredientSubstitutions.path,
       substitutionsFileSchema,
       fetchFn,
+      isCustomFetch,
     )) as CatalogueSubstitutionsFile;
     cachedSubstitutions = subs;
     return subs;
@@ -724,7 +828,8 @@ export function loadMatchingBundle(
   }
 
   const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL;
-  const fetchFn: FetchLike = options?.fetchFn ?? ((input) => globalThis.fetch(input));
+  const isCustomFetch = Boolean(options?.fetchFn);
+  const fetchFn: FetchLike = options?.fetchFn ?? ((input, init) => globalThis.fetch(input, init));
 
   const promise = (async (): Promise<CatalogueMatchingBundle> => {
     const discovery = await loadDiscoveryBundle(options);
@@ -735,6 +840,7 @@ export function loadMatchingBundle(
         discovery.manifest.matchingIndex.path,
         rawMatchingIndexSchema,
         fetchFn,
+        isCustomFetch,
       ),
       loadSubstitutions(options),
     ]);
@@ -822,5 +928,6 @@ export function resetCatalogueLoaderCache(): void {
   inFlightAllergenMappingsPromise = null;
   cachedSubstitutions = null;
   inFlightSubstitutionsPromise = null;
+  isPageHiddenForUnload = false;
   chunkCache.clear();
 }

@@ -504,8 +504,10 @@
   transition-delay: 0ms !important;
 }
 
-/* Keyboard accessibility safeguard: never leave a focused card invisible */
-.cb-scroll-slot:focus-within > .cb-scroll-card {
+/* Keyboard accessibility safeguard: never leave a keyboard-focused card invisible.
+ * Scoped to `:focus-visible` (not `:focus-within`) so mouse/touch pointerdown does not
+ * jump a revealing card upward before mouseup and drop button clicks (AUD-01). */
+.cb-scroll-slot:has(:focus-visible) > .cb-scroll-card {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   transition-delay: 0ms;

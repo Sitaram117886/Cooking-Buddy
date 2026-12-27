@@ -295,12 +295,15 @@ test.describe('Stage 4 — Explore & Search Discovery Journeys', () => {
     await expect(exploreFavBtn).toHaveAttribute('aria-pressed', 'true');
     await expect(page).toHaveURL(/\/$/);
 
-    // Clicking the card's SVG image area (not just the title text) navigates to /recipes/:recipeId
-    const exploreSvgBox = await firstExploreCard.locator('svg').first().boundingBox();
-    expect(exploreSvgBox).not.toBeNull();
+    // Clicking the card's WebP illustration image area (not just the title text) navigates to /recipes/:recipeId
+    const exploreImgBox = await firstExploreCard
+      .locator('img[data-illustration-asset]')
+      .first()
+      .boundingBox();
+    expect(exploreImgBox).not.toBeNull();
     await page.mouse.click(
-      exploreSvgBox!.x + exploreSvgBox!.width / 2,
-      exploreSvgBox!.y + exploreSvgBox!.height / 2,
+      exploreImgBox!.x + exploreImgBox!.width / 2,
+      exploreImgBox!.y + exploreImgBox!.height / 2,
     );
     await expect(page).toHaveURL(/\/recipes\/cb-in-\d+$/);
 

@@ -416,6 +416,116 @@ describe('catalogueLoader', () => {
     });
   });
 
+  it('classifies pagehide fetch and response.json() aborts as ABORTED without hiding NETWORK_ERROR or malformed JSON INVALID_DATA (AUD-02)', async () => {
+    const payloads = makeMockFixtures();
+    const originalFetch = globalThis.fetch;
+
+    try {
+      // 1. pagehide aborts an in-flight fetch() cleanly -> ABORTED + cache eviction
+      const fetchAbortSpy = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+        return new Promise<Response>((_resolve, reject) => {
+          const sig = init?.signal;
+          expect(sig).toBeDefined();
+          const onAbort = () => {
+            const err = new Error('The operation was aborted.');
+            err.name = 'AbortError';
+            reject(err);
+          };
+          if (sig?.aborted) {
+            onAbort();
+          } else {
+            sig?.addEventListener('abort', onAbort, { once: true });
+          }
+        });
+      });
+      globalThis.fetch = fetchAbortSpy as unknown as typeof fetch;
+
+      const pendingFetch = loadDiscoveryBundle();
+      window.dispatchEvent(new Event('pagehide'));
+      await expect(pendingFetch).rejects.toMatchObject({
+        name: 'CatalogueLoadError',
+        code: 'ABORTED',
+      });
+      expect(getCachedDiscoveryBundle()).toBeNull();
+
+      // 1b. A new fetch started while the page is already in pagehide aborts immediately
+      // without issuing a network request, and clears cleanly on pageshow (bfcache restore).
+      const postHideCallsBefore = fetchAbortSpy.mock.calls.length;
+      await expect(loadDiscoveryBundle()).rejects.toMatchObject({
+        name: 'CatalogueLoadError',
+        code: 'ABORTED',
+      });
+      expect(fetchAbortSpy.mock.calls.length).toBe(postHideCallsBefore);
+      window.dispatchEvent(new Event('pageshow'));
+
+      // 2. pagehide aborts DURING response.json() body parsing -> ABORTED (NOT INVALID_DATA)
+      const bodyAbortSpy = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+        const sig = init?.signal;
+        return {
+          ok: true,
+          status: 200,
+          json: () =>
+            new Promise<unknown>((_resolve, reject) => {
+              const onAbort = () => {
+                const err = new Error('Body stream aborted.');
+                err.name = 'AbortError';
+                reject(err);
+              };
+              if (sig?.aborted) {
+                onAbort();
+              } else {
+                sig?.addEventListener('abort', onAbort, { once: true });
+              }
+            }),
+        } as unknown as Response;
+      });
+      globalThis.fetch = bodyAbortSpy as unknown as typeof fetch;
+
+      const pendingBody = loadDiscoveryBundle();
+      await Promise.resolve();
+      window.dispatchEvent(new Event('pagehide'));
+      await expect(pendingBody).rejects.toMatchObject({
+        name: 'CatalogueLoadError',
+        code: 'ABORTED',
+      });
+      expect(getCachedDiscoveryBundle()).toBeNull();
+      window.dispatchEvent(new Event('pageshow'));
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
+
+    // 3. Genuine malformed JSON (non-abort) STILL rejects as INVALID_DATA
+    const syntaxErrFetch = vi.fn<FetchLike>(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError('Unexpected token < in JSON');
+      },
+    }));
+    await expect(loadDiscoveryBundle({ fetchFn: syntaxErrFetch })).rejects.toMatchObject({
+      name: 'CatalogueLoadError',
+      code: 'INVALID_DATA',
+    });
+
+    // 4. Genuine network error STILL rejects as NETWORK_ERROR
+    const networkFetch = vi.fn<FetchLike>(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(loadDiscoveryBundle({ fetchFn: networkFetch })).rejects.toMatchObject({
+      name: 'CatalogueLoadError',
+      code: 'NETWORK_ERROR',
+    });
+
+    // 5. Subsequent clean load succeeds after aborted/failed promises are evicted
+    const okFetch = vi.fn<FetchLike>(async (url) => ({
+      ok: url in payloads,
+      status: url in payloads ? 200 : 404,
+      json: async () => payloads[url],
+    }));
+    const bundle = await loadDiscoveryBundle({ fetchFn: okFetch });
+    expect(bundle.searchIndex.recipeCount).toBe(1);
+  });
+
   it('lazily loads and caches full recipe chunks and throws CHUNK_NOT_FOUND for unknown chunk IDs', async () => {
     const payloads = makeMockFixtures();
     const fetchSpy = vi.fn<FetchLike>(async (url) => ({

@@ -12,7 +12,7 @@ Cooking Buddy is a local-first, Indian-first, responsive web application that he
 
 - **Explore Homepage (`/`):** Branded editorial entry with expandable search, Today's Meal Plan snapshot, Browse by Cuisine (Indian, Continental, Other), six rule-based Featured Collections, Quick & Easy time buckets (`Under 15`, `15–30`, `30–45 mins`), a fresh-session six-second Opening Experience, and an on-demand two-page Homepage Guide & About parchment panel (`ⓘ`).
 - **Search & Discovery (`/search`):** Instant local search across all **2,594 curated recipes** by dish name, ingredient, Hindi/English alias, or regional cuisine; multi-facet filters (Cuisine Group, Cuisine, Cooking Time, Difficulty, Course, Collection) with `OR` within categories and `AND` across categories; optional explicit **My Preferences** application; native **Recent Searches** (up to 4 selected recipes); Browser Back/Forward chunk & exact scroll restoration; and smooth directional recipe-card scroll animations.
-- **What Can I Cook? (`/what-can-i-cook`):** Local ingredient-matching engine backed by `266` canonical ingredients across `14` browsable categories and `1,094` normalized aliases, separating Ready-to-Cook and Almost-There matches with missing-ingredient counts.
+- **What Can I Cook? (`/what-can-i-cook`):** Local ingredient-matching engine backed by `266` canonical ingredients across `14` browsable categories and `1,096` normalized aliases, separating Ready-to-Cook and Almost-There matches with missing-ingredient counts.
 - **Recipe Details (`/recipes/:recipeId`):** Full recipe overview, scalable servings and metric/US unit conversion on curated recipes, allergy conflict and incomplete-info banners, Hindi/English toggle on translated recipes, personal notes and ratings, and CC0 source provenance + AI-generated illustration disclosure.
 - **Cooking Studio (`/recipes/:recipeId/cook`):** Instruction-driven guided cooking mode with sequential/parallel task steps, multiple concurrent countdown timers with audio alerts and expiry cues, Screen Wake Lock support, session ratings/notes, full reload recovery, and a persistent **Active Cooking Session Bar** when navigating to other routes mid-cook.
 - **Weekly Meal Planner (`/meal-planner`):** Local Monday–Sunday planner supporting Breakfast, Lunch, Dinner, and Snacks with curated recipes or custom meal text entries.
@@ -65,7 +65,7 @@ Cooking-Buddy/
 │   └── robots.txt
 ├── recipe-data/                      # Pre-built static JSON catalogue (copied into dist/recipe-data/ on build)
 │   ├── allergens/                    # Allergen definitions & ingredient allergen mappings
-│   ├── ingredients/                  # 266 canonical ingredients & 1,094 normalized aliases
+│   ├── ingredients/                  # 266 canonical ingredients & 1,096 normalized aliases
 │   ├── metadata/                     # Cuisines, courses, and diet provenance
 │   ├── recipes/                      # 11 deterministic recipe chunks (recipes-001.json..011.json)
 │   ├── tasks/                        # Curated cooking-task structures
